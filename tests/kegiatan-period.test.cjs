@@ -140,3 +140,18 @@ test('Nilai eksternal: Kabid mengisi ASAS, portal publik menyimpan periode yang 
  const saved=await portal.call({action:'save',assessment_period:'PTS',class_id:'c',student_id:'s',activity_name:'Renang',activity_grade:'B',skill_grade:'B',competition_grade:'B'});
  assert.equal(saved.success,true);assert.match(saved.message,/PTS/);assert.deepEqual(t.extracurricular_external_assessments.map(x=>x.assessment_period).sort(),['PTS','SEMESTER']);
 });
+
+test('Rekap kehadiran per siswa: siapa hadir di tiap pertemuan semester terpilih',async()=>{
+ const t=base();Object.assign(t,{extracurricular_coach_assignments:[{id:'a',extracurricular_id:'x',coach_name:'Coach',assignment_label:'Kelas 4'}],extracurriculars:[{id:'x',name:'Futsal'}],
+  extracurricular_assignment_members:[{assignment_id:'a',student_id:'s1',is_active:true},{assignment_id:'a',student_id:'s2',is_active:true}],
+  extracurricular_sessions:[{id:'o',assignment_id:'a',session_date:'2026-02-01'},{id:'n1',assignment_id:'a',session_date:'2026-08-01',material:'Passing'},{id:'n2',assignment_id:'a',session_date:'2026-08-08'}],
+  extracurricular_session_students:[{session_id:'n1',student_id:'s1',attendance_status:'Hadir'},{session_id:'n2',student_id:'s1',attendance_status:'Izin',student_note:'Lomba'},{session_id:'n1',student_id:'s2',attendance_status:'Alfa'},{session_id:'o',student_id:'s2',attendance_status:'Hadir'}],
+  students:[{id:'s1',full_name:'Ali'},{id:'s2',full_name:'Budi'}],student_enrollments:[{student_id:'s1',class_id:'c',academic_year_id:'y1',semester_no:1,is_active:true}],classes:[{id:'c',name:'4A'}]});
+ const {call}=load('activity-extracurricular',t);
+ const r=await call({action:'attendance_recap',assignment_id:'a'});
+ assert.equal(r.success,true);assert.deepEqual(r.sessions.map(x=>x.id),['n1','n2']);
+ const ali=r.students.find(x=>x.name==='Ali'),budi=r.students.find(x=>x.name==='Budi');
+ assert.equal(ali.class_name,'4A');assert.equal(ali.marks.n2,'Izin');assert.equal(ali.notes.n2,'Lomba');assert.equal(ali.percentage,50);
+ assert.equal(budi.alfa,1);assert.equal(budi.hadir,0);
+ assert.equal((await call({action:'attendance_recap'})).status,400);
+});

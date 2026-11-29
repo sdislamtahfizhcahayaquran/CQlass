@@ -8,7 +8,7 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,
 const text=(v:unknown)=>String(v??"").trim();
 const norm=(v:unknown)=>text(v).toLowerCase();
 const period=(v:unknown)=>{const p=text(v).toUpperCase();if(p==='PTS'||p==='MID'||p==='MIDTERM')return 'PTS';if(p==='SEMESTER'||p==='AKHIR SEMESTER'||p==='FINAL'||p==='PAS'||p==='ASAS')return 'SEMESTER';return ''};
-const label=(p:string)=>p==='PTS'?'PTS':'Akhir Semester';
+const label=(p:string)=>p==='PTS'?'PTS':'ASAS (Akhir Semester)';
 const grade=(v:unknown)=>{const g=text(v).toUpperCase();return ['A','B','C','D'].includes(g)?g:''};
 const isTahfizhAfterSchool=(ex:any)=>{const s=`${text(ex?.code)} ${text(ex?.name)}`.toLowerCase();return s.includes('tahfizh after school')||s.includes('tahfiz after school')||s.includes(' taz ')||s.startsWith('taz ')||s.endsWith(' taz')};
 const fallbackTarget=(ex:any)=>{const n=norm(ex?.name);if(n==='cinema')return 7;if(n==='karate')return 6;return isTahfizhAfterSchool(ex)?12:8};
@@ -53,7 +53,7 @@ Deno.serve(async(req)=>{
       let cfgRows:any[]=[];if(ap.yearId){const q=await sb.from('extracurricular_period_targets').select('extracurricular_id,pts_target_sessions,semester_target_sessions').eq('academic_year_id',ap.yearId).eq('semester_no',ap.semester);if(q.error)throw q.error;cfgRows=q.data||[]}
       const cfgMap=new Map(cfgRows.map((x:any)=>[x.extracurricular_id,x]));
       const extracurriculars=(e.data||[]).map((x:any)=>{const d=fallbackTarget(x),c:any=cfgMap.get(x.id)||{},pts=Number(c.pts_target_sessions||d),sem=Number(c.semester_target_sessions||d);return{...x,target_sessions:pts,pts_target_sessions:pts,semester_target_sessions:sem,total_target_sessions:pts+sem,activity_rule:activityRule(pts)}});
-      return json({success:true,extracurriculars,assignments:(a.data||[]).map((x:any)=>({id:x.id,extracurricular_id:x.extracurricular_id,class_id:x.class_id,class_name:x.class_id?(classMap.get(x.class_id)||''):'',coach_name:x.coach_name,label:x.assignment_label||[classMap.get(x.class_id),x.coach_name].filter(Boolean).join(' — ')})),assessment_periods:[{value:'PTS',label:'PTS'},{value:'SEMESTER',label:'Akhir Semester'}]});
+      return json({success:true,extracurriculars,assignments:(a.data||[]).map((x:any)=>({id:x.id,extracurricular_id:x.extracurricular_id,class_id:x.class_id,class_name:x.class_id?(classMap.get(x.class_id)||''):'',coach_name:x.coach_name,label:x.assignment_label||[classMap.get(x.class_id),x.coach_name].filter(Boolean).join(' — ')})),assessment_periods:[{value:'PTS',label:'PTS'},{value:'SEMESTER',label:'ASAS (Akhir Semester)'}],active_period:{academic_year_id:ap.yearId||null,semester_no:ap.semester}});
     }
 
     if(action==='roster'){

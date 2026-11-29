@@ -180,6 +180,33 @@ async function liveAttendance(date:string){
   return rows;
 }
 
+/* Rekap kehadiran per siswa untuk satu kelompok/pelatih pada periode terpilih (data dari portal pelatih). */
+async function attendanceRecap(p:any,aid:string){
+  if(!aid)throw Error("assignment_required");
+  const {data:a,error:ae}=await sb.from("extracurricular_coach_assignments").select("id,extracurricular_id,coach_name,assignment_label").eq("id",aid).maybeSingle();if(ae)throw ae;if(!a)throw Error("assignment_not_found");
+  const [ex,mem,sess]=await Promise.all([
+    sb.from("extracurriculars").select("id,name,day_text,time_text").eq("id",a.extracurricular_id).maybeSingle(),
+    sb.from("extracurricular_assignment_members").select("student_id,is_active").eq("assignment_id",aid),
+    sessionsInPeriod(sb.from("extracurricular_sessions").select("id,session_date,material,photo_path").eq("assignment_id",aid),p).order("session_date",{ascending:true})
+  ]);
+  for(const q of[ex,mem,sess])if((q as any).error)throw (q as any).error;
+  const sessions=((sess as any).data||[]) as any[],sessionIds=sessions.map(x=>x.id);
+  const marks=sessionIds.length?await fetchInBatches("extracurricular_session_students","session_id,student_id,attendance_status,student_note","session_id",sessionIds,70):[];
+  const active=new Set(((mem as any).data||[]).filter((x:any)=>x.is_active!==false).map((x:any)=>x.student_id));
+  const ids=[...new Set([...active,...marks.map((x:any)=>x.student_id)])] as string[];
+  const [students,enr]=await Promise.all([ids.length?fetchInBatches("students","id,full_name,nis","id",ids,70):Promise.resolve([]),ids.length?fetchInBatches("student_enrollments","student_id,class_id,academic_year_id,semester_no,is_active","student_id",ids,70):Promise.resolve([])]);
+  const ce=(enr as any[]).filter(x=>x.academic_year_id===p.academic_year_id&&Number(x.semester_no)===Number(p.semester_no));
+  const cids=[...new Set(ce.map(x=>x.class_id).filter(Boolean))] as string[];
+  const classes=cids.length?await fetchInBatches("classes","id,name,code","id",cids,70):[];
+  const cm=new Map(classes.map((c:any)=>[c.id,c.name||c.code])),sc=new Map<string,string>();for(const e of ce){if(!sc.has(e.student_id)||e.is_active)sc.set(e.student_id,String(cm.get(e.class_id)||""))}
+  const sm=new Map((students as any[]).map(x=>[x.id,x]));
+  const byStudent=new Map<string,any>();
+  for(const id of ids){const s:any=sm.get(id)||{};byStudent.set(id,{student_id:id,name:s.full_name||"-",nis:s.nis||"",class_name:sc.get(id)||"",active:active.has(id),marks:{},notes:{},hadir:0,izin:0,sakit:0,alfa:0,recorded:0})}
+  for(const m of marks as any[]){const r=byStudent.get(m.student_id);if(!r)continue;const st=txt(m.attendance_status)||"Hadir";r.marks[m.session_id]=st;if(m.student_note)r.notes[m.session_id]=txt(m.student_note);r.recorded++;const k=low(st);if(k==="hadir")r.hadir++;else if(k==="izin")r.izin++;else if(k==="sakit")r.sakit++;else r.alfa++}
+  const rows=[...byStudent.values()].map(r=>({...r,percentage:sessions.length?Math.round(r.hadir*100/sessions.length):null})).sort((x,y)=>Number(y.active)-Number(x.active)||x.class_name.localeCompare(y.class_name,"id",{numeric:true})||x.name.localeCompare(y.name,"id"));
+  const e:any=(ex as any).data||{};
+  return{assignment:{id:a.id,label:a.assignment_label||"",coach_name:a.coach_name||"",extracurricular_id:a.extracurricular_id,extracurricular_name:e.name||"Ekskul",day_text:e.day_text||"",time_text:e.time_text||""},sessions:sessions.map(x=>({id:x.id,session_date:x.session_date,material:x.material||"",has_photo:Boolean(x.photo_path)})),students:rows};
+}
 async function enrolled(p:any,sid:string){const {data}=await sb.from("student_enrollments").select("id").eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no).eq("student_id",sid).eq("is_active",true).limit(1);return Boolean(data?.length)}
 async function clearNone(p:any,sid:string){await Promise.all([sb.from("extracurricular_nonparticipants").delete().eq("student_id",sid).eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no),sb.from("extracurricular_status_overrides").delete().eq("student_id",sid).eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no)])}
 async function deactivateGroupsForExkul(sid:string,exid:string){const {data:as}=await sb.from("extracurricular_coach_assignments").select("id").eq("extracurricular_id",exid);const ids=(as||[]).map((x:any)=>x.id);if(ids.length)await sb.from("extracurricular_assignment_members").update({is_active:false,updated_at:new Date().toISOString()}).eq("student_id",sid).in("assignment_id",ids)}
@@ -188,6 +215,7 @@ async function saveEntry(a:any,p:any,b:any){const sid=txt(b.student_id),target=l
 async function removeEntry(p:any,b:any){const sid=txt(b.student_id),kind=low(b.kind),id=txt(b.id);if(!sid||!id)return reply({success:false,error:"invalid_entry"},400);if(kind==="internal"){const {data:m}=await sb.from("extracurricular_members").select("extracurricular_id").eq("id",id).eq("student_id",sid).maybeSingle();if(m){await deactivateGroupsForExkul(sid,m.extracurricular_id);await sb.from("extracurricular_members").update({status:"NONAKTIF",updated_at:new Date().toISOString()}).eq("id",id)}}else if(kind==="external")await sb.from("extracurricular_external_students").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",id).eq("student_id",sid);else return reply({success:false,error:"invalid_entry_kind"},400);return reply({success:true,model:await model(p)})}
 Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("ok",{headers:H});try{const a=await auth(req);if(!a)return reply({success:false,error:"session_invalid"},401);if(!canView(a))return reply({success:false,error:"forbidden"},403);const b=await req.json().catch(()=>({}));const action=low(b.action);let p:any;try{p=await resolvePeriod(b)}catch(e){const m=txt((e as any)?.message);if(m==="period_not_found")return reply({success:false,error:m},404);throw e}
 if(action==="attendance_gaps")return reply({success:true,...periodMeta(p),rows:await attendanceGaps(p)});
+if(action==="attendance_recap"){try{return reply({success:true,...periodMeta(p),...await attendanceRecap(p,txt(b.assignment_id))})}catch(e){const m=txt((e as any)?.message);if(["assignment_required","assignment_not_found"].includes(m))return reply({success:false,error:m},m==="assignment_required"?400:404);throw e}}
 if(action==="attendance_live"){const date=txt(b.date)||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return reply({success:true,...periodMeta(p),date,rows:await liveAttendance(date)});}
 if(action==="bootstrap"||action==="summary"||action==="list")return reply({success:true,...periodMeta(p),...await model(p),can_edit:canEdit(a)&&p.status!=="archive"});
 if(!canEdit(a))return reply({success:false,error:"readonly"},403);

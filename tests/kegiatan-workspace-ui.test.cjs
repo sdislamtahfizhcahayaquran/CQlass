@@ -119,3 +119,12 @@ test('Pimpinan tidak berubah: tanpa periode Kabid, judul lama; PIC dari server',
  const other=app('guru','budi');other.w.renderSidebar();await other.flush();await other.flush();
  assert.equal(other.w.MODULE_GROUPS.some(x=>x.id==='kegiatan-v2'),false);
 });
+
+test('Absensi: klik kelompok membuka rekap siapa saja yang hadir',async()=>{
+ const a=app();await a.flush();
+ const orig=a.w.fetch;a.w.fetch=async(url,opts)=>{const b=JSON.parse(opts.body);if(b.action==='attendance_recap'){a.calls.push({fn:'activity-extracurricular',...b});const d={success:true,period_options:OPTIONS,assignment:{extracurricular_name:'Futsal',label:'Kelas 4',coach_name:'Coach'},sessions:[{id:'n1',session_date:'2026-08-01'}],students:[{student_id:'s1',name:'Ali',class_name:'4A',active:true,marks:{n1:'Hadir'},notes:{},hadir:1,izin:0,sakit:0,alfa:0,percentage:100}]};return{ok:true,status:200,text:async()=>JSON.stringify(d)}}return orig(url,opts)};
+ a.w.setActiveModule('kegiatan-absensi');await a.flush();
+ a.w.kgwRecapOpen('a');await a.flush();await a.flush();
+ const txt=a.doc.getElementById('content').textContent;assert.match(txt,/Rekap Kehadiran Siswa/);assert.match(txt,/Ali/);assert.match(txt,/100%/);
+ assert.equal(a.calls.find(c=>c.action==='attendance_recap').assignment_id,'a');
+});
