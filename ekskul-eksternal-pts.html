@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#123c70">
-  <title>Nilai Ekskul Eksternal PTS — SDIT Cahaya Qur'an</title>
+  <title>Nilai Ekskul Eksternal — SDIT Cahaya Qur'an</title>
   <link rel="icon" href="logo_sd.png">
   <style>
     :root{--navy:#123c70;--blue:#1f6fb2;--ink:#183047;--muted:#6b7c8d;--line:#dfe9f2;--ok:#166a4a;--bad:#a13c3c;--shadow:0 18px 55px rgba(24,48,71,.12)}
@@ -25,7 +25,7 @@
 
     <section class="card">
       <div class="head">
-        <h1>Nilai Ekskul Eksternal — PTS</h1>
+        <h1 id="page-title">Nilai Ekskul Eksternal — PTS</h1>
         <p>Daftar siswa hanya menampilkan siswa yang tidak mengikuti ekskul internal sekolah. Pilih siswa, lalu isi nilai Kehadiran, Kemampuan, dan Prestasi.</p>
         <div class="meta"><span class="pill" id="year-pill">Memuat tahun ajaran...</span><span class="pill" id="semester-pill">PTS</span></div>
       </div>
@@ -33,6 +33,7 @@
         <div id="form-status" class="status info show">Memuat data kelas...</div>
         <form id="grade-form">
           <div class="grid">
+            <div class="field full"><label for="assess-period">Jenis Penilaian <span class="req">*</span></label><select class="select" id="assess-period"><option value="PTS">PTS (Tengah Semester)</option><option value="SEMESTER">ASAS (Akhir Semester)</option></select><div class="help">Pilih ASAS untuk nilai rapor akhir semester.</div></div>
             <div class="field"><label for="class-id">Kelas <span class="req">*</span></label><select class="select" id="class-id" required disabled><option value="">Memuat kelas...</option></select></div>
             <div class="field"><label for="student-id">Nama Siswa <span class="req">*</span></label><select class="select" id="student-id" required disabled><option value="">Pilih kelas terlebih dahulu</option></select><div class="help">Siswa ekskul internal otomatis tidak ditampilkan.</div></div>
             <div class="field full"><label for="activity-name">Nama Ekstrakurikuler <span class="req">*</span></label><input class="input" id="activity-name" maxlength="120" required placeholder="Contoh: Taekwondo, Renang, Futsal"></div>
@@ -46,11 +47,11 @@
               <div class="help">Boleh dikosongkan bila tidak ada keterangan lomba.</div>
             </div>
           </div>
-          <div class="actions"><button class="btn secondary" id="reset-btn" type="button">Bersihkan</button><button class="btn" id="save-btn" type="submit">Simpan Nilai PTS</button></div>
+          <div class="actions"><button class="btn secondary" id="reset-btn" type="button">Bersihkan</button><button class="btn" id="save-btn" type="submit">Simpan Nilai</button></div>
         </form>
       </div>
     </section>
-    <div class="footer">Data tersimpan langsung ke CQlass dan digunakan pada Rapor PTS serta rekap Kabid Kegiatan.</div>
+    <div class="footer">Data tersimpan langsung ke CQlass dan digunakan pada Rapor (PTS/ASAS) serta rekap Kabid Kegiatan.</div>
   </main>
 
 <script>
@@ -63,20 +64,25 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   function showStatus(msg,type){const el=$('form-status');el.textContent=msg||'';el.className='status'+(msg?' show '+(type||''):'')}
   function buildGrades(){document.querySelectorAll('.grades[data-grade]').forEach(box=>{const name=box.dataset.grade;box.innerHTML=['A','B','C','D'].map(g=>'<div class="grade"><input type="radio" id="'+name+'-'+g+'" name="'+name+'" value="'+g+'"><label for="'+name+'-'+g+'">'+g+'</label></div>').join('')})}
+  const LABEL={PTS:'PTS',SEMESTER:'ASAS'};
+  let SEM='';
+  function mode(){return $('assess-period').value==='SEMESTER'?'SEMESTER':'PTS'}
+  function paintMode(){const l=LABEL[mode()];$('page-title').textContent='Nilai Ekskul Eksternal — '+l;$('save-btn').textContent='Simpan Nilai '+l;$('semester-pill').textContent=(SEM?'Semester '+SEM+' · ':'')+l;document.title='Nilai Ekskul Eksternal '+l+' — SDIT Cahaya Qur\'an'}
   async function api(action,payload={}){
-    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY},body:JSON.stringify({action,...payload})});
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY},body:JSON.stringify({action,assessment_period:mode(),...payload})});
     let d={};try{d=await r.json()}catch(_){}
-    if(!r.ok||d.success===false){const map={class_required:'Pilih kelas terlebih dahulu.',class_and_student_required:'Pilih kelas dan nama siswa.',student_not_in_class:'Siswa tidak terdaftar pada kelas tersebut.',student_is_internal_extracurricular:'Siswa ini mengikuti ekskul internal sekolah sehingga tidak dapat dinilai melalui web ekskul eksternal.',activity_name_invalid:'Nama ekstrakurikuler wajib diisi.',grades_must_be_a_to_d:'Lengkapi nilai Kehadiran, Kemampuan, dan Prestasi dengan A–D.',competition_note_too_long:'Keterangan lomba terlalu panjang.'};throw new Error(map[d.error]||d.error||'Data belum berhasil diproses.')}
+    if(!r.ok||d.success===false){const map={class_required:'Pilih kelas terlebih dahulu.',class_and_student_required:'Pilih kelas dan nama siswa.',student_not_in_class:'Siswa tidak terdaftar pada kelas tersebut.',student_is_internal_extracurricular:'Siswa ini mengikuti ekskul internal sekolah sehingga tidak dapat dinilai melalui web ekskul eksternal.',activity_name_invalid:'Nama ekstrakurikuler wajib diisi.',grades_must_be_a_to_d:'Lengkapi nilai Kehadiran, Kemampuan, dan Prestasi dengan A–D.',competition_note_too_long:'Keterangan lomba terlalu panjang.',input_closed:'Penginputan nilai ekskul eksternal sedang ditutup oleh Admin.',invalid_assessment_period:'Jenis penilaian tidak valid.'};throw new Error(map[d.error]||d.error||'Data belum berhasil diproses.')}
     return d;
   }
   async function init(){
     buildGrades();
+    const q=new URLSearchParams(location.search).get('periode');if(/^(asas|semester|pas)$/i.test(q||''))$('assess-period').value='SEMESTER';paintMode();
     try{
       const d=await api('bootstrap');
       $('class-id').innerHTML='<option value="">Pilih kelas...</option>'+d.classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||c.code)+'</option>').join('');
       $('class-id').disabled=false;
       $('year-pill').textContent='Tahun Ajaran '+d.academic_year;
-      $('semester-pill').textContent='Semester '+d.semester_no+' · PTS';
+      SEM=d.semester_no;paintMode();
       showStatus('Form siap diisi. Hanya siswa yang tidak ikut ekskul internal yang akan muncul.','ok');
     }catch(e){$('class-id').innerHTML='<option value="">Gagal memuat kelas</option>';showStatus(e.message||'Gagal memuat data kelas.','bad')}
   }
@@ -97,9 +103,10 @@
     const payload={class_id:$('class-id').value,student_id:$('student-id').value,activity_name:$('activity-name').value.trim(),activity_grade:gradeValue('activity_grade'),skill_grade:gradeValue('skill_grade'),competition_grade:gradeValue('competition_grade'),competition_note:$('competition-note').value.trim()};
     if(!payload.class_id||!payload.student_id||!payload.activity_name||!payload.activity_grade||!payload.skill_grade||!payload.competition_grade){showStatus('Lengkapi kelas, nama siswa, nama ekstrakurikuler, serta tiga nilai A–D.','bad');return}
     $('save-btn').disabled=true;$('save-btn').textContent='Menyimpan...';
-    try{const d=await api('save',payload);showStatus('✓ '+d.message+' Data langsung terbaca di Rapor PTS dan Kabid Kegiatan.','ok');const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;await loadStudents();window.scrollTo({top:0,behavior:'smooth'})}catch(err){showStatus(err.message||'Nilai belum berhasil disimpan.','bad')}finally{$('save-btn').disabled=false;$('save-btn').textContent='Simpan Nilai PTS'}
+    try{const d=await api('save',payload);showStatus('Tersimpan. '+d.message+' Data langsung terbaca di Rapor '+LABEL[mode()]+' dan Kabid Kegiatan.','ok');const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;await loadStudents();window.scrollTo({top:0,behavior:'smooth'})}catch(err){showStatus(err.message||'Nilai belum berhasil disimpan.','bad')}finally{$('save-btn').disabled=false;paintMode()}
   }
   $('class-id').addEventListener('change',loadStudents);
+  $('assess-period').addEventListener('change',()=>{paintMode();showStatus('Jenis penilaian: '+LABEL[mode()]+'.','info')});
   $('grade-form').addEventListener('submit',save);
   $('reset-btn').addEventListener('click',clearForm);
   init();

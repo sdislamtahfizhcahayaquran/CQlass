@@ -1,4 +1,7 @@
-/* CQlass — Kabid Kegiatan V2: single source of truth untuk dashboard, laporan rinci, dan ekskul */
+/* CQlass — Kabid Kegiatan V2: single source of truth untuk dashboard dan laporan kegiatan.
+   2026-11-30: Kabid Kegiatan mengikuti periode pilihan (kegiatan-workspace.js), dapat menambah agenda
+   dan mengubah rencana; PIC kegiatan dibaca dari server (diatur Kabid di menu Pengaturan).
+   Tampilan Pimpinan tidak berubah. */
 (function(){
   'use strict';
 
@@ -31,11 +34,18 @@
   function esc(v){ return escapeHtml(String(v == null ? '' : v)); }
   function role(){ return String(currentUser?.role||'').toLowerCase(); }
   function username(){ return String(currentUser?.username||'').toLowerCase(); }
-  function isKabid(){ return role()==='kegiatan'; }
+  function isKabid(){ return ['kegiatan','kabid_kegiatan'].includes(role()); }
   function isPimpinan(){ return role()==='pimpinan'; }
-  function isLanguagePIC(){ return ['dila','saad'].includes(username()); }
-  function isTasmiPIC(){ return username()==='fatih' || role()==='tahfizh'; }
-  function canUseModule(){ return isKabid() || isPimpinan() || isLanguagePIC() || isTasmiPIC(); }
+  // PIC kegiatan diatur Kabid Kegiatan (tabel activity_category_pics); dibaca sekali per sesi.
+  const ACCESS_KEY='cq_kegiatan_access_v1';
+  let ACCESS=(()=>{try{const x=JSON.parse(sessionStorage.getItem(ACCESS_KEY)||'null');return x&&x.u===username()?x:null}catch(_){return null}})();
+  function picCats(){ const c=new Set(ACCESS?.pics||[]); if(role()==='tahfizh')c.add('TASMI'); return [...c]; }
+  function isLanguagePIC(){ return !isKabid()&&!isPimpinan()&&picCats().includes('PEKAN_BAHASA'); }
+  function isTasmiPIC(){ return !isKabid()&&!isPimpinan()&&picCats().includes('TASMI'); }
+  function isPIC(){ return !isKabid()&&!isPimpinan()&&picCats().length>0; }
+  function picTitle(){ const c=picCats(); if(c.length===1&&c[0]==='PEKAN_BAHASA')return 'Pekan Bahasa'; if(c.length===1&&c[0]==='TASMI')return "Tasmi' Syahriyyah"; return 'Laporan Kegiatan'; }
+  function canUseModule(){ return isKabid() || isPimpinan() || isPIC(); }
+  const periodApi=()=>isKabid()?window.cqKegiatanPeriod:null;
   function canSeeExkul(){ return isKabid() || isPimpinan(); }
   function canEditExkul(){ return isKabid(); }
   function jakartaToday(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
@@ -60,10 +70,11 @@
       const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{
         'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,
         'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':token
-      },body:JSON.stringify({action,...payload})});
+      },body:JSON.stringify({action,...(periodApi()?.params()||{}),...payload})});
       const raw=await r.text(); let d={}; try{d=raw?JSON.parse(raw):{}}catch(_){throw new Error('Respons sistem kegiatan tidak valid.');}
+      if(d&&d.period_options)periodApi()?.absorb(d);
       if(!r.ok||d.success===false){
-        const map={forbidden:'Akun ini tidak memiliki akses ke data tersebut.',session_invalid:'Sesi login sudah berakhir.',photo_limit:'Maksimal 10 foto per kegiatan.',image_too_large:'Foto masih terlalu besar setelah diproses.',readonly:'Data hanya dapat diubah Kabid Kegiatan.',invalid_scope:'Pilih kelas atau sasaran yang tersedia.',invalid_pic:'Nama PIC maksimal 300 karakter.',student_internal:'Siswa sudah tercatat sebagai peserta ekskul internal.',invalid_status:'Status kegiatan tidak valid.'};
+        const map={forbidden:'Akun ini tidak memiliki akses ke data tersebut.',session_invalid:'Sesi login sudah berakhir.',photo_limit:'Maksimal 10 foto per kegiatan.',image_too_large:'Foto masih terlalu besar setelah diproses.',readonly:'Data hanya dapat diubah Kabid Kegiatan.',invalid_scope:'Pilih kelas atau sasaran yang tersedia.',invalid_pic:'Nama PIC maksimal 300 karakter.',student_internal:'Siswa sudah tercatat sebagai peserta ekskul internal.',invalid_status:'Status kegiatan tidak valid.',period_archived:'Periode ini sudah diarsipkan dan hanya dapat dilihat.',period_not_found:'Periode yang dipilih tidak ditemukan.',invalid_category:'Pilih jenis kegiatan.',invalid_title:'Nama kegiatan minimal 3 huruf.',invalid_date:'Tanggal tidak valid.',date_outside_period:'Tanggal di luar rentang semester yang dipilih.',event_code_conflict:'Kode kegiatan bentrok. Coba simpan sekali lagi.',nothing_to_update:'Tidak ada perubahan rencana.'};
         throw new Error(map[d.error]||d.error||'Data belum berhasil diproses.');
       }
       return d;
@@ -111,10 +122,12 @@
   }
 
   async function bootstrap(force=false){
+    const key=periodApi()?.key()||'active';
+    if(KR.bootKey!==key){KR.boot=null;KR.month='';KR.exkul=null;KR.filter={date:'',program:'ALL',status:'ALL',scope:'ALL'};}
     if(!force&&KR.boot&&Date.now()-KR.bootAt<30000)return KR.boot;
-    KR.boot=await act('bootstrap'); KR.bootAt=Date.now();
+    KR.boot=await act('bootstrap'); KR.bootAt=Date.now(); KR.bootKey=key;
     const months=[...new Set((KR.boot.events||[]).map(e=>String(e.planned_date||'').slice(0,7)).filter(Boolean))].sort();
-    if(!KR.month)KR.month=months.includes(currentYM())?currentYM():(months[0]||currentYM());
+    if(!KR.month||!months.includes(KR.month))KR.month=months.includes(currentYM())?currentYM():(months[0]||currentYM());
     
     return KR.boot;
   }
@@ -136,16 +149,16 @@
       for(let i=MODULE_GROUPS.length-1;i>=0;i--){if(['kegiatan_report','kegiatan-v2','kegiatan'].includes(MODULE_GROUPS[i]?.id))MODULE_GROUPS.splice(i,1);}
       if(!currentUser||!canUseModule())return;
       let items=[];
+      const ekskul=c=>window.renderKegiatanEkskul?.(c);
       if(isKabid()) items=[
-        {id:'kegiatan-rinci',label:'Laporan Rinci',roles:['kegiatan'],built:true,render:renderKegiatanRinci},
-        {id:'kegiatan-ekskul',label:'Data Ekskul',roles:['kegiatan'],built:true,render:renderKegiatanEkskul}
+        {id:'kegiatan-rinci',label:'Laporan Kegiatan',roles:[role()],built:true,render:c=>window.renderKegiatanRinci(c)},
+        {id:'kegiatan-ekskul',label:'Data Ekskul',roles:[role()],built:true,render:ekskul}
       ];
       else if(isPimpinan()) items=[
-        {id:'kegiatan-rinci',label:'Laporan Rinci',roles:['pimpinan'],built:true,render:renderKegiatanRinci},
-        {id:'kegiatan-ekskul',label:'Data Ekskul',roles:['pimpinan'],built:true,render:renderKegiatanEkskul}
+        {id:'kegiatan-rinci',label:'Laporan Rinci',roles:['pimpinan'],built:true,render:c=>window.renderKegiatanRinci(c)},
+        {id:'kegiatan-ekskul',label:'Data Ekskul',roles:['pimpinan'],built:true,render:ekskul}
       ];
-      else if(isLanguagePIC()) items=[{id:'kegiatan-rinci',label:'Pekan Bahasa',roles:[role()],built:true,render:renderKegiatanRinci}];
-      else if(isTasmiPIC()) items=[{id:'kegiatan-rinci',label:"Tasmi' Syahriyyah",roles:[role()],built:true,render:renderKegiatanRinci}];
+      else if(isPIC()) items=[{id:'kegiatan-rinci',label:picTitle(),roles:[role()],built:true,render:c=>window.renderKegiatanRinci(c)}];
       if(items.length)MODULE_GROUPS.push({id:'kegiatan-v2',label:'Kegiatan',roles:[role()],items});
     }catch(e){console.error('Kegiatan menu:',e);}
   }
@@ -153,10 +166,11 @@
   const originalDashboardRender=(typeof DASHBOARD_MODULE!=='undefined')?DASHBOARD_MODULE.render:null;
   function syncNavigation(){
     try{
+      if(typeof currentUser!=='undefined'&&currentUser&&(!ACCESS||ACCESS.u!==username()))setTimeout(loadAccess,0);
       removeDuplicateInfoForKegiatan();
       if(typeof DASHBOARD_MODULE!=='undefined'&&Array.isArray(DASHBOARD_MODULE.roles)&&!DASHBOARD_MODULE.roles.includes('kegiatan'))DASHBOARD_MODULE.roles.push('kegiatan');
       installCleanMenu();
-      if(typeof DASHBOARD_MODULE!=='undefined')DASHBOARD_MODULE.render=isKabid()?renderKegiatanDashboard:(originalDashboardRender||DASHBOARD_MODULE.render);
+      if(typeof DASHBOARD_MODULE!=='undefined')DASHBOARD_MODULE.render=isKabid()?window.renderKegiatanDashboard:(originalDashboardRender||DASHBOARD_MODULE.render);
     }catch(e){console.error('Kegiatan navigation:',e);}
   }
 
@@ -196,7 +210,7 @@
     const pb=rows.filter(e=>e.category==='PEKAN_BAHASA');
     const x=KR.exkul||{internal:0,external:0,none:0,unknown:0};
     root.innerHTML=`
-      <div class="kv2-head"><div><h2>Dashboard Kabid Kegiatan</h2><p>Ringkasan target, realisasi, dokumentasi, dan tindak lanjut kegiatan sekolah.</p></div><div class="kv2-actions"><select class="kv2-select" onchange="kv2DashboardMonth(this.value)">${monthOptions(events,KR.month)}</select><button class="kv2-btn secondary" onclick="kv2GoRinci()">Laporan Rinci</button><button class="kv2-btn ghost" onclick="kv2Print()">Cetak Laporan</button></div></div>
+      <div class="kv2-head"><div><h2>Dashboard Kabid Kegiatan</h2><p>Ringkasan target, realisasi, dokumentasi, ekskul, dan tindak lanjut kegiatan sekolah.</p></div><div class="kv2-actions">${events.length?`<select class="kv2-select" onchange="kv2DashboardMonth(this.value)">${monthOptions(events,KR.month)}</select>`:''}<button class="kv2-btn secondary" onclick="kv2GoRinci()">Laporan Kegiatan</button><button class="kv2-btn ghost" onclick="kv2Print()">Cetak Laporan</button></div></div><div data-kgw-period></div>
       <div class="kv2-kpis">
         <div class="kv2-kpi"><strong>${rows.length}</strong><span>Target Kegiatan</span><small>${esc(monthLabel(KR.month))}</small></div>
         <div class="kv2-kpi"><strong>${done}</strong><span>Terlaksana</span><small>Sudah direalisasikan</small></div>
@@ -210,14 +224,15 @@
       ${canSeeExkul()?`<div class="kv2-card" style="margin-bottom:12px"><div class="kv2-title">Status Ekskul Siswa</div><div class="kv2-sub">Data internal dibaca dari sistem. Kabid hanya melengkapi siswa yang belum memiliki status.</div><div class="kv2-exgrid"><button class="kv2-exstat" onclick="kv2OpenExkulFromDashboard('internal')"><strong>${x.internal||0}</strong><span>Ekskul Internal</span></button><button class="kv2-exstat" onclick="kv2OpenExkulFromDashboard('external')"><strong>${x.external||0}</strong><span>Ekskul di Luar</span></button><button class="kv2-exstat" onclick="kv2OpenExkulFromDashboard('none')"><strong>${x.none||0}</strong><span>Tidak Ikut Ekskul</span></button><button class="kv2-exstat" onclick="kv2OpenExkulFromDashboard('unknown')"><strong>${x.unknown||0}</strong><span>Belum Ada Status</span></button></div></div>`:''}
       <div class="kv2-grid2">
         <div class="kv2-card"><div class="kv2-title">Pekan Bahasa</div><div class="kv2-sub">Peserta dan pemenang dihitung per pelaksanaan, bukan akumulasi antar-Jumat.</div>${pb.length?pb.map(e=>`<div class="kv2-follow-item"><div><b>${esc(e.title)}</b><br><span>${esc(fmtDate(e.planned_date))} · ${esc(stateOf(e).label)}</span></div><button class="kv2-btn secondary" onclick="kv2OpenEvent('${esc(e.id)}')">Lihat</button></div>`).join(''):'<div class="kv2-empty">Tidak ada jadwal Pekan Bahasa bulan ini.</div>'}</div>
-        <div class="kv2-card"><div class="kv2-title">Kegiatan Berikutnya</div><div class="kv2-sub">Agenda terdekat berdasarkan timeline sekolah.</div><div class="kv2-upcoming">${up.length?up.map(e=>`<div class="kv2-up"><time>${esc(fmtDate(e.planned_date))}</time><div><b>${esc(e.title)}</b><br><span>${esc(e.scope_label||'')}</span></div><span>${esc(CATEGORY[e.category]||e.category)}</span></div>`).join(''):'<div class="kv2-empty">Belum ada agenda berikutnya.</div>'}</div></div>
+        <div class="kv2-card"><div class="kv2-title">Kegiatan Berikutnya</div><div class="kv2-sub">Agenda terdekat berdasarkan timeline sekolah.</div><div class="kv2-upcoming">${up.length?up.map(e=>`<div class="kv2-up"><time>${esc(fmtDate(e.planned_date))}</time><div><b>${esc(e.title)}</b><br><span>${esc(e.scope_label||'')}</span></div><span>${esc(CATEGORY[e.category]||e.category)}</span></div>`).join(''):`<div class="kv2-empty">Belum ada agenda berikutnya.${KR.boot.can_create?' <button class="kv2-btn secondary" onclick="kv2NewEvent()">Tambah Kegiatan</button>':''}</div>`}</div></div>
       </div>`;
+    if(isKabid()){window.cqKegiatanPeriod?.bar(root.querySelector('[data-kgw-period]'));window.cqKegiatanDashboardExtras?.(root);}
   }
 
   window.renderKegiatanRinci=function(content){
     injectStyle();ensureModal();
     content.innerHTML='<div class="kv2" id="kv2-rinci"><div class="kv2-card"><span class="spinner"></span> Memuat laporan rinci...</div></div>';
-    (async()=>{try{await bootstrap();if(isLanguagePIC()){KR.filter.program='PEKAN_BAHASA';KR.filter.status='ALL';KR.filter.scope='ALL';}if(isTasmiPIC()&&!isKabid())KR.filter.program='LAINNYA';renderRinciBody();}catch(e){document.getElementById('kv2-rinci').innerHTML='<div class="kv2-card kv2-empty">'+esc(e.message)+'</div>';}})();
+    (async()=>{try{await bootstrap();if(isPIC()){KR.filter.program='ALL';}renderRinciBody();}catch(e){document.getElementById('kv2-rinci').innerHTML='<div class="kv2-card kv2-empty">'+esc(e.message)+'</div>';}})();
   };
   function filteredEvents(){
     const ev=KR.boot?.events||[];return ev.filter(e=>{
@@ -235,7 +250,7 @@
     const root=document.getElementById('kv2-rinci');if(!root||!KR.boot)return;
     const events=KR.boot.events||[],rows=filteredEvents();
     const scopes=[...new Set(events.map(e=>String(e.scope_label||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
-    root.innerHTML=`<div class="kv2-head"><div><h2>${isLanguagePIC()?'Pekan Bahasa':isTasmiPIC()&&!isKabid()?"Tasmi' Syahriyyah":'Laporan Rinci Kegiatan'}</h2><p>Satu kegiatan hanya memiliki satu record. Setelah diisi, pengguna lain hanya dapat melihat atau mengedit record yang sama.</p></div>${isKabid()?'<div class="kv2-actions"><button class="kv2-btn ghost" onclick="setActiveModule(\'dashboard\')">Kembali ke Dashboard</button></div>':''}</div>
+    root.innerHTML=`<div class="kv2-head"><div><h2>${isPIC()?esc(picTitle()):isKabid()?'Laporan Kegiatan':'Laporan Rinci Kegiatan'}</h2><p>${isKabid()?'Pantau agenda, realisasi, dokumentasi, dan tindak lanjut kegiatan. Agenda semester baru dapat ditambahkan sendiri.':'Satu kegiatan hanya memiliki satu record. Setelah diisi, pengguna lain hanya dapat melihat atau mengedit record yang sama.'}</p></div>${isKabid()?`<div class="kv2-actions">${KR.boot.can_create?'<button class="kv2-btn" onclick="kv2NewEvent()">Tambah Kegiatan</button>':''}<button class="kv2-btn ghost" onclick="setActiveModule('dashboard')">Kembali ke Dashboard</button></div>`:''}</div>${isKabid()?'<div data-kgw-period></div>':''}
     <div class="kv2-card" style="margin-bottom:12px"><div class="kv2-filters">
       <label class="kv2-date-filter">Tanggal kegiatan <input class="kv2-input" type="date" value="${esc(KR.filter.date||'')}" onchange="kv2Filter('date',this.value)" aria-label="Pilih tanggal kegiatan"></label><button class="kv2-btn ghost" onclick="kv2Filter('date','')">Semua Tanggal</button>
       ${isKabid()||isPimpinan()?`<select class="kv2-select" onchange="kv2Filter('program',this.value)"><option value="ALL">Semua Kegiatan</option>${PROGRAMS.map(p=>`<option value="${p.key}" ${KR.filter.program===p.key?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`:''}
@@ -243,7 +258,8 @@
       <select class="kv2-select" onchange="kv2Filter('scope',this.value)"><option value="ALL">Semua Kelas/Sasaran</option>${scopes.map(s=>`<option value="${esc(s)}" ${KR.filter.scope===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
       <span class="kv2-badge">${rows.length} kegiatan</span>
     </div></div>
-    <div class="kv2-tablewrap"><table class="kv2-table kv2-event-table"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Kelas/Sasaran</th><th>PIC</th><th>Status</th><th>Peserta</th><th>Aksi</th></tr></thead><tbody>${rows.length?rows.map(e=>{const st=stateOf(e),p=e.permission||{},count=e.manual_participant_count!=null?e.manual_participant_count:'—';return`<tr><td><b>${esc(fmtDate(e.planned_date))}</b>${e.actual_date&&e.actual_date!==e.planned_date?`<div class="kv2-note">Realisasi: ${esc(fmtDate(e.actual_date))}</div>`:''}</td><td><b>${esc(e.title)}</b><div class="kv2-note">${esc(CATEGORY[e.category]||e.category)}</div></td><td>${esc(e.scope_label||'—')}</td><td>${esc(e.pic_text||'—')}</td><td><span class="kv2-badge ${st.cls}">${esc(st.label)}</span></td><td>${esc(count)}</td><td><button class="kv2-btn ${e.report_filled_at?'secondary':''}" onclick="kv2OpenEvent('${esc(e.id)}')">${e.report_filled_at?(p.edit?'Lihat / Edit':'Lihat'):(p.edit?'Isi Laporan':'Lihat')}</button></td></tr>`}).join(''):'<tr><td colspan="7"><div class="kv2-empty">Tidak ada kegiatan sesuai filter.</div></td></tr>'}</tbody></table></div>`;
+    <div class="kv2-tablewrap"><table class="kv2-table kv2-event-table"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Kelas/Sasaran</th><th>PIC</th><th>Status</th><th>Peserta</th><th>Aksi</th></tr></thead><tbody>${rows.length?rows.map(e=>{const st=stateOf(e),p=e.permission||{},count=e.manual_participant_count!=null?e.manual_participant_count:'—';return`<tr><td><b>${esc(fmtDate(e.planned_date))}</b>${e.actual_date&&e.actual_date!==e.planned_date?`<div class="kv2-note">Realisasi: ${esc(fmtDate(e.actual_date))}</div>`:''}</td><td><b>${esc(e.title)}</b><div class="kv2-note">${esc(CATEGORY[e.category]||e.category)}</div></td><td>${esc(e.scope_label||'—')}</td><td>${esc(e.pic_text||'—')}</td><td><span class="kv2-badge ${st.cls}">${esc(st.label)}</span></td><td>${esc(count)}</td><td><button class="kv2-btn ${e.report_filled_at?'secondary':''}" onclick="kv2OpenEvent('${esc(e.id)}')">${e.report_filled_at?(p.edit?'Lihat / Edit':'Lihat'):(p.edit?'Isi Laporan':'Lihat')}</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="kv2-empty">${events.length?'Tidak ada kegiatan sesuai filter.':'Belum ada agenda pada periode ini.'+(KR.boot.can_create?' Tekan Tambah Kegiatan untuk menyusun agenda.':'')}</div></td></tr>`}</tbody></table></div>`;
+    if(isKabid())window.cqKegiatanPeriod?.bar(root.querySelector('[data-kgw-period]'));
   }
 
   window.kv2OpenEvent=async function(id){
@@ -258,7 +274,9 @@
     const scheduleEdit=edit&&e.category==='PEKAN_BAHASA';
     const scopes=[...new Set([e.scope_label,...(d.scope_options||[])].filter(Boolean))];
     const opts=['TERJADWAL','TERLAKSANA','DITUNDA','DIJADWALKAN_ULANG','BATAL'];
+    const plan=!!d.can_plan;
     document.getElementById('kv2-modal').innerHTML=`<div class="kv2-mhead"><div><div class="kv2-mtitle">${esc(e.title)}</div><div class="kv2-note">${e.report_filled_at?'Data sudah pernah diisi. Perubahan berikutnya adalah Edit pada record yang sama.':'Belum ada realisasi. Penyimpanan pertama akan mengisi record kegiatan ini.'}</div></div><button class="kv2-close" onclick="kv2CloseModal()">×</button></div><div class="kv2-mbody">
+      ${plan?renderPlan(e,d.scope_options||[]):''}
       <div class="kv2-form">
         <div class="kv2-field"><label>Jadwal Target</label><div class="kv2-read">${esc(fmtDate(e.planned_date))}</div></div>
         <div class="kv2-field"><label>Tanggal Realisasi</label><input id="kv2-actual" class="kv2-input" type="date" value="${esc(e.actual_date||'')}" ${edit?'':'disabled'}></div>
@@ -274,6 +292,52 @@
       <div class="kv2-actions" style="justify-content:flex-end;margin-top:13px"><button class="kv2-btn ghost" onclick="kv2CloseModal()">Tutup</button>${edit?'<button class="kv2-btn" id="kv2-save" onclick="kv2SaveEvent()">Simpan</button>':''}</div>
     </div>`;
   }
+  const CAT_KEYS=Object.keys(CATEGORY);
+  function catOptions(sel){return CAT_KEYS.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(CATEGORY[k])}</option>`).join('');}
+  function scopeOptionsHtml(list,sel){const all=[...new Set([sel,...list].filter(Boolean))];return '<option value="">— Pilih sasaran —</option>'+all.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v)}</option>`).join('');}
+  // Rencana kegiatan (khusus Kabid Kegiatan): ubah nama, jenis, tanggal rencana, sasaran, PIC; atau duplikat.
+  function renderPlan(e,scopes){
+    const pb=e.category==='PEKAN_BAHASA';
+    return `<details class="kv2-card" style="margin-bottom:12px" ${e.report_filled_at?'':'open'}><summary style="cursor:pointer;font-weight:900;font-size:11px">Rencana Kegiatan <span class="kv2-note">· ubah jadwal, nama, sasaran, atau PIC</span></summary><div class="kv2-form" style="margin-top:10px">
+      <div class="kv2-field kv2-span3"><label>Nama Kegiatan</label><input id="kv2-p-title" class="kv2-input" maxlength="160" value="${esc(e.title||'')}"></div>
+      <div class="kv2-field"><label>Jenis</label><select id="kv2-p-cat" class="kv2-select">${catOptions(e.category)}</select></div>
+      <div class="kv2-field"><label>Tanggal Rencana</label><input id="kv2-p-date" class="kv2-input" type="date" value="${esc(e.planned_date||'')}"></div>
+      <div class="kv2-field"><label>Catatan Jadwal</label><input id="kv2-p-note" class="kv2-input" maxlength="300" value="${esc(e.schedule_note||'')}" placeholder="Contoh: jam muroja'ah"></div>
+      ${pb?'<div class="kv2-field kv2-span3"><div class="kv2-note">Sasaran dan PIC Pekan Bahasa diatur pada formulir laporan di bawah.</div></div>':`<div class="kv2-field"><label>Kelas / Sasaran</label><select id="kv2-p-scope" class="kv2-select">${scopeOptionsHtml(scopes,e.scope_label)}</select></div><div class="kv2-field kv2-span3"><label>PIC</label><input id="kv2-p-pic" class="kv2-input" maxlength="300" value="${esc(e.pic_text||'')}" placeholder="Nama guru / penanggung jawab"></div>`}
+    </div><div class="kv2-actions" style="justify-content:flex-end;margin-top:8px"><button class="kv2-btn ghost" onclick="kv2DuplicateEvent()">Duplikat sebagai agenda baru</button><button class="kv2-btn secondary" id="kv2-p-save" onclick="kv2SavePlan()">Simpan Rencana</button></div></details>`;
+  }
+  function planValues(prefix){
+    const v=id=>document.getElementById(prefix+id);
+    const out={title:v('title')?.value||'',category:v('cat')?.value||'',planned_date:v('date')?.value||'',schedule_note:v('note')?.value||''};
+    if(v('scope'))out.scope_label=v('scope').value;if(v('pic'))out.pic_text=v('pic').value;return out;
+  }
+  window.kv2SavePlan=async function(){
+    const e=KR.detail?.event;if(!e)return;const b=document.getElementById('kv2-p-save');if(b)b.disabled=true;
+    try{await act('update_plan',{event_id:e.id,...planValues('kv2-p-')});showToast('Rencana kegiatan tersimpan.');KR.boot=null;await bootstrap(true);KR.detail=await act('detail',{event_id:e.id});renderEventModal();refreshVisiblePage();}
+    catch(err){showToast(err.message||'Rencana belum tersimpan.',true);if(b)b.disabled=false;}
+  };
+  window.kv2DuplicateEvent=function(){const e=KR.detail?.event;if(!e)return;kv2CloseModal();kv2NewEvent({title:e.title,category:e.category,scope_label:e.scope_label,pic_text:e.pic_text,schedule_note:e.schedule_note});};
+  // Agenda baru (khusus Kabid Kegiatan) pada periode yang sedang dipilih.
+  window.kv2NewEvent=async function(prefill={}){
+    if(!isKabid())return;ensureModal();const o=document.getElementById('kv2-overlay'),m=document.getElementById('kv2-modal');o.classList.add('open');
+    m.innerHTML='<div class="kv2-mbody"><span class="spinner"></span> Menyiapkan formulir...</div>';
+    let scopes=[];try{scopes=(await act('scope_options')).scope_options||[];}catch(_){}
+    const label=window.cqKegiatanPeriod?.label?.()||'periode aktif';
+    m.innerHTML=`<div class="kv2-mhead"><div><div class="kv2-mtitle">Tambah Kegiatan</div><div class="kv2-note">Agenda masuk ke ${esc(label)}. Status awal: Terjadwal.</div></div><button class="kv2-close" onclick="kv2CloseModal()">×</button></div><div class="kv2-mbody"><div class="kv2-form">
+      <div class="kv2-field kv2-span3"><label>Nama Kegiatan</label><input id="kv2-n-title" class="kv2-input" maxlength="160" value="${esc(prefill.title||'')}" placeholder="Contoh: Market Day Kelas 5A"></div>
+      <div class="kv2-field"><label>Jenis</label><select id="kv2-n-cat" class="kv2-select">${catOptions(prefill.category||'MD')}</select></div>
+      <div class="kv2-field"><label>Tanggal Rencana</label><input id="kv2-n-date" class="kv2-input" type="date" value=""></div>
+      <div class="kv2-field"><label>Kelas / Sasaran</label><select id="kv2-n-scope" class="kv2-select">${scopeOptionsHtml(scopes,prefill.scope_label||'')}</select></div>
+      <div class="kv2-field kv2-span3"><label>PIC</label><input id="kv2-n-pic" class="kv2-input" maxlength="300" value="${esc(prefill.pic_text||'')}" placeholder="Nama guru / penanggung jawab"></div>
+      <div class="kv2-field kv2-span3"><label>Catatan Jadwal (opsional)</label><input id="kv2-n-note" class="kv2-input" maxlength="300" value="${esc(prefill.schedule_note||'')}"></div>
+    </div><div class="kv2-actions" style="justify-content:flex-end;margin-top:12px"><button class="kv2-btn ghost" onclick="kv2CloseModal()">Batal</button><button class="kv2-btn" id="kv2-n-save" onclick="kv2CreateEvent()">Simpan Agenda</button></div></div>`;
+  };
+  window.kv2CreateEvent=async function(){
+    const vals=planValues('kv2-n-');if(vals.title.trim().length<3){showToast('Isi nama kegiatan minimal 3 huruf.',true);return;}if(!vals.planned_date){showToast('Isi tanggal rencana.',true);return;}
+    const b=document.getElementById('kv2-n-save');if(b){b.disabled=true;b.innerHTML='<span class="spinner"></span>Menyimpan...';}
+    try{const r=await act('create_event',vals);showToast('Agenda baru tersimpan.');KR.boot=null;await bootstrap(true);kv2CloseModal();refreshVisiblePage();if(r?.event?.id)kv2OpenEvent(r.event.id);}
+    catch(err){showToast(err.message||'Agenda belum tersimpan.',true);if(b){b.disabled=false;b.textContent='Simpan Agenda';}}
+  };
   function renderEventAttendance(e,a,edit){
     return `<div class="kv2-form"><div class="kv2-field kv2-span3"><label>Absensi Peserta</label>${a.available?`<div class="kv2-att"><b>${a.present||0} hadir / ${a.total||0} siswa</b><span>Diambil otomatis dari absensi ${esc((a.classes||[]).join(', '))} tanggal ${esc(fmtDate(a.date))}.</span></div>`:'<div class="kv2-att"><b>Absensi belum tersedia</b><span>Input manual tersedia sebagai cadangan.</span></div>'}</div>${!a.available?`<div class="kv2-field"><label>Jumlah Peserta Hadir</label><input id="kv2-manual" class="kv2-input" type="number" min="0" value="${e.manual_participant_count??''}" ${edit?'':'disabled'}></div>`:''}</div>`;
   }
@@ -345,27 +409,16 @@
     if(activeModule==='kegiatan-rinci')renderRinciBody();
   }
 
-  window.renderKegiatanEkskul=function(content){
-    injectStyle();ensureModal();
-    content.innerHTML='<div class="kv2" id="kv2-exkul"><div class="kv2-card"><span class="spinner"></span> Memuat data ekskul...</div></div>';
-    (async()=>{try{await loadExkul(true);await loadExkulRows(KR.exkulState||'unknown');renderExkulBody();}catch(e){document.getElementById('kv2-exkul').innerHTML='<div class="kv2-card kv2-empty">'+esc(e.message)+'</div>';}})();
-  };
-  async function loadExkulRows(state){KR.exkulState=state;const d=await exk('list',{state});KR.exkulRows=d.rows||[];}
-  window.kv2ExkulTab=async function(state){const root=document.getElementById('kv2-exkul');if(root)root.innerHTML='<div class="kv2-card"><span class="spinner"></span> Memuat siswa...</div>';try{await loadExkulRows(state);renderExkulBody();}catch(e){root.innerHTML='<div class="kv2-card kv2-empty">'+esc(e.message)+'</div>';}};
-  window.kv2OpenExkulFromDashboard=function(state){KR.exkulState=state;if(typeof setActiveModule==='function')setActiveModule('kegiatan-ekskul');};
-  function exLabel(s){return{internal:'Ekskul Internal',external:'Ekskul di Luar',none:'Tidak Ikut Ekskul',unknown:'Belum Ada Status'}[s]||s;}
-  function renderExkulBody(){
-    const root=document.getElementById('kv2-exkul');if(!root)return;const x=KR.exkul||{},s=KR.exkulState,edit=canEditExkul();
-    root.innerHTML=`<div class="kv2-head"><div><h2>Data Ekskul Siswa</h2><p>Data ekskul internal tidak perlu diinput ulang. Kabid hanya melengkapi siswa yang memang belum memiliki status.</p></div><div class="kv2-actions"><button class="kv2-btn ghost" onclick="setActiveModule('dashboard')">Kembali ke Dashboard</button></div></div>
-      <div class="kv2-kpis"><div class="kv2-kpi"><strong>${x.internal||0}</strong><span>Ekskul Internal</span></div><div class="kv2-kpi"><strong>${x.external||0}</strong><span>Ekskul di Luar</span></div><div class="kv2-kpi"><strong>${x.none||0}</strong><span>Tidak Ikut Ekskul</span></div><div class="kv2-kpi"><strong>${x.unknown||0}</strong><span>Belum Ada Status</span></div></div>
-      <div class="kv2-card"><div class="kv2-tabs">${['internal','external','none','unknown'].map(k=>`<button class="kv2-tab ${s===k?'active':''}" onclick="kv2ExkulTab('${k}')">${esc(exLabel(k))}</button>`).join('')}</div><div class="kv2-filters"><input id="kv2-exsearch" class="kv2-input" placeholder="Cari siswa / kelas..." oninput="kv2FilterExkul()"><span class="kv2-badge">${KR.exkulRows.length} siswa</span></div><div style="height:9px"></div><div class="kv2-tablewrap"><table class="kv2-table" style="min-width:760px"><thead><tr><th>Nama</th><th>Kelas</th><th>Keterangan</th>${edit&&s==='unknown'?'<th>Tetapkan Status</th>':''}</tr></thead><tbody>${KR.exkulRows.length?KR.exkulRows.map(r=>`<tr class="kv2-exrow" data-search="${esc((r.name+' '+r.class_name).toLowerCase())}"><td><b>${esc(r.name)}</b><div class="kv2-note">${esc(r.nis||'')}</div></td><td>${esc(r.class_name)}</td><td>${esc(r.activity_name||r.notes||'—')}</td>${edit&&s==='unknown'?`<td><div class="kv2-student-action"><input id="kv2-act-${esc(r.student_id)}" class="kv2-input" placeholder="Nama ekskul luar"><button class="kv2-btn secondary" onclick="kv2SetExkul('${esc(r.student_id)}','external')">Ekskul Luar</button><button class="kv2-btn ghost" onclick="kv2SetExkul('${esc(r.student_id)}','none')">Tidak Ikut</button></div></td>`:''}</tr>`).join(''):'<tr><td colspan="4"><div class="kv2-empty">Tidak ada siswa pada status ini.</div></td></tr>'}</tbody></table></div></div>`;
-  }
-  window.kv2FilterExkul=function(){const q=(document.getElementById('kv2-exsearch')?.value||'').toLowerCase().trim();document.querySelectorAll('.kv2-exrow').forEach(r=>r.style.display=!q||(r.dataset.search||'').includes(q)?'':'none');};
-  window.kv2SetExkul=async function(studentId,state){
-    try{const activity=document.getElementById('kv2-act-'+studentId)?.value||'';if(state==='external'&&!activity.trim()){showToast('Isi nama ekskul luar terlebih dahulu.',true);return;}const d=await exk('set',{student_id:studentId,state,activity_name:activity});KR.exkul=d.summary||KR.exkul;showToast('Status ekskul berhasil disimpan.');await loadExkulRows(KR.exkulState);renderExkulBody();}
-    catch(e){showToast(e.message||'Status belum tersimpan.',true);}
-  };
+  // Data Ekskul ditangani kegiatan-exkul-capacity.js (window.renderKegiatanEkskul).
+  window.kv2OpenExkulFromDashboard=function(state){window.__cqKxFilter=state;if(typeof setActiveModule==='function')setActiveModule('kegiatan-ekskul');};
 
-  injectStyle();ensureModal();syncNavigation();
+  // Guru PIC: menu laporan muncul sesuai pengaturan Kabid Kegiatan (dibaca sekali per sesi).
+  let accessLoading=false;
+  async function loadAccess(){
+    if(!currentUser||isKabid()||isPimpinan()||accessLoading||(ACCESS&&ACCESS.u===username()))return;
+    accessLoading=true;
+    try{const d=await act('my_access');ACCESS={u:username(),pics:d.pic_categories||[]};try{sessionStorage.setItem(ACCESS_KEY,JSON.stringify(ACCESS))}catch(_){}if(isPIC()&&typeof renderSidebar==='function')renderSidebar();}catch(_){}finally{accessLoading=false;}
+  }
+  injectStyle();ensureModal();syncNavigation();loadAccess();
   if(currentUser){try{renderSidebar();if(isKabid()&&typeof activeModule!=='undefined'&&activeModule==='absensi')setActiveModule('dashboard');}catch(_){}}
 })();

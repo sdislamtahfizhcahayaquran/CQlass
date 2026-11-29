@@ -8,7 +8,11 @@ const CORS={
   "Cache-Control":"no-store"
 };
 const SCHOOL_UNIT_CODE="SD";
-const ASSESSMENT_PERIOD="PTS";
+/* Portal nilai ekskul eksternal. 2026-11-30: mendukung PTS dan ASAS (Akhir Semester, disimpan sebagai "SEMESTER"),
+   semester mengikuti semester aktif Admin, dan tetap memeriksa buka/tutup input dari Admin. */
+const ASSESSMENT_PERIODS=[{value:"PTS",label:"PTS"},{value:"SEMESTER",label:"ASAS (Akhir Semester)"}];
+const assessmentPeriod=(v:any)=>{const p=txt(v).toUpperCase();if(!p||p==="PTS")return "PTS";if(["SEMESTER","ASAS","PAS","AKHIR SEMESTER"].includes(p))return "SEMESTER";return ""};
+const periodLabel=(p:string)=>p==="PTS"?"PTS":"ASAS";
 const txt=(v:any)=>String(v??"").trim();
 const json=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:CORS});
 const grade=(v:any)=>{const g=txt(v).toUpperCase();return ["A","B","C","D"].includes(g)?g:""};
@@ -97,7 +101,7 @@ async function externalRow(sb:any,p:any,studentId:string,activityName:string){
   if(error)throw error;
   return data;
 }
-async function save(sb:any,p:any,body:any){
+async function save(sb:any,p:any,body:any,mode:string){
   const classId=txt(body.class_id),studentId=txt(body.student_id),activityName=txt(body.activity_name).replace(/\s+/g," ");
   const activityGrade=grade(body.activity_grade),skillGrade=grade(body.skill_grade),competitionGrade=grade(body.competition_grade);
   const competitionNote=txt(body.competition_note);
@@ -120,7 +124,7 @@ async function save(sb:any,p:any,body:any){
     student_id:studentId,
     academic_year_id:p.academic_year_id,
     semester_no:p.semester_no,
-    assessment_period:ASSESSMENT_PERIOD,
+    assessment_period:mode,
     activity_grade:activityGrade,
     skill_grade:skillGrade,
     competition_grade:competitionGrade,
@@ -135,7 +139,7 @@ async function save(sb:any,p:any,body:any){
     sb.from("extracurricular_status_overrides").delete().eq("student_id",studentId).eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no).eq("status","NONE")
   ]);
 
-  return json({success:true,message:"Nilai PTS ekskul eksternal berhasil disimpan.",data:{student_id:studentId,activity_name:activityName,activity_grade:activityGrade,skill_grade:skillGrade,competition_grade:competitionGrade,competition_note:competitionNote||null,assessment_period:ASSESSMENT_PERIOD,academic_year:p.academic_year,semester_no:p.semester_no}});
+  return json({success:true,message:`Nilai ${periodLabel(mode)} ekskul eksternal berhasil disimpan.`,data:{student_id:studentId,activity_name:activityName,activity_grade:activityGrade,skill_grade:skillGrade,competition_grade:competitionGrade,competition_note:competitionNote||null,assessment_period:mode,academic_year:p.academic_year,semester_no:p.semester_no}});
 }
 
 Deno.serve(async(req:Request)=>{
@@ -146,13 +150,21 @@ Deno.serve(async(req:Request)=>{
     const body=await req.json().catch(()=>({}));
     const p=await currentPeriod(sb);
     const action=txt(body.action).toLowerCase();
-    if(action==="bootstrap")return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,assessment_period:ASSESSMENT_PERIOD,classes:await classes(sb,p)});
+    const mode=assessmentPeriod(body.assessment_period);
+    if(!mode)return json({success:false,error:"invalid_assessment_period"},400);
+    const accessResult=await sb.rpc('check_input_access_public_v1',{p_module_key:'extracurricular_external'});
+    if(accessResult.error)throw accessResult.error;
+    const access=accessResult.data||{allowed:true};
+    if(action==="bootstrap")return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,assessment_period:mode,assessment_periods:ASSESSMENT_PERIODS,classes:await classes(sb,p),input_access:access});
     if(action==="students"){
       const classId=txt(body.class_id);
       if(!classId)return json({success:false,error:"class_required"},400);
-      return json({success:true,students:await students(sb,p,classId)});
+      return json({success:true,students:await students(sb,p,classId),input_access:access});
     }
-    if(action==="save")return await save(sb,p,body);
+    if(action==="save"){
+      if(access?.allowed===false)return json({success:false,error:"input_closed",message:"Penginputan nilai ekskul eksternal sedang ditutup oleh Admin.",input_access:access},423);
+      return await save(sb,p,body,mode);
+    }
     return json({success:false,error:"unknown_action"},400);
   }catch(e){
     console.error("extracurricular-external-pts",e);

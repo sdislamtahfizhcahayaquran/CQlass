@@ -106,17 +106,17 @@ References below include comments and documentation and are a conservative signa
 | `input-access-layout-fix.js` | Retain: referenced asset / runtime dependency | 1 |
 | `internal-report-center.js` | Retain: referenced asset / runtime dependency | 1 |
 | `kabid-role-scope-fix.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-dashboard-live.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-exkul-attendance-live.js` | Retain: referenced asset / runtime dependency | 1 |
+| `kegiatan-dashboard-live.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
+| `kegiatan-exkul-attendance-live.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
 | `kegiatan-exkul-capacity.js` | Retain: referenced asset / runtime dependency | 1 |
 | `kegiatan-exkul-report-grades-fallback.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-exkul-settings.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-live-report-coaches-only.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-live-report.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-rapor-route.js` | Retain: referenced asset / runtime dependency | 1 |
+| `kegiatan-exkul-settings.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
+| `kegiatan-live-report-coaches-only.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
+| `kegiatan-live-report.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
+| `kegiatan-rapor-route.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
 | `kegiatan-report.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-role-polish.js` | Retain: referenced asset / runtime dependency | 1 |
-| `kegiatan-sidebar-clean.js` | Retain: referenced asset / runtime dependency | 1 |
+| `kegiatan-role-polish.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
+| `kegiatan-sidebar-clean.js` | Removed 2026-11-30: digabung ke `kegiatan-workspace.js` | 0 |
 | `kepsek-work-v2.js` | Retain: referenced asset / runtime dependency | 1 |
 | `kesiswaan-class-issues.js` | Retain: referenced asset / runtime dependency | 1 |
 | `kesiswaan-dashboard.js` | Retain: referenced asset / runtime dependency | 1 |

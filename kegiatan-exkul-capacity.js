@@ -6,9 +6,11 @@
   const esc=v=>escapeHtml(String(v==null?'':v));
   const role=()=>String(currentUser?.role||'').toLowerCase();
   const localCanEdit=()=>['kegiatan','kabid_kegiatan','admin'].includes(role());
+  // Kabid Kegiatan mengikuti periode pilihan (kegiatan-workspace.js); Admin/Pimpinan tetap periode aktif.
+  const isKabidKegiatan=()=>['kegiatan','kabid_kegiatan'].includes(role());
 
   async function req(action,payload={}){
-    const r=await fetch(URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':getAuthToken()},body:JSON.stringify({action,...payload})});
+    const r=await fetch(URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':getAuthToken()},body:JSON.stringify({action,...(isKabidKegiatan()&&window.cqKegiatanPeriod?window.cqKegiatanPeriod.params():{}),...payload})});
     let d={};try{d=JSON.parse(await r.text()||'{}')}catch(_){throw new Error('Respons Data Ekskul tidak valid.');}
     if(!r.ok||d.success===false){
       const m={forbidden:'Akun tidak memiliki akses ke Data Ekskul.',readonly:'Perubahan data hanya dapat dilakukan Admin atau Kabid Kegiatan.',student_not_enrolled:'Siswa tidak terdaftar aktif pada semester ini.',extracurricular_required:'Pilih jenis ekskul internal.',extracurricular_not_found:'Ekskul internal tidak ditemukan.',group_invalid:'Kelompok/pelatih yang dipilih tidak sesuai dengan ekskul.',external_name_required:'Isi nama kegiatan ekskul eksternal.',invalid_target:'Pilih status ekskul terlebih dahulu.'};
@@ -21,7 +23,7 @@
     S.rows=x.rows||S.rows;S.summary=x.summary||S.summary;S.extracurriculars=x.extracurriculars||S.extracurriculars;S.assignments=x.assignments||S.assignments;
     if(typeof d.can_edit==='boolean')S.canEdit=d.can_edit;else if(typeof x.can_edit==='boolean')S.canEdit=x.can_edit;
   }
-  async function load(){const d=await req('bootstrap');absorb(d);S.canEdit=typeof d.can_edit==='boolean'?d.can_edit:localCanEdit();}
+  async function load(){const d=await req('bootstrap');absorb(d);S.canEdit=typeof d.can_edit==='boolean'?d.can_edit:localCanEdit();if(d.period_options&&isKabidKegiatan())window.cqKegiatanPeriod?.absorb(d);if(window.__cqKxFilter){S.filter=window.__cqKxFilter;S.view='students';window.__cqKxFilter=null}}
 
   function inject(){if(document.getElementById('kx-v5-style'))return;document.getElementById('kx-v4-style')?.remove();const s=document.createElement('style');s.id='kx-v5-style';s.textContent=`
     #kx-root{max-width:1280px;margin:0 auto}.kx-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:12px}.kx-head h2{margin:0;font-size:25px}.kx-head p{font-size:10.5px;line-height:1.55;color:var(--muted);max-width:820px;margin:5px 0 0}
@@ -58,7 +60,7 @@
       ${S.view==='groups'?'<div id="kx-group-view" class="kx-ex-list"></div>':'<div class="kx-tablewrap"><table class="kx-table"><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status & Keikutsertaan</th><th>Aksi</th></tr></thead><tbody id="kx-body"></tbody></table></div>'}
     </div>
     <details class="kx-card"><summary style="cursor:pointer;font-weight:850;font-size:10px">Kapasitas Ekskul <span class="kx-sub">· ${x.over_quota||0} melebihi kuota · kuota tidak memblokir penambahan</span></summary><div class="kx-cap-grid" style="margin-top:11px">${capCards()}</div></details>
-    <div class="kx-modal" id="kx-modal" onclick="if(event.target===this)kxCloseModal()"><div class="kx-box"><div class="kx-mhead"><div><div class="kx-name" id="kx-modal-name">Kelola Ekskul</div><div class="kx-sub" id="kx-modal-sub"></div></div><button class="kv2-btn ghost" onclick="kxCloseModal()">Tutup</button></div><div class="kx-mbody"><div id="kx-current"></div><div class="kx-form" id="kx-form"></div></div></div></div></div>`;S.view==='groups'?renderGroupView():table()}
+    <div class="kx-modal" id="kx-modal" onclick="if(event.target===this)kxCloseModal()"><div class="kx-box"><div class="kx-mhead"><div><div class="kx-name" id="kx-modal-name">Kelola Ekskul</div><div class="kx-sub" id="kx-modal-sub"></div></div><button class="kv2-btn ghost" onclick="kxCloseModal()">Tutup</button></div><div class="kx-mbody"><div id="kx-current"></div><div class="kx-form" id="kx-form"></div></div></div></div></div>`;S.view==='groups'?renderGroupView():table();if(isKabidKegiatan()&&window.cqKegiatanPeriod){const slot=document.createElement('div');const kpi=content.querySelector('.kx-kpi');if(kpi){kpi.parentNode.insertBefore(slot,kpi);window.cqKegiatanPeriod.bar(slot)}}}
 
   function groupsFor(exid){return S.assignments.filter(a=>a.extracurricular_id===exid&&a.is_active!==false)}
   function exOptions(selected=''){return '<option value="">Pilih jenis ekskul...</option>'+S.extracurriculars.map(x=>{const q=Number(x.quota||0),a=Number(x.active_students||0),over=q>0&&a>=q;return`<option value="${x.id}" ${x.id===selected?'selected':''}>${esc(x.name)} · ${a}${q?'/'+q:''}${over?' · kuota penuh (tetap bisa)':''}</option>`}).join('')}
