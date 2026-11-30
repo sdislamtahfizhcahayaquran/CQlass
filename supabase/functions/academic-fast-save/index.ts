@@ -40,7 +40,9 @@ Deno.serve(async(req:Request)=>{
     const teacherId=txt(account.teacher_id);if(!teacherId)return json({success:false,error:"teacher_required"},403);
     const assignmentId=txt(body.assignment_id);if(!assignmentId)return json({success:false,error:"assignment_required"},400);
     const yearName=txt(body.academic_year)||"2026/2027";const sem=Number(body.semester_no??body.semester??1);if(![1,2].includes(sem))return json({success:false,error:"semester_invalid"},400);
-    const raw=Array.isArray(body.items)?body.items:[];if(!raw.length)return json({success:false,error:"items_empty"},400);if(raw.length>5000)return json({success:false,error:"items_too_many"},400);
+    const rawAll=Array.isArray(body.items)?body.items:[];if(!rawAll.length)return json({success:false,error:"items_empty"},400);if(rawAll.length>5000)return json({success:false,error:"items_too_many"},400);
+    // WWP diisi walas (Input Rapor Semester): nilai WWP dari halaman guru diabaikan.
+    const raw=rawAll.filter((x:any)=>upper(x.assessment_type)!=="WWP");const skippedWwp=rawAll.length-raw.length;if(!raw.length)return json({success:true,saved:0,skipped_wwp:skippedWwp});
 
     const {data:unit,error:ue}=await sb.from("school_units").select("id").eq("code","SD").single();if(ue||!unit)throw ue||new Error("school_unit_not_found");
     const {data:year,error:ye}=await sb.from("academic_years").select("id,name,is_active").eq("school_unit_id",unit.id).eq("name",yearName).single();if(ye||!year)throw ye||new Error("academic_year_not_found");
@@ -73,6 +75,6 @@ Deno.serve(async(req:Request)=>{
 
     const {data:saved,error:se}=await sb.rpc("save_academic_scores_batch_v1",{p_academic_year_id:year.id,p_semester_no:sem,p_class_id:asg.class_id,p_subject_id:asg.subject_id,p_teacher_id:teacherId,p_items:items});
     if(se)throw se;
-    return json({success:true,saved:Number(saved)||items.length,queued_for_legger:true});
+    return json({success:true,saved:Number(saved)||items.length,queued_for_legger:true,skipped_wwp:skippedWwp});
   }catch(e){console.error("academic-fast-save",e);const msg=e instanceof Error?e.message:String(e);const bad=["score_invalid","student_forbidden","learning_objective_forbidden","assessment_type_invalid"].includes(msg);return json({success:false,error:bad?msg:"server_error",detail:bad?undefined:msg},bad?400:500)}
 });

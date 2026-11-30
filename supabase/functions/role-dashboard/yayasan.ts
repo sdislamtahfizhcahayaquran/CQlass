@@ -197,10 +197,25 @@ async function academics(db: SupabaseClient, period: Awaited<ReturnType<typeof a
     roster.set(r.student_id, { id: r.student_id, name: student.full_name });
   }
   const students = [...roster.values()].sort((a, b) => a.name.localeCompare(b.name, "id"));
-  const grades = valid.filter(r => roster.has(r.student_id)).map(r => ({
+  // WWP diisi walas (satu nilai per siswa untuk semua mapel); WWP lama mapel dipakai sampai walas mengisi.
+  const walasWwp = new Map<string, number>();
+  if (roster.size) {
+    const entries = await rows(db.from("semester_report_entries").select("student_id,data").eq("academic_year_id", yearId)
+      .eq("semester_no", semester).in("student_id", [...roster.keys()]).order("student_id"));
+    for (const e of entries as { student_id: string; data: { wwp?: unknown } | null }[]) {
+      const raw = e.data?.wwp;
+      if (raw === null || raw === undefined || String(raw).trim() === "") continue;
+      const n = Number(raw);
+      if (Number.isFinite(n)) walasWwp.set(e.student_id, n);
+    }
+  }
+  const grades: { student_id: string; subject_id: string; objective_id: string | null; type: string; score: unknown }[] = valid.filter(r => roster.has(r.student_id) && !(r.assessment_type === "WWP" && walasWwp.has(r.student_id))).map(r => ({
     student_id: r.student_id, subject_id: r.subject_id, objective_id: r.learning_objective_id,
     type: r.assessment_type, score: r.score,
   }));
+  for (const [studentId, score] of walasWwp) {
+    for (const subjectId of subjectIds) grades.push({ student_id: studentId, subject_id: subjectId, objective_id: null, type: "WWP", score });
+  }
   return { subjects, tp, students, grades };
 }
 

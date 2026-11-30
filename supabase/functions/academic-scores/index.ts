@@ -540,10 +540,36 @@ async function loadExistingScores(
   return data || [];
 }
 
+// WWP diisi walas di Input Rapor Semester: satu nilai per siswa untuk semua mapel.
+async function loadWalasWwp(
+  supabase: any,
+  academicYearId: string,
+  semesterNo: number,
+  studentIds: string[],
+) {
+  const out = new Map<string, number>();
+  if (!studentIds.length) return out;
+  const { data, error } = await supabase
+    .from("semester_report_entries")
+    .select("student_id,data")
+    .eq("academic_year_id", academicYearId)
+    .eq("semester_no", semesterNo)
+    .in("student_id", studentIds);
+  if (error) throw error;
+  for (const row of data || []) {
+    const raw = row?.data?.wwp;
+    if (raw === null || raw === undefined || txt(raw) === "") continue;
+    const n = Number(raw);
+    if (Number.isFinite(n)) out.set(txt(row.student_id), n);
+  }
+  return out;
+}
+
 function buildStudentMatrix(
   students: any[],
   objectives: any[],
   scores: any[],
+  walasWwp: Map<string, number> = new Map(),
 ) {
   const scoreMap = new Map<string, any>();
 
@@ -570,6 +596,14 @@ function buildStudentMatrix(
         assessment_date: existing?.assessment_date ?? null,
         updated_at: existing?.updated_at ?? null,
       };
+    }
+
+    // WWP: nilai walas dipakai untuk semua mapel; nilai WWP lama mapel hanya dipakai sampai walas mengisi.
+    const subjectWwp = components.WWP?.score ?? null;
+    if (walasWwp.has(student.id)) {
+      components.WWP = { ...components.WWP, score: walasWwp.get(student.id), source: "walas", subject_score: subjectWwp };
+    } else {
+      components.WWP = { ...components.WWP, source: subjectWwp === null ? null : "mapel", subject_score: subjectWwp };
     }
 
     const tp = objectives.map((objective: any) => {
@@ -965,10 +999,18 @@ Deno.serve(async (req: Request) => {
         studentIds,
       );
 
+      const walasWwp = await loadWalasWwp(
+        supabase,
+        period.year.id,
+        semesterNo,
+        studentIds,
+      );
+
       const students = buildStudentMatrix(
         roster,
         objectives,
         existingScores,
+        walasWwp,
       );
 
       return json({
@@ -984,6 +1026,7 @@ Deno.serve(async (req: Request) => {
           other: ["WWP", "ASAS"],
         },
 
+        wwp_by_walas: true,
         total_students: students.length,
         total_tp: objectives.length,
         students,
@@ -1004,6 +1047,12 @@ Deno.serve(async (req: Request) => {
       }
 
       const assessmentType = upper(body.assessment_type);
+      if (assessmentType === "WWP") {
+        return json(
+          { success: false, error: "wwp_by_walas", message: "WWP diisi walas di Input Rapor Semester." },
+          400,
+        );
+      }
       if (!NON_TP_COMPONENTS.includes(assessmentType as any)) {
         return json(
           { success: false, error: "assessment_type_invalid" },
