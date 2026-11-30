@@ -22,8 +22,7 @@ const SIKAP=[
   ['tauhid_4','Membiasakan berwudhu dengan tertib dan benar','Performs wudhu properly and in the correct order'],
   ['tauhid_5','Membiasakan diri sholat fardhu dan tertib','Performs the obligatory prayers regularly and properly'],
   ['tauhid_6','Membiasakan diri berinfak','Gets used to giving charity (infaq)'],
-  ['tauhid_7','Membiasakan diri dzikrullah','Gets used to remembering Allah (dhikr)'],
-  ['tauhid_8','Menghadiri majelis ilmu bersama orang tua','Attends religious study gatherings with parents']]},
+  ['tauhid_7','Membiasakan diri dzikrullah','Gets used to remembering Allah (dhikr)']]},
  {code:'B',id:'Kedisiplinan dan Interaksi saat KBM',en:'Discipline and Classroom Interaction',items:[
   ['disiplin_1','Tidak terlambat datang ke sekolah','Arrives at school on time'],
   ['disiplin_2','Menggunakan seragam sekolah','Wears the school uniform'],

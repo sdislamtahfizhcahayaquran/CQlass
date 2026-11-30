@@ -4,7 +4,7 @@
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(action,payload={}){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);try{const r=await fetch(`${SUPABASE_URL}/functions/v1/admin-academic-period/semester-report`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':getAuthToken()},body:JSON.stringify({action,...payload}),signal:ctl.signal});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success){const e=Error(j.error||'Gagal memproses Rapor Semester.');e.status=r.status;throw e}return j}finally{clearTimeout(timer)}}
-async function catalog(){if(window.CQ_SEMESTER_CATALOG)return window.CQ_SEMESTER_CATALOG;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='semester-report-print.js?v=20261127-kes1';s.onload=res;s.onerror=()=>rej(Error('Katalog Rapor Semester gagal dimuat.'));document.head.appendChild(s)});if(!window.CQ_SEMESTER_CATALOG)throw Error('Katalog Rapor Semester belum siap.');return window.CQ_SEMESTER_CATALOG}
+async function catalog(){if(window.CQ_SEMESTER_CATALOG)return window.CQ_SEMESTER_CATALOG;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='semester-report-print.js?v=20261130-sikap1';s.onload=res;s.onerror=()=>rej(Error('Katalog Rapor Semester gagal dimuat.'));document.head.appendChild(s)});if(!window.CQ_SEMESTER_CATALOG)throw Error('Katalog Rapor Semester belum siap.');return window.CQ_SEMESTER_CATALOG}
 
 /* Bagian grid: tiap bagian punya daftar kolom {key,label} di dalam data[section]. */
 function sectionsOf(C){
