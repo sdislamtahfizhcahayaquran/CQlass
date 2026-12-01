@@ -530,7 +530,9 @@ async function teacherSignatureRequest(method='GET',payload=null,timeoutMs=30000
 }
 
 function signatureRoleAllowed(){
-  return ['walas','pimpinan','admin'].includes(String(currentUser?.role||'').toLowerCase());
+  // Guru partner juga menandatangani rapor (halaman Komentar), sama seperti walas.
+  const roles=Array.isArray(currentUser?.roles)?currentUser.roles.map(x=>String(x||'').toLowerCase()):[];
+  return ['walas','pimpinan','admin','guru_partner','partner'].includes(String(currentUser?.role||'').toLowerCase())||roles.includes('walas')||roles.includes('guru_partner')||roles.includes('partner');
 }
 
 function renderTeacherSignaturePanel(){

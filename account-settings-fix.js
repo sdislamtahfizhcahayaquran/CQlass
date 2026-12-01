@@ -171,7 +171,9 @@
     const u=user(); if(!u) return false;
     const role=String(u.role||'').toLowerCase();
     const roles=Array.isArray(u.roles)?u.roles.map(function(x){return String(x||'').toLowerCase();}):[];
-    return role==='walas'||role==='pimpinan'||role==='admin'||u.is_walas===true||roles.includes('walas');
+    // Guru partner juga menandatangani rapor (halaman Komentar), sama seperti walas.
+    const partner=role==='guru_partner'||role==='partner'||roles.includes('guru_partner')||roles.includes('partner');
+    return role==='walas'||role==='pimpinan'||role==='admin'||u.is_walas===true||roles.includes('walas')||partner;
   };
 
   /* ---------- Reliable signature image processing ---------- */

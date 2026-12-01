@@ -58,6 +58,7 @@
       const kelas=String(currentUser?.kelas||'').trim();
       if(role==='walas'||role==='wali_kelas') return `Homeroom Teacher${kelas?', '+kelas:''}`;
       if(role==='pimpinan'||role==='kepsek'||role==='kepala_sekolah') return 'Principal';
+      if(role==='guru_partner'||role==='partner') return `Class Partner${kelas?', '+kelas:''}`;
       return 'Tanda Tangan Rapor';
     }catch(_){ return 'Tanda Tangan Rapor'; }
   }

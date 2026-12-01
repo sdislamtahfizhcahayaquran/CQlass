@@ -183,11 +183,11 @@
 
   function loadAccountSettingsFix(){
     if(document.querySelector('script[data-cq-account-settings-fix]')) return;
-    const script=document.createElement('script'); script.src='account-settings-fix.js?v=20260910-account1'; script.dataset.cqAccountSettingsFix='1'; document.head.appendChild(script);
+    const script=document.createElement('script'); script.src='account-settings-fix.js?v=20261201-ttdpartner1'; script.dataset.cqAccountSettingsFix='1'; document.head.appendChild(script);
   }
   function loadSignaturePreviewControls(){
     if(document.querySelector('script[data-cq-signature-preview-controls]')) return;
-    const script=document.createElement('script'); script.src='signature-preview-controls.js?v=20260917-aspectfix1'; script.dataset.cqSignaturePreviewControls='1'; document.head.appendChild(script);
+    const script=document.createElement('script'); script.src='signature-preview-controls.js?v=20261201-ttdpartner1'; script.dataset.cqSignaturePreviewControls='1'; document.head.appendChild(script);
     script.addEventListener('load',function(){ document.head.appendChild(signatureAspectFix); });
   }
   loadAccountSettingsFix(); loadSignaturePreviewControls();
