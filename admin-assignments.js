@@ -17,21 +17,26 @@ function subjectGroup(name){return DINIYYAH.test(T(name))?'diniyyah':'umum'}
 const F={group:'',cls:''};
 const gradeOfClass=id=>{const c=(S.boot?.classes||[]).find(x=>x.id===id);return c&&c.grade_level!=null?Number(c.grade_level):null};
 function classChecks(prefix){return (S.boot?.classes||[]).map(x=>'<label class="cqaa2-chip" data-cid="'+E(x.id)+'"><input type="checkbox" data-'+prefix+'-class value="'+E(x.id)+'"> '+E(x.name)+'</label>').join('')}
-function subjectClasses(){const subs=(S.boot?.subjects||[]).slice().sort((a,b)=>(Number(a.grade_level)||0)-(Number(b.grade_level)||0)||T(a.name).localeCompare(T(b.name)));
+// Mapel di database tersimpan per jenjang (PJOK Kls 1..6). Di form cukup tampil satu nama; saat simpan dipasangkan ke baris mapel yang jenjangnya sama dengan kelas.
+function subjectNames(){const by=new Map();for(const x of S.boot?.subjects||[]){const n=T(x.name);if(!n)continue;if(!by.has(n))by.set(n,{name:n,group:subjectGroup(n),grades:new Set()});if(x.grade_level!=null&&x.grade_level!=='')by.get(n).grades.add(Number(x.grade_level))}return [...by.values()].sort((a,b)=>a.name.localeCompare(b.name))}
+function subjectClasses(){
  return '<div class="cqaa2-muted" id="cqaa2-tahfizh-hint" hidden>Tahfizh bukan mata pelajaran: pilih jenis <b>Guru Tahfizh</b> di atas lalu centang kelasnya.</div>'
  +'<div class="cqaa2-step">1. Kelas yang diajar</div><div class="cqaa2-chips">'+classChecks('mapelc')+'</div>'
  +'<div class="cqaa2-step">2. Kelompok mapel</div><div class="cqaa2-quick">'+[['umum','Umum'],['diniyyah','Diniyyah']].map(([g,l])=>'<button type="button" class="cqaa2-qbtn" data-mtab="'+g+'">'+l+'</button>').join('')+'</div>'
- +'<div class="cqaa2-step">3. Centang mapel</div><div class="cqaa2-muted" id="cqaa2-mapel-empty" hidden>Tidak ada mapel untuk kelompok/kelas ini.</div><div class="cqaa2-chips cqaa2-subjs">'+subs.map(x=>'<label class="cqaa2-chip" data-msid="'+E(x.id)+'" data-sgroup="'+subjectGroup(x.name)+'" data-sgrade="'+E(x.grade_level??'')+'"><input type="checkbox" data-mapel-subject value="'+E(x.id)+'"> '+E(x.name)+(x.grade_level?' <span class="cqaa2-muted" style="margin:0">· Kls '+E(x.grade_level)+'</span>':'')+'</label>').join('')+'</div>'
+ +'<div class="cqaa2-step">3. Centang mapel</div><div class="cqaa2-muted" id="cqaa2-mapel-empty" hidden>Tidak ada mapel untuk kelompok/kelas ini.</div><div class="cqaa2-chips cqaa2-subjs">'+subjectNames().map(x=>'<label class="cqaa2-chip" data-mname="'+E(x.name)+'" data-sgroup="'+x.group+'" data-sgrades="'+[...x.grades].sort((a,b)=>a-b).join(',')+'"><input type="checkbox" data-mapel-subject value="'+E(x.name)+'"> '+E(x.name)+'</label>').join('')+'</div>'
  +'<div class="cqaa2-sum" id="cqaa2-mapel-sum"></div><div class="cqaa2-muted" id="cqaa2-mapel-existing"></div>'}
 const M={tab:'umum'};
-// Pasangan mapel × kelas yang akan disimpan. Mapel berjenjang hanya dipasangkan ke kelas di jenjang yang sama.
-function mapelPairs(){const cls=S.boot?.classes||[],subs=S.boot?.subjects||[],cids=vals('[data-mapelc-class]'),sids=vals('[data-mapel-subject]'),out=[];
- for(const sid of sids){const sg=subs.find(x=>T(x.id)===sid)?.grade_level;for(const cid of cids){const cg=cls.find(x=>T(x.id)===cid)?.grade_level;if(sg!=null&&sg!==''&&cg!=null&&cg!==''&&Number(sg)!==Number(cg))continue;out.push({subject_id:sid,class_id:cid})}}return out}
-function refreshMapel(){const cls=S.boot?.classes||[],subs=S.boot?.subjects||[],cids=vals('[data-mapelc-class]'),grades=new Set(cids.map(id=>cls.find(x=>T(x.id)===id)?.grade_level).filter(g=>g!=null&&g!=='').map(Number));let shown=0;
- document.querySelectorAll('#p-mapel label[data-msid]').forEach(l=>{const sg=l.dataset.sgrade===''?null:Number(l.dataset.sgrade);const ok=l.dataset.sgroup===M.tab&&(sg===null||!grades.size||grades.has(sg));l.hidden=!ok;if(ok)shown++});
+// Pasangan nama mapel × kelas → subject_id sesuai jenjang kelas. Kelas yang jenjangnya tidak punya mapel itu dilewati (dicatat di skipped).
+function mapelPairs(){const cls=S.boot?.classes||[],subs=S.boot?.subjects||[],cids=vals('[data-mapelc-class]'),names=vals('[data-mapel-subject]'),out=[],skipped=[];
+ for(const n of names){for(const cid of cids){const c=cls.find(x=>T(x.id)===cid),cg=c?.grade_level;const rows=subs.filter(x=>T(x.name)===n);
+  const s=rows.find(x=>x.grade_level!=null&&x.grade_level!==''&&cg!=null&&cg!==''&&Number(x.grade_level)===Number(cg))||rows.find(x=>x.grade_level==null||x.grade_level==='')||(cg==null||cg===''?rows[0]:null);
+  if(s)out.push({subject_id:T(s.id),class_id:cid});else skipped.push(n+' – '+(c?.name||cid))}}
+ out.skipped=skipped;return out}
+function refreshMapel(){const cls=S.boot?.classes||[],cids=vals('[data-mapelc-class]'),grades=new Set(cids.map(id=>cls.find(x=>T(x.id)===id)?.grade_level).filter(g=>g!=null&&g!=='').map(Number));let shown=0;
+ document.querySelectorAll('#p-mapel label[data-mname]').forEach(l=>{const gs=l.dataset.sgrades?l.dataset.sgrades.split(',').map(Number):[];const ok=l.dataset.sgroup===M.tab&&(!gs.length||!grades.size||gs.some(g=>grades.has(g)));l.hidden=!ok;if(ok)shown++});
  document.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===M.tab));const e=document.getElementById('cqaa2-mapel-empty');if(e)e.hidden=shown>0;
- const sids=vals('[data-mapel-subject]'),pairs=mapelPairs(),sm=new Map(subs.map(x=>[T(x.id),x.name])),sum=document.getElementById('cqaa2-mapel-sum');
- if(sum)sum.innerHTML=!sids.length&&!cids.length?'':'<b>'+sids.length+' mapel × '+cids.length+' kelas = '+pairs.length+' penugasan</b>'+(sids.length?'<br>'+sids.map(id=>E(sm.get(id)||id)).join(', '):'')+(pairs.length<sids.length*cids.length?'<br><span class="cqaa2-muted">Mapel yang berbeda jenjang dengan kelas dilewati.</span>':'')}
+ const names=vals('[data-mapel-subject]'),pairs=mapelPairs(),sum=document.getElementById('cqaa2-mapel-sum');
+ if(sum)sum.innerHTML=!names.length&&!cids.length?'':'<b>'+names.length+' mapel × '+cids.length+' kelas = '+pairs.length+' penugasan</b>'+(names.length?'<br>'+names.map(E).join(', '):'')+(pairs.skipped.length?'<br><span class="cqaa2-muted">Dilewati (mapel tidak ada di jenjang kelas itu): '+E(pairs.skipped.join('; '))+'</span>':'')}
 window.adminAssignmentMapelTabV2=function(g){M.tab=g;refreshMapel()};
 
 function render(){
@@ -113,7 +118,7 @@ function addQuickPick(){const cls=S.boot?.classes||[],gOf=id=>T(cls.find(x=>T(x.
 function assignmentPass(x,sm){if(F.cls&&T(x.class_id)!==F.cls)return false;if(!F.group)return true;if(F.group==='tahfizh')return x.assignment_type==='guru_tahfizh';return x.assignment_type==='guru_mapel'&&subjectGroup(sm.get(x.subject_id))===F.group}
 // Terapkan filter ke pilihan mapel/kelas (disembunyikan, bukan dihapus, agar centang yang ada tetap tersimpan) dan ke daftar.
 function applyFilter(){const cg=F.cls?gradeOfClass(F.cls):null;let shown=0;
- if(F.group==='umum'||F.group==='diniyyah')M.tab=F.group;refreshMapel();shown=document.querySelectorAll('#p-mapel label[data-msid]:not([hidden])').length;
+ if(F.group==='umum'||F.group==='diniyyah')M.tab=F.group;refreshMapel();shown=document.querySelectorAll('#p-mapel label[data-mname]:not([hidden])').length;
  ['#p-wali','#p-partner','#p-mapel','#p-tahfizh'].forEach(p=>document.querySelectorAll(p+' label[data-cid]').forEach(l=>{l.hidden=!!F.cls&&l.dataset.cid!==F.cls}));
  const h=document.getElementById('cqaa2-tahfizh-hint');if(h)h.hidden=F.group!=='tahfizh';
  document.querySelectorAll('[data-fgroup]').forEach(b=>{b.classList.toggle('pri',b.dataset.fgroup===F.group)});const sel=document.getElementById('cqaa2-fclass');if(sel&&sel.value!==F.cls)sel.value=F.cls;
