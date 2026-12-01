@@ -45,7 +45,7 @@ function render(){
  <div class="cqaa2-field"><label>Pilih jenis penugasan</label><div class="cqaa2-types">
    <label class="cqaa2-type"><input type="checkbox" data-type="wali_kelas"> Wali Kelas</label>
    <label class="cqaa2-type"><input type="checkbox" data-type="guru_partner"> Guru Partner</label>
-   <label class="cqaa2-type"><input type="checkbox" data-type="guru_mapel"> Guru Mapel</label>
+   <label class="cqaa2-type"><input type="checkbox" data-type="guru_mapel" checked> Guru Mapel</label>
    <label class="cqaa2-type"><input type="checkbox" data-type="guru_tahfizh"> Guru Tahfizh</label>
    <label class="cqaa2-type"><input type="checkbox" data-type="tugas_tambahan"> Tugas Tambahan</label>
  </div></div>
@@ -57,7 +57,7 @@ function render(){
  <div class="cqaa2-field"><label>Catatan umum (opsional)</label><textarea id="cqaa2-notes" rows="3"></textarea></div>
  <div id="cqaa2-status" class="cqaa2-muted"></div><div class="cqaa2-actions"><button class="cqaa2-btn" onclick="adminAssignmentResetV2()">Bersihkan</button><button class="cqaa2-btn pri" id="cqaa2-save" onclick="adminAssignmentSaveV2()">Simpan Semua Penugasan</button></div>
  </div><div class="cqaa2-card"><input id="cqaa2-search" class="cqaa2-search" placeholder="Cari guru, kelas, mapel, jenis tugas..." oninput="adminAssignmentDrawV2()"><label class="cqaa2-type"><input type="checkbox" id="cqaa2-history" onchange="adminAssignmentDrawV2()"> Tampilkan riwayat nonaktif</label><div id="cqaa2-list"></div></div></div></div>`;
- addQuickPick();document.getElementById('p-mapel')?.addEventListener('change',ev=>{if(ev.target.matches('[data-mapelc-class],[data-mapel-subject]'))refreshMapel()});document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>adminAssignmentMapelTabV2(b.dataset.mtab)));document.querySelectorAll('[data-type]').forEach(x=>x.addEventListener('change',toggle));const ts=document.getElementById('cqaa2-teacher');if(ts)ts.addEventListener('change',applyExisting);applyFilter();
+ addQuickPick();toggle();document.getElementById('p-mapel')?.addEventListener('change',ev=>{if(ev.target.matches('[data-mapelc-class],[data-mapel-subject]'))refreshMapel()});document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>adminAssignmentMapelTabV2(b.dataset.mtab)));document.querySelectorAll('[data-type]').forEach(x=>x.addEventListener('change',toggle));const ts=document.getElementById('cqaa2-teacher');if(ts)ts.addEventListener('change',applyExisting);applyFilter();
 }
 function applyExisting(){
   reset(false);
@@ -100,7 +100,7 @@ async function save(){
  try{await api('assignment_save_many',{teacher_id,items,academic_year_id:S.boot.academic_year_id,semester_no:S.boot.semester_no});S.boot=await api('assignment_bootstrap');render();showToast?.('Penugasan berhasil disimpan dan disinkronkan');}
  catch(e){st.textContent=e.message||'Gagal menyimpan';btn.disabled=false}
 }
-function reset(clearTeacher=true){document.querySelectorAll('[data-type], [data-wali-class], [data-partner-class], [data-mapelc-class], [data-mapel-subject], [data-tahfizh-class]').forEach(x=>x.checked=false);const ex=document.getElementById('cqaa2-mapel-existing');if(ex)ex.innerHTML='';refreshMapel();['cqaa2-team','cqaa2-title','cqaa2-notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});if(clearTeacher){const t=document.getElementById('cqaa2-teacher');if(t)t.value=''}toggle()}
+function reset(clearTeacher=true){document.querySelectorAll('[data-type], [data-wali-class], [data-partner-class], [data-mapelc-class], [data-mapel-subject], [data-tahfizh-class]').forEach(x=>x.checked=false);const ex=document.getElementById('cqaa2-mapel-existing');if(ex)ex.innerHTML='';refreshMapel();['cqaa2-team','cqaa2-title','cqaa2-notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});if(clearTeacher){const t=document.getElementById('cqaa2-teacher');if(t)t.value=''}const gm=document.querySelector('[data-type=guru_mapel]');if(gm)gm.checked=true;toggle()}
 // Tombol pilih cepat di atas setiap daftar kelas: Semua / per jenjang / Kosongkan. Hanya kelas yang tampil (lolos filter) yang ikut dicentang.
 function addQuickPick(){const cls=S.boot?.classes||[],gOf=id=>T(cls.find(x=>T(x.id)===id)?.grade_level);
  document.querySelectorAll('.cqaa2 .cqaa2-chips').forEach(box=>{if(box.classList.contains('cqaa2-subjs')||!box.querySelector('label[data-cid]'))return;const own=[...new Set([...box.querySelectorAll('label[data-cid]')].map(l=>gOf(l.dataset.cid)).filter(Boolean))].sort((a,b)=>Number(a)-Number(b));const bar=document.createElement('div');bar.className='cqaa2-quick';
