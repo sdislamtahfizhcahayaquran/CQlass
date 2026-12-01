@@ -187,8 +187,13 @@ function css(){if(document.getElementById('cqrp-css'))return;const s=document.cr
 .cqrp-caret{color:#8fa5a3;font-size:14px}
 .cqrp-role{flex:0 0 auto;font-size:9px;font-weight:900;text-transform:uppercase;color:#08746f;background:#e3f1ef;border-radius:5px;padding:2px 5px}
 .cqrp-people{max-height:620px;overflow:auto}
-.cqrp-person{padding:10px 14px;border-bottom:1px solid #edf3f2}.cqrp-person:last-child{border-bottom:0}
-.cqrp-person b{font-size:12px}.cqrp-person div{font-size:10.5px;color:#4d6765;margin-top:3px;line-height:1.45}
+.cqrp-person{border-bottom:1px solid #edf3f2}.cqrp-person:last-child{border-bottom:0}
+.cqrp-ph{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.cqrp-ph:hover{background:#f4faf9}
+.cqrp-ph .nm{flex:1;min-width:0}.cqrp-ph b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cqrp-ph small{font-size:10px;color:#6b7f7d}
+.cqrp-ph .cnt{background:#fdeeea;color:#a24a37;border-radius:99px;padding:2px 8px;font-size:10px;font-weight:900}
+.cqrp-ph .chev{color:#8fa5a3;transition:transform .2s}.cqrp-person.open .chev{transform:rotate(90deg)}
+.cqrp-person ul{margin:0;padding:0 14px 10px 54px;list-style:none;font-size:10.5px;color:#4d6765;line-height:1.55}
 .cqrp-empty{padding:22px;text-align:center;font-size:12px;color:#6b7f7d}
 .cqrp-err{background:#fff4f1;border:1px solid #f1cdc3;color:#a24a37;border-radius:11px;padding:10px 12px;font-size:11.5px;margin-bottom:12px}
 .cqrp-note{font-size:10.5px;color:#6b7f7d;margin-top:10px;line-height:1.5}
@@ -293,7 +298,7 @@ function draw(){
    <div><span class="cqrp-pct">${r.pct}%</span>${bar(r.pct)}</div>
    <div class="cqrp-steps">${r.steps.map(chip).join('')}</div><span class="cqrp-caret">›</span></div>`).join(''):`<div class="cqrp-empty">${withPct.length?'Semua kelas sudah siap cetak. 🎉':'Belum ada data kelas.'}</div>`}
   </div>
-  <div class="cqrp-card"><h3>Perlu ditindaklanjuti</h3><div class="cqrp-people">${(()=>{const p=people(withPct);return p.length?p.map(x=>`<div class="cqrp-person"><span class="cqrp-role">${esc(x.role)}</span> <b>${esc(x.who)}</b><div>${x.items.map(esc).join('<br>')}</div></div>`).join(''):'<div class="cqrp-empty">Tidak ada yang tertunda.</div>'})()}</div></div>
+  <div class="cqrp-card"><h3><span>Perlu ditindaklanjuti</span><span class="cqrp-sub" style="margin:0">klik nama untuk rincian</span></h3><div class="cqrp-people">${(()=>{const p=people(withPct);return p.length?p.map(x=>{const k=x.role+'|'+x.who,open=!!S.personOpen?.[k],kelas=new Set(x.items.map(i=>i.split(' · ')[0])).size;return`<div class="cqrp-person ${open?'open':''}"><button type="button" class="cqrp-ph" data-person="${esc(k)}" aria-expanded="${open}">${avatar(/^(Admin|Pembina|Guru halaqah|Guru mapel)/.test(x.who)?'?':x.who,30)}<span class="nm"><b>${esc(x.who)}</b><small>${esc(x.role)} · ${kelas} kelas</small></span><span class="cnt">${x.items.length}</span><span class="chev">›</span></button>${open?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}</div>`}).join(''):'<div class="cqrp-empty">Tidak ada yang tertunda. 🎉</div>'})()}</div></div>
  </div>
  <div class="cqrp-note">${S.tab==='sts'?'STS menggantikan istilah PTS. Nilai dihitung siap bila setiap mapel minimal 2 TP terisi untuk seluruh siswa.':`${endCode()} menggantikan istilah PAS${S.sem===2?'/PAT':''}. Nilai mapel siap bila Tugas, semua TP, WWP dan ASAS terisi. Input walas mencakup kepribadian, sikap, psikomotorik, WWP, kokurikuler dan komentar.`} TTD partner dihitung dari tanda tangan elektronik guru partner utama kelas.</div>`}
  </div>`;
@@ -345,6 +350,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal(
 function bind(){const c=S.content;
  c.querySelector('[data-act=refresh]')?.addEventListener('click',()=>load());
  c.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{S.tab=b.dataset.tab;draw()}));
+ c.querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>{S.personOpen=S.personOpen||{};S.personOpen[b.dataset.person]=!S.personOpen[b.dataset.person];draw()}));
  c.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{S.filter=b.dataset.filter;draw()}));
  c.querySelectorAll('[data-open]').forEach(r=>{const go=()=>{S.modal=r.dataset.open;drawModal()};r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
 }
