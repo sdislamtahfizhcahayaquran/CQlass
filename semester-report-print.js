@@ -216,12 +216,12 @@ const RAPOR_CSS=`
 .srp-sign>div{position:relative;min-height:28mm;display:flex;flex-direction:column;align-items:center;font-size:8pt}
 .srp-sign .name{margin-top:auto;text-decoration:underline;white-space:nowrap;font-size:8pt}.srp-sign .line{margin-top:auto;width:70%;border-bottom:1px solid #111;height:1px}
 .srp-sign img{position:absolute;top:5mm;left:0;right:0;margin:0 auto;transform:none;max-width:44mm;max-height:20mm;object-fit:contain}
-.srp-comment{border:1.6px solid #000}.srp-comment .band{height:6.5mm;background:#ffffcc}.srp-comment .body{min-height:82mm;padding:4mm 5mm;border-top:1.6px solid #000;border-bottom:1.6px solid #000;font-size:9.5pt;line-height:1.6;white-space:pre-wrap;text-align:justify}
+.srp-comment{border:1.6px solid #000}.srp-comment .band{height:6.5mm;background:#ffffcc}.srp-comment .body{min-height:82mm;padding:4mm 5mm;border-top:1.6px solid #000;border-bottom:1.6px solid #000;font-size:9.5pt;line-height:1.6;white-space:pre-wrap;text-align:justify!important;text-justify:inter-word}
 .srp-foot{position:absolute;left:0;right:0;bottom:0;height:26.4mm;padding:0;margin:0}.srp-foot img{display:block;width:100%;height:100%;max-width:none;object-fit:fill}
 .srp-sec{font-weight:700;font-size:9pt;line-height:1.3;margin:4mm 0 1.5mm}.srp-sub{font-weight:700;font-size:8pt;margin:2.5mm 0 1mm}
-.srp-ikm td,.srp-ikm th{vertical-align:middle}.srp-ikm td.cap{text-align:left;font-size:7.5pt;line-height:1.3;padding:1.2mm 2mm}.srp-ikm td.nob{border-top:0;border-bottom:0}
+.srp-ikm td,.srp-ikm th{vertical-align:middle}.srp-ikm td.cap{text-align:justify!important;text-justify:inter-word;font-size:7.5pt;line-height:1.3;padding:1.2mm 2mm}.srp-ikm td.nob{border-top:0;border-bottom:0}
 .srp-soon{height:14mm;text-align:center;font-style:italic;color:#666}
-.srp-koku{padding:2mm 3mm;line-height:1.4}.srp-koku-p{font-size:8pt}.srp-koku-d{font-size:7.5pt;color:#444;margin:.6mm 0 1mm}.srp-koku-c{font-size:8pt;text-align:justify}
+.srp-koku{padding:2mm 3mm;line-height:1.4}.srp-koku-p{font-size:8pt}.srp-koku-d{font-size:7.5pt;color:#444;margin:.6mm 0 1mm}.srp-koku-c{font-size:8pt;text-align:justify!important;text-justify:inter-word}
 .srp-half{width:64%}.srp-absrow{display:grid;grid-template-columns:64% 1fr;column-gap:5mm;align-items:center}.srp-absrow .srp-half{width:100%}
 .srp-dec{text-align:center;line-height:1.6;font-size:8pt}.srp-dec div,.srp-dec b{font-size:8pt}
 .srp-pno{position:absolute;right:14mm;bottom:27.5mm;max-width:120mm;text-align:right;font-size:7.5pt;line-height:1.3;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2mm;border-right:2px solid #b5174f}
