@@ -4978,6 +4978,29 @@ function academicParseInput(input){const raw=String(input.value||'').trim().repl
 function academicGridInputChanged(input){const value=academicParseInput(input);if(value===undefined)return;academicApplyInputValue(input,value,true);}
 function academicApplyInputValue(input,value,markDirty=true){const studentId=input.dataset.studentId,student=academicGridState.students.find(s=>String(s.id)===String(studentId));if(!student)return;if(input.dataset.kind==='tp'){const objectiveId=input.dataset.objectiveId;academicSetTPScore(student,objectiveId,value);if(markDirty)academicGridState.dirty.set(`${studentId}|TP|${objectiveId}`,{kind:'tp',student_id:studentId,learning_objective_id:objectiveId,score:value});}else{const type=input.dataset.component;academicSetComponentScore(student,type,value);if(markDirty)academicGridState.dirty.set(`${studentId}|${type}`,{kind:'component',student_id:studentId,assessment_type:type,score:value});}input.closest('.ag-score-cell')?.classList.toggle('dirty',markDirty);academicRefreshStudentRow(studentId);academicUpdateSaveState();}
 function academicRefreshStudentRow(studentId){const row=document.querySelector(`#academic-score-table tbody tr[data-student-id="${CSS.escape(String(studentId))}"]`),student=academicGridState.students.find(s=>String(s.id)===String(studentId));if(!row||!student)return;const taskAvg=academicTaskAverage(student),tpAvg=academicTPAverage(student),finalScore=academicFinalScore(student),status=finalScore===null?'—':finalScore>=75?'Tuntas':'Belum';const set=(k,v)=>{const el=row.querySelector(`[data-calc="${k}"]`);if(el)el.innerHTML=v;};set('task-average',academicFormatScore(taskAvg));set('tp-average',academicFormatScore(tpAvg));const check=academicReportCheck(student);set('final',academicFormatScore(finalScore));set('rapor',academicFormatScore(check.rapor));set('predicate',academicPredicate(check.rapor===null?finalScore:check.rapor));set('check',academicCheckCell(check));academicPaintTpCells(row,student);academicUpdateCheckCount();set('status',status==='—'?'—':`<span class="ag-status-pill ${status==='Tuntas'?'ok':'bad'}">${status}</span>`);}
+// WWP walas masuk otomatis: saat tab/jendela kembali aktif (dan tiap 90 detik selama halaman terlihat), WWP dibaca ulang tanpa memuat ulang tabel; nilai lain yang sedang diketik tidak tersentuh.
+let academicWwpSyncAt=0,academicWwpSyncBusy=false;
+async function academicSyncWalasWwp(force){
+  if(academicWwpSyncBusy||document.hidden||!academicGridState.assignmentId||!document.getElementById('academic-score-table'))return;
+  if(!force&&Date.now()-academicWwpSyncAt<15000)return;
+  academicWwpSyncBusy=true;academicWwpSyncAt=Date.now();const token=academicGridState.loadToken,id=academicGridState.assignmentId;
+  try{
+    const result=await academicGridRequest('load',{assignment_id:id,academic_year:academicGridState.academicYear,semester_no:academicGridState.semester});
+    if(token!==academicGridState.loadToken||id!==academicGridState.assignmentId||!Array.isArray(result.students))return;
+    for(const fresh of result.students){
+      const student=academicGridState.students.find(s=>String(s.id)===String(fresh.id));if(!student)continue;
+      const a=student.components?.WWP||{},b=fresh.components?.WWP||{};
+      if(academicNumeric(a.score)===academicNumeric(b.score)&&(a.source||null)===(b.source||null))continue;
+      if(!student.components)student.components={};student.components.WWP={...a,...b};
+      const cell=document.querySelector(`#academic-score-table tbody tr[data-student-id="${CSS.escape(String(student.id))}"] [data-calc="wwp"]`);
+      if(cell)cell.outerHTML=academicWwpCell(student);
+      academicRefreshStudentRow(student.id);
+    }
+  }catch(_){}finally{academicWwpSyncBusy=false}
+}
+window.addEventListener('focus',()=>academicSyncWalasWwp(false));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)academicSyncWalasWwp(false)});
+setInterval(()=>academicSyncWalasWwp(true),90000);
 function academicInputAt(row,col){const el=document.querySelector(`#academic-score-table .ag-score-input[data-row="${row}"][data-col="${col}"]`);return el&&el.closest('tr')?.hidden?null:el;}
 function academicGridKeydown(event,input){if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(event.key))return;event.preventDefault();const row=Number(input.dataset.row),col=Number(input.dataset.col);let nr=row,nc=col;if(event.key==='ArrowLeft')nc--;else if(event.key==='ArrowRight')nc++;else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))nr=academicVisibleRow(row,-1)??-1;else nr=academicVisibleRow(row,1)??-1;let target=academicInputAt(nr,nc);if(!target&&nr===row&&nc!==col)target=academicInputAt(nr,nc+(nc>col?1:-1));if(target){target.focus();target.select();}}
 function academicGridPaste(event,input){if(!academicGridState.canEdit)return;const text=event.clipboardData?.getData('text/plain');if(!text)return;event.preventDefault();const rows=text.replace(/\r/g,'').split('\n').filter((r,i,a)=>!(i===a.length-1&&r==='')).map(r=>r.split('\t'));const startRow=Number(input.dataset.row),startCol=Number(input.dataset.col);let changed=0;const rowAt=[startRow];for(let r=1;r<rows.length;r++){const n=rowAt[r-1]===null?null:academicVisibleRow(rowAt[r-1],1);rowAt.push(n)}rows.forEach((vals,r)=>vals.forEach((raw,c)=>{if(rowAt[r]===null)return;const target=academicInputAt(rowAt[r],startCol+c);if(!target)return;const normalized=String(raw).trim().replace(',','.');if(normalized===''||(/^(?:\d{1,3})(?:\.\d{0,2})?$/.test(normalized)&&Number(normalized)>=0&&Number(normalized)<=100)){target.value=normalized;target.classList.remove('invalid');academicApplyInputValue(target,normalized===''?null:Number(normalized),true);changed++;}}));if(changed)showToast(`${changed} nilai ditempel dari clipboard.`);}
