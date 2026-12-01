@@ -70,10 +70,10 @@ function sasClass(cls,pd,sts,G){
   {key:'ttdp',label:'TTD Partner',done:ttdP?1:0,total:1,f:ttdP?1:0,flag:true,none:!partner}
  ];
  const sections=[
-  {key:'nilai',icon:'📚',title:'Progres Input Nilai',sub:'Guru mapel · Tugas, TP, WWP, ASAS',done:cellsDone,total:cells,subjects:nilai},
-  {key:'walas',icon:'📝',title:'Progres Input Walas',sub:walasName,done:walasOk,total:n,items:walasItems},
-  {key:'ekskul',icon:'⚽',title:'Progres Ekskul',sub:ekTotal?`${ekTotal} siswa peserta`:'Tidak ada peserta ekskul',done:ekOk,total:ekTotal,items:ekItems,empty:'Belum ada siswa yang terdaftar ekskul.'},
-  {key:'ttd',icon:'✍️',title:'Progres Tanda Tangan',sub:'Walas dan guru partner',done:(ttdW?1:0)+(ttdP?1:0),total:2,items:sigItems}
+  {key:'nilai',icon:'book',title:'Progres Input Nilai',sub:'Guru mapel · Tugas, TP, WWP, ASAS',done:cellsDone,total:cells,subjects:nilai},
+  {key:'walas',icon:'clipboard',title:'Progres Input Walas',sub:walasName,done:walasOk,total:n,items:walasItems},
+  {key:'ekskul',icon:'medal',title:'Progres Ekskul',sub:ekTotal?`${ekTotal} siswa peserta`:'Tidak ada peserta ekskul',done:ekOk,total:ekTotal,items:ekItems,empty:'Belum ada siswa yang terdaftar ekskul.'},
+  {key:'ttd',icon:'pen',title:'Progres Tanda Tangan',sub:'Walas dan guru partner',done:(ttdW?1:0)+(ttdP?1:0),total:2,items:sigItems}
  ];
  const todo=[];
  for(const s of nilai)if(s.done<s.total)todo.push({who:s.teacher||'Guru mapel belum ditugaskan',role:'Guru Mapel',what:`${s.name}: ${s.total-s.done} siswa belum lengkap`});
@@ -100,10 +100,10 @@ function stsClass(c,pd){
  const subjects=asg.map(as=>({name:as.subject_name,teacher:as.teacher_name,done:as.done?1:0,total:1,sts:true,items:[it('TP lengkap (target 2)',Math.min(2,as.complete_tp||0),2),it(`TP dimulai dari ${as.configured_tp||0} TP`,as.started_tp||0,as.configured_tp||0)]}));
  const nilaiDone=asg.filter(z=>z.done).length;
  const sections=[
-  {key:'nilai',icon:'📚',title:'Progres Input Nilai',sub:'Guru mapel · minimal 2 TP per mapel',done:nilaiDone,total:asg.length,subjects,empty:'Belum ada penugasan guru mapel di kelas ini.'},
-  {key:'walas',icon:'📝',title:'Progres Input Walas',sub:w,done:(cp.attendance?1:0)+(cp.activity?1:0),total:2,items:[it('Absensi · '+(at.source_label||'Sistem'),cp.attendance?(at.total_students||1):(at.validated_students||0),at.total_students||1),it('Kegiatan kelas (min. 1)',cp.activity?1:0,1)]},
-  {key:'ekskul',icon:'⚽',title:'Progres Ekskul & Tahfizh',sub:'Pembina ekskul dan guru halaqah',done:(cp.extracurricular?1:0)+(cp.tahfizh?1:0),total:2,items:[it('Ekskul (peserta)',x.complete_students||0,x.total_students||0),it('Tahfizh (halaqah)',t.complete_students||0,t.total_students||0,[],t.total_students?{}:{note:'Roster halaqah kelas belum ada'})]},
-  {key:'ttd',icon:'✍️',title:'Progres Tanda Tangan',sub:'Walas dan guru partner',done:(cp.signature?1:0)+(ttdP?1:0),total:2,items:[it('Wali kelas · '+w,cp.signature?1:0,1,[],{sign:true}),it('Guru partner · '+(partner?.name||c.partner_teacher||'belum ditetapkan'),ttdP?1:0,1,[],{sign:true,unknown:!known,none:known&&!partner})]}
+  {key:'nilai',icon:'book',title:'Progres Input Nilai',sub:'Guru mapel · minimal 2 TP per mapel',done:nilaiDone,total:asg.length,subjects,empty:'Belum ada penugasan guru mapel di kelas ini.'},
+  {key:'walas',icon:'clipboard',title:'Progres Input Walas',sub:w,done:(cp.attendance?1:0)+(cp.activity?1:0),total:2,items:[it('Absensi · '+(at.source_label||'Sistem'),cp.attendance?(at.total_students||1):(at.validated_students||0),at.total_students||1),it('Kegiatan kelas (min. 1)',cp.activity?1:0,1)]},
+  {key:'ekskul',icon:'medal',title:'Progres Ekskul & Tahfizh',sub:'Pembina ekskul dan guru halaqah',done:(cp.extracurricular?1:0)+(cp.tahfizh?1:0),total:2,items:[it('Ekskul (peserta)',x.complete_students||0,x.total_students||0),it('Tahfizh (halaqah)',t.complete_students||0,t.total_students||0,[],t.total_students?{}:{note:'Roster halaqah kelas belum ada'})]},
+  {key:'ttd',icon:'pen',title:'Progres Tanda Tangan',sub:'Walas dan guru partner',done:(cp.signature?1:0)+(ttdP?1:0),total:2,items:[it('Wali kelas · '+w,cp.signature?1:0,1,[],{sign:true}),it('Guru partner · '+(partner?.name||c.partner_teacher||'belum ditetapkan'),ttdP?1:0,1,[],{sign:true,unknown:!known,none:known&&!partner})]}
  ];
  const todo=[];
  for(const as of asg)if(!as.done)todo.push({who:as.teacher_name,role:'Guru Mapel',what:`${as.subject_name}: ${as.complete_tp}/2 TP lengkap`});
@@ -115,6 +115,16 @@ function stsClass(c,pd){
  if(known&&!partner)todo.push({who:'Admin',role:'Partner',what:'Guru partner kelas belum ditetapkan'});else if(known&&!ttdP)todo.push({who:partner.name||c.partner_teacher||'Guru partner',role:'Partner',what:'Belum unggah tanda tangan'});
  return{id:c.class_id,name:c.class_name,grade:c.grade_level,students:c.students,walas:w,walasId:c.homeroom_teacher_id||'',partner:partner?.name||c.partner_teacher||'',steps,sections,todo};
 }
+const ICONS={
+ book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/>',
+ clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 12 2 2 4-4M9 17h6"/>',
+ medal:'<circle cx="12" cy="14" r="6"/><path d="M8.5 9.2 6 3h4l2 4 2-4h4l-2.5 6.2"/><path d="m12 11.5.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 13.6l2-.3z"/>',
+ pen:'<path d="M3 21c3-1 5-1 7 0s4 1 7-1"/><path d="M15.5 4.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4z"/>',
+ users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 4.3a3.2 3.2 0 0 1 0 6.2M18 14.4c1.9.8 3 2.8 3 5.6"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+const ic=(n,size=18)=>`<svg class="cqrp-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const pctOf=steps=>Math.round(steps.reduce((z,s)=>z+s.f,0)/steps.length*100);
 
 /* ---------- Foto profil guru (opsional; gagal = avatar inisial) ---------- */
@@ -228,8 +238,10 @@ function css(){if(document.getElementById('cqrp-css'))return;const s=document.cr
 .cqrp-sec{background:#fff;border:1px solid #e2eeec;border-radius:18px;overflow:hidden;transition:box-shadow .2s}
 .cqrp-sec.open{box-shadow:0 8px 24px rgba(8,116,111,.08)}
 .cqrp-sh{width:100%;border:0;background:none;display:grid;grid-template-columns:42px 1fr 200px 18px;gap:12px;align-items:center;padding:13px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.cqrp-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:#eef7f5}
-.cqrp-sec[data-k=walas] .cqrp-ic{background:#fff1e3}.cqrp-sec[data-k=ekskul] .cqrp-ic{background:#e8f1ff}.cqrp-sec[data-k=ttd] .cqrp-ic{background:#f3ebff}
+.cqrp-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#e6f4f1;color:#0b6f69}
+.cqrp-svg{display:inline-block;vertical-align:-2px;flex:0 0 auto}
+.cqrp-mini small{display:flex;align-items:center;gap:5px}.cqrp-mini small[data-k=nilai]{color:#0b6f69}.cqrp-mini small[data-k=walas]{color:#b7641a}.cqrp-mini small[data-k=ekskul]{color:#2f6fc2}.cqrp-mini small[data-k=ttd]{color:#6d45c2}
+.cqrp-sec[data-k=walas] .cqrp-ic{background:#fff1e3;color:#b7641a}.cqrp-sec[data-k=ekskul] .cqrp-ic{background:#e8f1ff;color:#2f6fc2}.cqrp-sec[data-k=ttd] .cqrp-ic{background:#f3ebff;color:#6d45c2}
 .cqrp-sh h4{margin:0;font-size:13.5px;font-weight:900}.cqrp-sh p{margin:2px 0 0;font-size:10.5px;color:#6b7f7d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cqrp-sh .val{font-size:11px;font-weight:900;color:#2c4d4a;display:flex;justify-content:space-between}
 .cqrp-sh .chev{color:#8fa5a3;transition:transform .2s}.cqrp-sec.open .chev{transform:rotate(90deg)}
@@ -296,9 +308,9 @@ function draw(){
   ${shown.length?shown.map(r=>`<div class="cqrp-row" data-open="${esc(r.id)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Detail ${esc(r.name)}">
    <div class="cqrp-cls">${avatar(r.walas,30)}<div style="min-width:0"><b>${esc(r.name)}</b><span class="t">${esc(r.walas)}</span></div></div>
    <div><span class="cqrp-pct">${r.pct}%</span>${bar(r.pct)}</div>
-   <div class="cqrp-steps">${r.steps.map(chip).join('')}</div><span class="cqrp-caret">›</span></div>`).join(''):`<div class="cqrp-empty">${withPct.length?'Semua kelas sudah siap cetak. 🎉':'Belum ada data kelas.'}</div>`}
+   <div class="cqrp-steps">${r.steps.map(chip).join('')}</div><span class="cqrp-caret">›</span></div>`).join(''):`<div class="cqrp-empty">${withPct.length?'Semua kelas sudah siap cetak.':'Belum ada data kelas.'}</div>`}
   </div>
-  <div class="cqrp-card"><h3><span>Perlu ditindaklanjuti</span><span class="cqrp-sub" style="margin:0">klik nama untuk rincian</span></h3><div class="cqrp-people">${(()=>{const p=people(withPct);return p.length?p.map(x=>{const k=x.role+'|'+x.who,open=!!S.personOpen?.[k],kelas=new Set(x.items.map(i=>i.split(' · ')[0])).size;return`<div class="cqrp-person ${open?'open':''}"><button type="button" class="cqrp-ph" data-person="${esc(k)}" aria-expanded="${open}">${avatar(/^(Admin|Pembina|Guru halaqah|Guru mapel)/.test(x.who)?'?':x.who,30)}<span class="nm"><b>${esc(x.who)}</b><small>${esc(x.role)} · ${kelas} kelas</small></span><span class="cnt">${x.items.length}</span><span class="chev">›</span></button>${open?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}</div>`}).join(''):'<div class="cqrp-empty">Tidak ada yang tertunda. 🎉</div>'})()}</div></div>
+  <div class="cqrp-card"><h3><span>Perlu ditindaklanjuti</span><span class="cqrp-sub" style="margin:0">klik nama untuk rincian</span></h3><div class="cqrp-people">${(()=>{const p=people(withPct);return p.length?p.map(x=>{const k=x.role+'|'+x.who,open=!!S.personOpen?.[k],kelas=new Set(x.items.map(i=>i.split(' · ')[0])).size;return`<div class="cqrp-person ${open?'open':''}"><button type="button" class="cqrp-ph" data-person="${esc(k)}" aria-expanded="${open}">${avatar(/^(Admin|Pembina|Guru halaqah|Guru mapel)/.test(x.who)?'?':x.who,30)}<span class="nm"><b>${esc(x.who)}</b><small>${esc(x.role)} · ${kelas} kelas</small></span><span class="cnt">${x.items.length}</span><span class="chev">›</span></button>${open?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}</div>`}).join(''):'<div class="cqrp-empty">Tidak ada yang tertunda.</div>'})()}</div></div>
  </div>
  <div class="cqrp-note">${S.tab==='sts'?'STS menggantikan istilah PTS. Nilai dihitung siap bila setiap mapel minimal 2 TP terisi untuk seluruh siswa.':`${endCode()} menggantikan istilah PAS${S.sem===2?'/PAT':''}. Nilai mapel siap bila Tugas, semua TP, WWP dan ASAS terisi. Input walas mencakup kepribadian, sikap, psikomotorik, WWP, kokurikuler dan komentar.`} TTD partner dihitung dari tanda tangan elektronik guru partner utama kelas.</div>`}
  </div>`;
@@ -330,12 +342,12 @@ function drawModal(){
   <div class="cqrp-who">${avatar(r.walas,84)}<span class="lbl">Wali kelas</span><span class="nm">${esc(r.walas)}</span>
    <div class="cqrp-pair">${avatar(r.partner||'?',38)}<div><span class="lbl">Guru partner</span><br><span class="nm">${esc(r.partner||'Belum ditetapkan')}</span></div></div></div>
   <div class="cqrp-sum">
-   <div class="cqrp-tagrow"><span class="cqrp-tag">${S.tab==='sts'?'STS · Sumatif Tengah Semester':`${endCode()} · ${endName()}`}</span><span class="cqrp-tag">👧🧒 ${esc(r.students)} siswa</span>${r.pct>=100?'<span class="cqrp-tag ok">Siap cetak ✨</span>':`<span class="cqrp-tag warn">${left} tahap lagi</span>`}</div>
+   <div class="cqrp-tagrow"><span class="cqrp-tag">${S.tab==='sts'?'STS · Sumatif Tengah Semester':`${endCode()} · ${endName()}`}</span><span class="cqrp-tag">${ic('users',14)} ${esc(r.students)} siswa</span>${r.pct>=100?`<span class="cqrp-tag ok">${ic('check',14)} Siap cetak</span>`:`<span class="cqrp-tag warn">${left} tahap lagi</span>`}</div>
    <div class="cqrp-big"><div class="cqrp-ring" style="--p:${r.pct}"><span>${r.pct}%</span></div><div><h2>${esc(r.name)}</h2><p>${r.pct>=100?'Semua data rapor lengkap sampai tanda tangan. Mantap!':r.todo.length?`${r.todo.length} hal perlu ditindaklanjuti.`:'Hampir selesai.'}</p></div></div>
-   <div class="cqrp-mini">${r.sections.map(s=>`<button type="button" data-jump="${s.key}"><small>${s.icon} ${esc(s.title.replace('Progres ',''))}</small><b>${P(s.done,s.total)}%</b>${bar(P(s.done,s.total))}</button>`).join('')}</div>
+   <div class="cqrp-mini">${r.sections.map(s=>`<button type="button" data-jump="${s.key}"><small data-k="${s.key}">${ic(s.icon,13)} ${esc(s.title.replace('Progres ',''))}</small><b>${P(s.done,s.total)}%</b>${bar(P(s.done,s.total))}</button>`).join('')}</div>
   </div></div>
  <div class="cqrp-secs">${r.sections.map(s=>{const p=P(s.done,s.total),isOpen=!!open[s.key];return`<div class="cqrp-sec ${isOpen?'open':''}" data-k="${s.key}" id="cqrp-sec-${s.key}">
-  <button type="button" class="cqrp-sh" data-sec="${s.key}" aria-expanded="${isOpen}"><span class="cqrp-ic">${s.icon}</span><span style="min-width:0"><h4>${esc(s.title)}</h4><p>${esc(s.sub)}</p></span>
+  <button type="button" class="cqrp-sh" data-sec="${s.key}" aria-expanded="${isOpen}"><span class="cqrp-ic">${ic(s.icon,21)}</span><span style="min-width:0"><h4>${esc(s.title)}</h4><p>${esc(s.sub)}</p></span>
   <span class="meter"><span class="val"><span>${s.total?`${s.done}/${s.total}`:'—'}</span><span>${p}%</span></span>${bar(s.total?p:100)}</span><span class="chev">›</span></button>
   ${isOpen?`<div class="cqrp-sb">${sectionBody(s)}</div>`:''}</div>`}).join('')}</div></div>`;
  if(!old){document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)closeModal()});setTimeout(()=>el.querySelector('[data-close]')?.focus(),30)}
