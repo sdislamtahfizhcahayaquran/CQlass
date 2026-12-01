@@ -25,19 +25,25 @@
       return {...source,id,label:label||source?.label||id,roles:roles.slice(),built:true,render};
     }
     const rpp=registry.has('rpp-lp-akademik')?'rpp-lp-akademik':'rpp-lp';
+    // Disederhanakan per alur kerja: Rapor (pantau → cetak), Pembelajaran, Guru, Laporan.
+    const progress=c=>typeof window.renderAcademicRaporProgress==='function'?window.renderAcademicRaporProgress(c):(c.innerHTML='<div class="card">Progres Rapor sedang dimuat. Silakan buka kembali menu ini.</div>');
     return [
-      {id:'akademik',label:'Akademik',roles:roles.slice(),items:[
-        item('leger'),item('master-tp-akademik'),item(rpp,'RPP & LP'),
-        item('bilingual'),item('pjbl'),item('akd-badal'),item('jadwal-mengajar')
-      ].filter(Boolean)},
-      {id:'academic-monitoring',label:'Monitoring',roles:roles.slice(),items:[
+      {id:'academic-rapor',label:'Rapor',roles:roles.slice(),items:[
+        item('rapor-progress','Progres Rapor (Live)',progress),
         item('legger-live','Monitoring Nilai'),
         item('academic-ranking-report','Ranking',window.renderAcademicRankingReport),
-        item('laporan-akademik-guru','Progres Guru')
+        item('rapor','Cetak Rapor')
+      ].filter(Boolean)},
+      {id:'akademik',label:'Pembelajaran',roles:roles.slice(),items:[
+        item('leger','Nilai'),item('master-tp-akademik','Master TP'),item(rpp,'RPP & LP'),
+        item('pjbl'),item('bilingual'),item('jadwal-mengajar')
+      ].filter(Boolean)},
+      {id:'academic-teachers',label:'Guru',roles:roles.slice(),items:[
+        item('laporan-akademik-guru','Progres Guru'),item('akd-badal','Badal Guru Mapel'),item('akd-badal-recap','Rekapan Badal')
       ].filter(Boolean)},
       {id:'laporan',label:'Laporan',roles:roles.slice(),items:[
-        item('akd-badal-recap','Rekapan Badal'),item('academic-pjbl-report','Laporan PjBL'),
-        item('rapor','Cetak Rapor'),item('laporan-promosi','Promo Socmed',window.renderPromotionReport),
+        item('academic-pjbl-report','Laporan PjBL'),
+        item('laporan-promosi','Promo Socmed',window.renderPromotionReport),
         item('academic-download-data','Download Data',window.renderAcademicDownloadData)
       ].filter(Boolean)}
     ];

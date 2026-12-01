@@ -22,7 +22,7 @@ function environment(role){
   w.__testModule={id,label:id,built:true,roles:['akademik','walas','admin','pimpinan'],render:renderer(id)};
   w.eval("MODULE_GROUPS.find(g=>g.id==='akademik').items.push(window.__testModule)");
  }
- w.renderAcademicRankingReport=renderer('ranking');w.renderAcademicDownloadData=renderer('download');w.renderPromotionReport=renderer('promotion');w.renderAdminScheduleEditor=renderer('schedule');w.renderAcademicBadal=renderer('badal');
+ w.renderAcademicRankingReport=renderer('ranking');w.renderAcademicDownloadData=renderer('download');w.renderPromotionReport=renderer('promotion');w.renderAdminScheduleEditor=renderer('schedule');w.renderAcademicBadal=renderer('badal');w.renderAcademicRaporProgress=renderer('rapor-progress');
  const snapshot=()=>w.eval('JSON.stringify(MODULE_GROUPS)');
  async function flush(max=1000){for(let round=0;round<8;round++){const entries=[...timers].filter(([,t])=>t.delay<=max);if(!entries.length)break;for(const [id,t] of entries){timers.delete(id);t.fn()}await new Promise(setImmediate)}}
  return {dom,w,calls,timers,intervals,snapshot,flush};
@@ -34,13 +34,13 @@ for(const role of ['akademik','kabid_akademik','academic'])test(role+': stable m
   assert.equal(w.renderSidebar,sidebar);assert.equal(w.setActiveModule,router);
   const groups=w.cqAcademicMenuGroups(),items=groups.flatMap(g=>g.items),ids=items.map(i=>i.id);
   assert.equal(ids.length,new Set(ids).size);
-  assert.deepEqual(Array.from(ids),['leger','master-tp-akademik','rpp-lp','bilingual','pjbl','akd-badal','jadwal-mengajar','legger-live','academic-ranking-report','laporan-akademik-guru','akd-badal-recap','academic-pjbl-report','rapor','laporan-promosi','academic-download-data']);
+  assert.deepEqual(Array.from(ids),['rapor-progress','legger-live','academic-ranking-report','rapor','leger','master-tp-akademik','rpp-lp','pjbl','bilingual','jadwal-mengajar','laporan-akademik-guru','akd-badal','akd-badal-recap','academic-pjbl-report','laporan-promosi','academic-download-data']);
   for(const id of ids){const n=e.calls.length;w.setActiveModule(id);assert.equal(e.calls.length,n+1,id);assert.equal(w.eval('activeModule'),id);assert.equal(w.document.querySelectorAll('.nav-item.active').length,1,id)}
   for(let i=0;i<8;i++){w.renderSidebar();w.cqAcademicMenuGroups()}
   assert.equal(e.snapshot(),before);
   // A module registering late must appear immediately without polling or document click handlers.
   w.eval("MODULE_GROUPS.find(g=>g.id==='akademik').items.find(i=>i.id==='rpp-lp').label='New label'");
-  assert.equal(w.cqAcademicMenuGroups()[0].items.find(i=>i.id==='rpp-lp').label,'RPP & LP');
+  assert.equal(w.cqAcademicMenuGroups().flatMap(g=>g.items).find(i=>i.id==='rpp-lp').label,'RPP & LP');
   w.currentUser.role='walas';assert.equal(w.cqAcademicMenuGroups(),null);
  }finally{e.dom.window.close()}
 });
@@ -92,7 +92,7 @@ test('real Academic module registrations work in either loader order',async()=>{
    const before=e.snapshot();
    if(!early)w.eval(read('academic-sidebar-clean-v1.js'));
    const ids=Array.from(w.cqAcademicMenuGroups().flatMap(g=>g.items.map(i=>i.id)));
-   assert.equal(ids.length,15);assert(ids.includes('master-tp-akademik'));assert(ids.includes('academic-ranking-report'));assert(ids.includes('laporan-akademik-guru'));assert(ids.includes('akd-badal-recap'));
+   assert.equal(ids.length,16);assert(ids.includes('rapor-progress'));assert(ids.includes('master-tp-akademik'));assert(ids.includes('academic-ranking-report'));assert(ids.includes('laporan-akademik-guru'));assert(ids.includes('akd-badal-recap'));
    for(let i=0;i<3;i++)w.cqAcademicMenuGroups();assert.equal(e.snapshot(),before);
   }finally{e.dom.window.close()}
  }
