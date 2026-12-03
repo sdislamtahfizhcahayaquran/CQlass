@@ -718,6 +718,13 @@ function rpApplySignatureBundle(report,bundle){
   report.teachers.homeroom_signature_url=bundle.homeroom_signature_url||report.teachers.homeroom_signature_url||'';
   return report;
 }
+// Watermark logo SD CQ di tengah setiap halaman rapor (PTS & Akhir Semester). Berupa <img> (bukan background CSS)
+// agar ikut tercetak dan ikut Simpan PDF (html2canvas). Dipasang sekali per halaman.
+const RP_WATERMARK_SRC='logo_sd.png';
+function rpAddWatermarks(root){if(!root||!root.querySelectorAll)return 0;let n=0;root.querySelectorAll('.rpv-paper').forEach(p=>{if([...p.children].some(c=>c.classList&&c.classList.contains('rpv-wm')))return;const img=document.createElement('img');img.className='rpv-wm';img.src=RP_WATERMARK_SRC;img.alt='';img.setAttribute('aria-hidden','true');p.appendChild(img);n++});return n}
+window.rpAddWatermarks=rpAddWatermarks;
+if(typeof window.addEventListener==='function')window.addEventListener('beforeprint',()=>rpAddWatermarks(document.getElementById('rpv-preview')));
+
 async function rpWaitForImages(root){
   const imgs=[...(root?.querySelectorAll?.('img')||[])];
   await Promise.all(imgs.map(img=>{
@@ -3660,7 +3667,7 @@ function injectRaporPreviewStyles(){
   if(document.getElementById('rapor-v1-style'))return;
   const s=document.createElement('style');s.id='rapor-v1-style';s.textContent=`
     .rpv-toolbar{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:10px}.rpv-field label{display:block;font-size:10.5px;font-weight:900;color:var(--muted);margin-bottom:5px;text-transform:uppercase}.rpv-control{width:100%;padding:10px 11px;border:1.5px solid var(--border);border-radius:10px;background:#fff;font:inherit;color:var(--text)}
-    .rpv-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}.rpv-paper-wrap{overflow:auto;padding:10px 0 22px}.rpv-paper{position:relative;width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 18px;background:#fff;color:#111;padding:18mm 14mm 15mm 14mm;box-shadow:0 8px 30px rgba(0,0,0,.12);font-family:Tahoma,Verdana,'Segoe UI',sans-serif;font-size:11px;line-height:1.3;box-sizing:border-box;overflow:hidden}.rpv-paper *{box-sizing:border-box}
+    .rpv-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}.rpv-paper-wrap{overflow:auto;padding:10px 0 22px}.rpv-paper{position:relative;width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 18px;background:#fff;color:#111;padding:18mm 14mm 15mm 14mm;box-shadow:0 8px 30px rgba(0,0,0,.12);font-family:Tahoma,Verdana,'Segoe UI',sans-serif;font-size:11px;line-height:1.3;box-sizing:border-box;overflow:hidden}.rpv-paper *{box-sizing:border-box}.rpv-paper>.rpv-wm{position:absolute!important;left:45mm!important;top:88.5mm!important;width:120mm!important;height:120mm!important;max-width:none!important;opacity:.07!important;object-fit:contain;pointer-events:none;z-index:5;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;display:block!important;visibility:visible!important}
     .rpv-template-head{width:100%;border-collapse:collapse;border:1.25px solid #111;margin:0}.rpv-template-head td{border:1.25px solid #111;height:7.46mm;padding:2px 4px;vertical-align:middle}.rpv-template-head .head-left{width:50.9%;text-align:center;font-weight:900;font-size:12px}.rpv-template-head .head-right{font-size:11px;display:flex;align-items:center}.hr-label{flex:0 0 33mm}.hr-colon{flex:0 0 3mm}.hr-value{flex:1}.rpv-template-shadow{height:2.1mm;background:#e7e7e7;margin:0 0 5.8mm}
     .rpv-section-plain{font-weight:900;font-size:12px;margin:0 0 3px}.rpv-tahfizh{width:100%;border-collapse:collapse;margin:0 0 4mm;font-size:11px}.rpv-tahfizh td{padding:0 3px;border:0;vertical-align:middle;height:4.94mm}.rpv-tahfizh td:first-child{width:38%}.rpv-tahfizh td:nth-child(2){width:2%}.rpv-tahfizh .sub{padding-left:20px}
     .rpv-table{width:100%;border-collapse:collapse;table-layout:fixed}.rpv-table th,.rpv-table td{border:0.75px solid #000;padding:1px 3px;vertical-align:middle}.rpv-table th{background:#dce7f1;font-weight:900;text-align:center;font-size:11px}.rpv-center{text-align:center}.rpv-left{text-align:left}.rpv-academic{font-size:11px;line-height:1.25}.rpv-academic th,.rpv-academic td{padding:1px 3px}.rpv-academic .no{width:4%}.rpv-academic .subject{width:35%}.rpv-academic .kktp{width:12.5%}.rpv-academic .lo{width:6.7%}.rpv-academic .remarks{width:14.8%}.rpv-academic tbody td{height:6.2mm}.rpv-academic .rpv-sub{padding-left:12px}.rpv-start4{background:#dedede!important}.rpv-group-row td{background:#bfbfbf;font-weight:900}
@@ -3863,7 +3870,7 @@ function renderRaporPreview(){
   if(r.semester_print&&typeof window.cqSemesterPagesHtml==='function'){
     const lang=document.getElementById('rpv-lang')?.value||raporPreviewState.lang||'id';
     area.innerHTML=`<div class="card"><div class="pv2-toolbar"><div><div class="card-title" style="margin:0">Preview Rapor Akhir Semester - ${escapeHtml(r.student?.name||'-')}</div><div class="page-sub" style="margin-top:3px">Ukuran A4 · ${lang==='en'?'English':'Bahasa Indonesia'} · Termasuk Rapor IKM. Simpan PDF memakai tanda tangan elektronik; Cetak ke printer tanpa tanda tangan (untuk tanda tangan basah).</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm rpv-print-btn" onclick="rpPrintStudentPdf()">${pointSvg('save',15)} Simpan PDF</button><button class="btn btn-sm btn-outline" onclick="window.print()" title="Cetak langsung ke printer tanpa gambar tanda tangan">🖨 Cetak (TTD basah)</button></div></div></div><div class="rpv-paper-wrap" id="rpv-preview">${window.cqSemesterPagesHtml(r,{lang,printDate:raporPreviewState.printDate,hijri:raporPreviewState.hijriDate})}</div>`;
-    const root=document.getElementById('rpv-preview');rpWaitForImages(root).finally(()=>root?.scrollIntoView({behavior:'smooth',block:'start'}));return;
+    const root=document.getElementById('rpv-preview');rpAddWatermarks(root);rpWaitForImages(root).finally(()=>root?.scrollIntoView({behavior:'smooth',block:'start'}));return;
   }
   const st=r.student||{},cl=r.class||{},att=r.attendance||{},pts=r.points||{},eks=r.extracurricular||{},trs=r.teachers||{};const p=att.percent||{},cats=pts.categories||{};
   const reportTitle=raporPreviewState.reportType==='SEMESTER'?'SEMESTER STUDENT PROGRESS REPORT':'MID-SEMESTER STUDENT PROGRESS REPORT';
@@ -3900,7 +3907,7 @@ function renderRaporPreview(){
       <div class="rpv-footer"><span>SD Islam Tahfizh Cahaya Qur'an</span><span>Page 2 of 2</span></div>
     </section>
   </div>`;
-  const root=document.getElementById('rpv-preview');rpWaitForImages(root).finally(()=>root?.scrollIntoView({behavior:'smooth',block:'start'}));
+  const root=document.getElementById('rpv-preview');rpAddWatermarks(root);rpWaitForImages(root).finally(()=>root?.scrollIntoView({behavior:'smooth',block:'start'}));
 }
 
 /* ==========================================================
