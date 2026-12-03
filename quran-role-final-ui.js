@@ -11,7 +11,7 @@ const defs=[
  ['quran_badal','Monitoring Guru','Badal Tahfizh','tahfizh-badal.html?v=20260930-badal-clean7'],
  ['quran_badal_recap','Monitoring Guru','Rekapan Badal','tahfizh-badal-recap.html?v=20260930-recap-edit2'],
  ['quran_pts','Penilaian','Nilai PTS','tahfizh-pts.html?v=20261025-period2'],
- ['quran_ukj','Penilaian','UKJ & Komprehensif','tahfizh-ukj-board.html?v=20261203-ukj2'],
+ ['quran_ukj','Penilaian','UKJ & Komprehensif','tahfizh-ukj-board.html?v=20261203-ukj3'],
  ['quran_monthly','Laporan','Laporan Bulanan','tahfizh-monthly.html?v=20261025-period2']
 ];
 function injectCss(){

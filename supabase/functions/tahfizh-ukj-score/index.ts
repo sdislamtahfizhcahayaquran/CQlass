@@ -103,12 +103,52 @@ async function teacherNameOfAccount(s: any, accountId: string) {
   return T(t?.full_name) || T(acc.username);
 }
 
-async function kabidName(s: any) {
+async function kabidTeacher(s: any) {
   const { data } = await s.from("user_roles").select("teacher_id,role_code").eq("is_active", true).in("role_code", ["kabid_quran", "kabid-quran", "Kabid Quran"]).limit(5);
   const tid = (data || []).map((r: any) => r.teacher_id).find(Boolean);
-  if (!tid) return "";
+  if (!tid) return { id: "", name: "" };
   const { data: t } = await s.from("teachers").select("full_name").eq("id", tid).maybeSingle();
-  return T(t?.full_name);
+  return { id: tid as string, name: T(t?.full_name) };
+}
+
+// Tanda tangan digital: memakai tanda tangan guru yang sama dengan rapor (teacher_signatures)
+const SIG_BUCKET = "teacher-signatures";
+async function signatureUrl(s: any, teacherId: string) {
+  if (!teacherId) return "";
+  const { data } = await s.from("teacher_signatures").select("storage_path").eq("teacher_id", teacherId).maybeSingle();
+  if (!data?.storage_path) return "";
+  const { data: u } = await s.storage.from(SIG_BUCKET).createSignedUrl(data.storage_path, 60 * 60 * 6);
+  return T(u?.signedUrl);
+}
+async function signatureSave(s: any, teacherId: string, body: any) {
+  if (!teacherId) return J({ success: false, error: "akun_tidak_terhubung_ke_guru" }, 400);
+  const raw = T(body.png_base64).replace(/^data:image\/png;base64,/, "");
+  if (!raw) return J({ success: false, error: "png_empty" }, 400);
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch { return J({ success: false, error: "png_invalid" }, 400); }
+  if (bytes.byteLength > 1500000) return J({ success: false, error: "png_too_large" }, 400);
+  if (!(bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)) return J({ success: false, error: "png_invalid" }, 400);
+  const { data: prev } = await s.from("teacher_signatures").select("storage_path").eq("teacher_id", teacherId).maybeSingle();
+  const path = `${teacherId}/signature-${Date.now()}.png`;
+  const up = await s.storage.from(SIG_BUCKET).upload(path, bytes, { contentType: "image/png", upsert: false, cacheControl: "0" });
+  if (up.error) throw up.error;
+  const { error } = await s.from("teacher_signatures").upsert({ teacher_id: teacherId, storage_path: path, mime_type: "image/png", file_size: bytes.byteLength, updated_at: new Date().toISOString() });
+  if (error) { await s.storage.from(SIG_BUCKET).remove([path]); throw error; }
+  if (prev?.storage_path && prev.storage_path !== path) await s.storage.from(SIG_BUCKET).remove([prev.storage_path]);
+  return J({ success: true, message: "Tanda tangan tersimpan.", signature_url: await signatureUrl(s, teacherId) });
+}
+async function signatureDelete(s: any, teacherId: string) {
+  const { data: prev } = await s.from("teacher_signatures").select("storage_path").eq("teacher_id", teacherId).maybeSingle();
+  if (prev) {
+    const { error } = await s.from("teacher_signatures").delete().eq("teacher_id", teacherId);
+    if (error) throw error;
+    if (prev.storage_path) await s.storage.from(SIG_BUCKET).remove([prev.storage_path]);
+  }
+  return J({ success: true, message: "Tanda tangan dihapus." });
+}
+async function teacherNames(s: any) {
+  const { data } = await s.from("teachers").select("full_name,status").order("full_name");
+  return (data || []).filter((t: any) => isActive(t.status)).map((t: any) => T(t.full_name)).filter(Boolean);
 }
 
 async function register(s: any, ctx: any, accountId: string, body: any) {
@@ -179,7 +219,7 @@ async function board(s: any, ctx: any) {
   };
   return {
     participants: (parts || []).map((p: any) => ({ ...p, ...who(p.student_id, p.class_id) })),
-    scores: (scores || []).map((r: any) => ({ ...r, ...who(r.student_id, r.class_id), penguji_name: accName.get(r.created_by_account_id) || "" })),
+    scores: (scores || []).map((r: any) => ({ ...r, ...who(r.student_id, r.class_id), penguji_name: T(r.penguji_name) || accName.get(r.created_by_account_id) || "" })),
   };
 }
 
@@ -203,7 +243,8 @@ async function save(s: any, ctx: any, accountId: string, body: any) {
   if(!KEPUTUSAN.has(keputusan))return J({success:false,error:'keputusan_penguji_invalid'},400);
   if(!predikat||!PREDIKAT.has(predikat))return J({success:false,error:'predikat_invalid'},400);
   if(catatan.length>500)return J({success:false,error:'catatan_terlalu_panjang'},400);
-  let row:any={academic_year_id:ctx.yearId,semester_no:ctx.semesterNo,student_id:studentId,class_id:classId,tanggal,catatan:catatan||null,predikat,keputusan_penguji:keputusan,keputusan_detail:keputusanDetail||null,created_by_account_id:accountId,exam_type:examType};
+  const pengujiName=T(body.penguji_name).slice(0,120)||await teacherNameOfAccount(s,accountId);
+  let row:any={penguji_name:pengujiName,academic_year_id:ctx.yearId,semester_no:ctx.semesterNo,student_id:studentId,class_id:classId,tanggal,catatan:catatan||null,predikat,keputusan_penguji:keputusan,keputusan_detail:keputusanDetail||null,created_by_account_id:accountId,exam_type:examType};
   if(examType==='ukj'){
     const juz=T(body.juz),surat=T(body.surat_diujikan);if(!juz)return J({success:false,error:'juz_required'},400);
     const kelT=NUM(body.kelancaran_tanbih),kelB=NUM(body.kelancaran_bantuan),gunT=NUM(body.gunnah_tanbih),gunB=NUM(body.gunnah_bantuan),madT=NUM(body.mad_tanbih),madB=NUM(body.mad_bantuan),makT=NUM(body.makhroj_tanbih),makB=NUM(body.makhroj_bantuan);
@@ -246,7 +287,16 @@ Deno.serve(async (req: Request) => {
     const ctx = await context(s);
     const action = L(body.action);
 
-    if (action === "bootstrap") return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, classes: await classes(s), kabid_name: await kabidName(s), penguji_name: await teacherNameOfAccount(s, a.account.id) });
+    if (action === "bootstrap") {
+      const kabid = await kabidTeacher(s);
+      return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, classes: await classes(s), kabid_name: kabid.name, kabid_signature_url: await signatureUrl(s, kabid.id), is_kabid_self: !!a.account.teacher_id && a.account.teacher_id === kabid.id, penguji_name: await teacherNameOfAccount(s, a.account.id), teachers: await teacherNames(s) });
+    }
+    // Hanya Kabid sendiri yang boleh mengganti tanda tangannya
+    if (action === "signature_save" || action === "signature_delete") {
+      const kabid = await kabidTeacher(s);
+      if (!kabid.id || kabid.id !== T(a.account.teacher_id)) return J({ success: false, error: "hanya_kabid_sendiri" }, 403);
+      return action === "signature_save" ? await signatureSave(s, kabid.id, body) : await signatureDelete(s, kabid.id);
+    }
     if (action === "board") return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, ...(await board(s, ctx)) });
     if (action === "register") return await register(s, ctx, a.account.id, body);
     if (action === "unregister") return await unregister(s, ctx, body);

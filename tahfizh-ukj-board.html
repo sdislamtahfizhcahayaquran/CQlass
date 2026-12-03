@@ -39,6 +39,9 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
 .btn.sm{height:32px;padding:0 10px;font-size:12px}
 .empty{padding:28px;text-align:center;color:#6b8589;border:1px dashed #cfe0dc;border-radius:12px}
 .hide{display:none!important}
+#ttdPad{width:100%;max-width:600px;aspect-ratio:600/220;border:1px dashed #9fc3bd;border-radius:10px;background:#fff repeating-linear-gradient(0deg,transparent 0 164px,#e3eeeb 164px 165px,transparent 165px 220px);touch-action:none;cursor:crosshair;display:block}
+.ttd-now{min-height:120px;border:1px solid #e3eeeb;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;padding:10px;color:#6b8589}
+.ttd-now img{max-height:110px;max-width:100%}
 .ic{width:15px;height:15px;vertical-align:-3px;flex:0 0 auto}
 .btn{display:inline-flex;align-items:center;gap:6px}
 .badge .ic{width:13px;height:13px;vertical-align:-2px}
@@ -114,6 +117,7 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
         <button class="tab on" data-view="board">Papan Peserta</button>
         <button class="tab" data-view="register">+ Daftarkan Peserta</button>
         <button class="tab" data-view="download">Download Excel</button>
+        <button class="tab" data-view="ttd">Tanda Tangan Kabid</button>
       </div>
     </div>
 
@@ -166,6 +170,29 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
       </div>
       <div class="status" id="dlMsg" style="margin-top:12px">Data yang diunduh mengikuti tahun ajaran dan semester aktif.</div>
     </section>
+
+    <!-- TANDA TANGAN KABID -->
+    <section id="v-ttd" class="hide">
+      <div class="dl-grid">
+        <div class="dl-card">
+          <h3>Tanda tangan yang dipakai sekarang</h3>
+          <p>Tampil otomatis di kolom <b>Kabid Qur'an</b> pada semua lembar cetak/PDF dan Excel. Tanda tangan ini sama dengan tanda tangan guru di rapor.</p>
+          <div class="ttd-now" id="ttdNow"></div>
+          <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn danger sm hide" id="ttdDel">Hapus tanda tangan</button></div>
+        </div>
+        <div class="dl-card" id="ttdEdit">
+          <h3>Buat atau ganti tanda tangan</h3>
+          <p>Gambar langsung di kotak (pakai jari, stylus, atau mouse), atau unggah foto/scan tanda tangan.</p>
+          <canvas id="ttdPad" width="600" height="220"></canvas>
+          <div class="acts" style="justify-content:flex-start;margin-top:10px">
+            <button class="btn ghost sm" id="ttdClear">Bersihkan</button>
+            <label class="btn ghost sm" style="cursor:pointer">Unggah gambar<input type="file" id="ttdFile" accept="image/png,image/jpeg" hidden></label>
+            <button class="btn sm" id="ttdSave">Simpan tanda tangan</button>
+          </div>
+        </div>
+      </div>
+      <div class="status" id="ttdMsg" style="margin-top:12px"></div>
+    </section>
   </div>
 </div>
 
@@ -177,8 +204,10 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
   </div>
   <div class="two">
     <div class="field"><label>Tanggal ujian</label><input type="date" id="mTanggal"></div>
-    <div class="field" id="mSuratWrap"><label>Surat yang diujikan</label><input id="mSurat"></div>
+    <div class="field"><label>Nama penguji</label><input id="mPenguji" list="guruList" placeholder="Ketik atau pilih nama guru" autocomplete="off"></div>
+    <div class="field" id="mSuratWrap" style="grid-column:1/-1"><label>Surat yang diujikan</label><input id="mSurat"></div>
   </div>
+  <datalist id="guruList"></datalist>
 
   <div id="mUkj"></div>
   <div id="mKomp" class="hide"><div class="sec">Jumlah bantuan per juz (setiap bantuan −1 poin)</div><div class="matrix"><table id="mKompTable"></table></div></div>
@@ -248,7 +277,7 @@ const scoreById=id=>data.scores.find(s=>s.id===id);
 const historyOf=p=>data.scores.filter(s=>s.student_id===p.student_id&&s.exam_type===p.exam_type&&String(s.juz)===String(p.juz));
 
 /* ---------- Tabs ---------- */
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['board','register','download'].forEach(v=>E('v-'+v).classList.toggle('hide',v!==view))});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['board','register','download','ttd'].forEach(v=>E('v-'+v).classList.toggle('hide',v!==view))});
 
 /* ---------- Papan ---------- */
 function filtered(skip){
@@ -344,6 +373,8 @@ function openExam(p,edit){
   E('mSub').textContent=p.class_name+' · '+juzLabel(p)+(p.musyrif_name?' · Musyrif: '+p.musyrif_name:'');
   const h=historyOf(p);E('mHist').textContent=h.length?'Riwayat: '+h.map(s=>fmtDate(s.tanggal)+' → '+s.total_nilai+' ('+latinOf(s.predikat)+')').join(' · '):'';
   E('mTanggal').value=prev?.tanggal||today();
+  // Penguji: nilai tersimpan, atau penguji terakhir di perangkat ini, atau akun yang login
+  E('mPenguji').value=prev?.penguji_name||localStorage.getItem('cq_ukj_penguji')||boot?.penguji_name||'';
   const isK=p.exam_type==='komprehensif';
   E('mSuratWrap').classList.toggle('hide',isK);E('mUkj').classList.toggle('hide',isK);E('mKomp').classList.toggle('hide',!isK);
   E('mSurat').value=prev?.surat_diujikan||SURAT[p.juz]||'';
@@ -359,19 +390,21 @@ function openExam(p,edit){
   recalc(!prev);E('modal').classList.remove('hide');E('modal').scrollTop=0;
 }
 function formBody(){
-  const b={action:'save',exam_type:cur.exam_type,class_id:cur.class_id,student_id:cur.student_id,score_id:cur.score_id||'',tanggal:E('mTanggal').value,predikat:curPred,catatan:E('mCatatan').value.trim(),keputusan_penguji:curKep,keputusan_detail:curKep==='mengulang'?E('mUlang').value.trim():''};
+  const b={action:'save',penguji_name:E('mPenguji').value.trim(),exam_type:cur.exam_type,class_id:cur.class_id,student_id:cur.student_id,score_id:cur.score_id||'',tanggal:E('mTanggal').value,predikat:curPred,catatan:E('mCatatan').value.trim(),keputusan_penguji:curKep,keputusan_detail:curKep==='mengulang'?E('mUlang').value.trim():''};
   if(cur.exam_type==='ukj'){b.juz=String(cur.juz);b.surat_diujikan=E('mSurat').value.trim();ASPEK.forEach(([k])=>{b[k+'_tanbih']=num('t_'+k);b[k+'_bantuan']=num('b_'+k)})}
   else b.comprehensive_data={juz:KOMP_JUZ.map(j=>{const o={juz:j};ASPEK.forEach(([k])=>o[k]={bantuan:num('k_'+j+'_'+k)});return o})};
   return b;
 }
 E('mSave').onclick=async()=>{
+  if(!E('mPenguji').value.trim()){E('mPenguji').focus();return alert('Isi nama penguji.')}
   if(!curPred)return alert('Pilih predikat.');
+  localStorage.setItem('cq_ukj_penguji',E('mPenguji').value.trim());
   if(curKep==='mengulang'&&!E('mUlang').value.trim())return alert('Isi surat yang harus diulang.');
   E('mSave').disabled=true;
   try{const j=await api(formBody());cur.score_id=j.data.id;toast(j.message);await load();E('modal').classList.add('hide')}
   catch(e){alert(e.message)}finally{E('mSave').disabled=false}
 };
-E('mPrint').onclick=()=>{const b=formBody();printLembar([{...b,student_name:cur.student_name,class_name:cur.class_name,musyrif_name:cur.musyrif_name,penguji_name:boot?.penguji_name||'',total_nilai:recalc(false)}],'Lembar '+cur.student_name+' '+juzLabel(cur))};
+E('mPrint').onclick=()=>{const b=formBody();printLembar([{...b,student_name:cur.student_name,class_name:cur.class_name,musyrif_name:cur.musyrif_name,total_nilai:recalc(false)}],'Lembar '+cur.student_name+' '+juzLabel(cur))};
 
 /* ---------- Cetak (PDF dari browser) ---------- */
 function lembarHtml(s){
@@ -382,20 +415,29 @@ function lembarHtml(s){
   else{const d=s.comprehensive_data.juz;body='<table><tr><th>Urutan Juz</th>'+KOMP_JUZ.map(j=>'<th>'+j+'</th>').join('')+'<th>TOTAL NILAI</th></tr>'+ASPEK.map(([k,l,p],i)=>'<tr><td><b>'+l+'</b><br><small>Bantuan</small></td>'+d.map(x=>'<td>'+x[k].bantuan+'</td>').join('')+(i===0?'<td rowspan="5" class="tot"><b class="big">'+String(s.total_nilai).replace('.',',')+'</b><div class="lab">PREDIKAT</div>'+predRows+'</td>':'')+'</tr>').join('')+'<tr><td><b>Nilai Perjuz</b></td>'+d.map(x=>'<td><b>'+Math.max(0,100-ASPEK.reduce((n,[k])=>n+x[k].bantuan,0))+'</b></td>').join('')+'</tr></table><table><tr><th colspan="2">UJIAN KOMPREHENSIF — SURAT YANG DIUJIKAN</th></tr>'+KOMP_JUZ.map(j=>'<tr><td style="width:20%">'+j+'</td><td>'+KOMP_SURAT[j]+'</td></tr>').join('')+'</table>'}
   const kep=['lulus_lanjut','mengulang','tidak_lulus'].map((k,i)=>'<div'+(s.keputusan_penguji===k||(k==='lulus_lanjut'&&s.keputusan_penguji==='lulus')?' class="on"':'')+'>'+(i+1)+'. '+['Lulus lanjut juz / surat berikutnya','Mengulang pada surat '+(k==='mengulang'&&s.keputusan_detail?'<u>'+esc(s.keputusan_detail)+'</u>':'______________'),'Tidak lulus / ujian ulang'][i]+'</div>').join('');
   return '<section class="pg">'+
-  '<header><img src="'+logo+'"><div><b>SD ISLAM TAHFIZH CAHAYA QUR\'AN</b><br>Mendidik dengan al-qur\'an lebih dini</div><div class="fc">Form Ujian '+(isK?'Komprehensif':'kenaikan Juz')+'</div></header>'+
+  '<header><img src="'+logo+'"><div><b>SD ISLAM TAHFIZH CAHAYA QUR\'AN</b><br>Mendidik dengan al-qur\'an lebih dini</div>'+(isK?'':'<div class="fc">Form Ujian kenaikan Juz</div>')+'</header>'+
   '<table class="meta" style="width:60%"><tr><td style="width:35%">Nama Santri</td><td><b>'+esc(s.student_name)+'</b></td></tr><tr><td>Kelas/Rombel</td><td>'+esc(s.class_name)+'</td></tr></table>'+body+
   '<div class="dec"><div><b>Keputusan penguji</b><br>Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :'+kep+'</div><div><b>Catatan penguji</b><br>'+esc(s.catatan||'')+'</div></div>'+
-  '<p style="text-align:right">Depok, '+esc(fmtDate(s.tanggal))+'</p><div class="sig"><div>Musyrif/ah halaqoh<span></span>'+esc(s.musyrif_name||'_______________________')+'</div><div>Kabid Qur\'an<span></span>'+esc(boot?.kabid_name||'')+'</div><div>Penguji<span></span>'+esc(s.penguji_name||'')+'</div></div></section>';
+  '<p style="text-align:right">Depok, '+esc(fmtDate(s.tanggal))+'</p><div class="sig"><div>Musyrif/ah halaqoh<span></span>'+esc(s.musyrif_name||'_______________________')+'</div><div>Kabid Qur\'an'+(boot?.kabid_signature_url?'<img class="ttd" src="'+esc(boot.kabid_signature_url)+'" alt="">':'<span></span>')+esc(boot?.kabid_name||'')+'</div><div>Penguji<span></span>'+esc(s.penguji_name||'')+'</div></div></section>';
 }
 function printLembar(list,title){
   const w=open('','_blank');if(!w)return alert('Jendela cetak diblokir browser. Izinkan pop-up untuk CQlass.');
-  w.document.write('<!doctype html><title>'+esc(title||'Lembar Ujian')+'</title><style>@page{size:A4;margin:12mm}body{font:11px Arial,sans-serif;color:#111}header{display:flex;gap:12px;align-items:center;margin-bottom:10px}header img{width:62px}header b{font-size:13px}.fc{margin-left:auto;text-decoration:underline}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #111;padding:6px;text-align:center}th{background:#f1efe6}.meta td{text-align:left}.big{font-size:20px;font-weight:900}.tot{width:22%}.lab{background:#f1efe6;font-weight:700;margin:6px -6px 4px;padding:3px;border-top:1px solid #111;border-bottom:1px solid #111}.pr{padding:2px;font-size:13px}.pr.on{background:#fde9b8;font-weight:700}.dec{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111}.dec>div{padding:8px}.dec>div+div{border-left:1px solid #111}.dec .on{font-weight:700;text-decoration:underline}.sig{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.sig div{padding-top:4px}.sig span{display:block;height:48px}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style>'+list.map(lembarHtml).join('')+'<script>onload=()=>setTimeout(()=>print(),400)<\/script>');
+  w.document.write('<!doctype html><title>'+esc(title||'Lembar Ujian')+'</title><style>@page{size:A4;margin:12mm}body{font:11px Arial,sans-serif;color:#111}header{display:flex;gap:12px;align-items:center;margin-bottom:10px}header img{width:62px}header b{font-size:13px}.fc{margin-left:auto;text-decoration:underline}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #111;padding:6px;text-align:center}th{background:#f1efe6}.meta td{text-align:left}.big{font-size:20px;font-weight:900}.tot{width:22%}.lab{background:#f1efe6;font-weight:700;margin:6px -6px 4px;padding:3px;border-top:1px solid #111;border-bottom:1px solid #111}.pr{padding:2px;font-size:13px}.pr.on{background:#fde9b8;font-weight:700}.dec{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111}.dec>div{padding:8px}.dec>div+div{border-left:1px solid #111}.dec .on{font-weight:700;text-decoration:underline}.sig{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.sig div{padding-top:4px}.sig span{display:block;height:48px}.sig img.ttd{display:block;height:48px;max-width:150px;margin:0 auto;object-fit:contain}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style>'+list.map(lembarHtml).join('')+'<script>onload=()=>setTimeout(()=>print(),400)<\/script>');
   w.document.close();
 }
 
 /* ---------- Excel ---------- */
 function loadExcel(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(Error('Pustaka Excel gagal dimuat. Cek koneksi internet.'));document.head.appendChild(s)})}
 async function logoBase64(){try{const b=await (await fetch('logo_sd.png')).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)})}catch(_){return null}}
+// Gambar tanda tangan Kabid (PNG) + rasio tinggi/lebar agar tidak gepeng di Excel
+async function signatureForExcel(){
+  if(!boot?.kabid_signature_url)return null;
+  try{const blob=await (await fetch(boot.kabid_signature_url)).blob();const url=URL.createObjectURL(blob);
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});URL.revokeObjectURL(url);
+    const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
+    return {b64,ratio:img.naturalHeight/img.naturalWidth||0.4};
+  }catch(_){return null}
+}
 async function saveWb(wb,name){const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const THIN={style:'thin',color:{argb:'FF000000'}},BOX={top:THIN,left:THIN,bottom:THIN,right:THIN};
 const HEAD_FILL={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1EFE6'}};
@@ -433,7 +475,8 @@ E('dlRekap').onclick=async()=>{
   }catch(e){E('dlMsg').textContent='Gagal: '+e.message}finally{E('dlRekap').disabled=false}
 };
 
-function lembarSheet(wb,s,logoId,usedNames){
+function lembarSheet(wb,s,logoId,usedNames,sigImg){
+  const sigId=sigImg?.id??null,sigRatio=sigImg?.ratio||0.4;
   const K=s.exam_type==='komprehensif';
   let base=(s.student_name+' '+(s.class_name||'')).replace(/[\\/*?:\[\]]/g,'').slice(0,28).trim(),name=base,n=2;while(usedNames.has(name.toLowerCase()))name=base.slice(0,26)+' '+(n++);usedNames.add(name.toLowerCase());
   const ws=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}}});
@@ -445,7 +488,7 @@ function lembarSheet(wb,s,logoId,usedNames){
   if(logoId!=null)ws.addImage(logoId,{tl:{col:1.1,row:0.15},ext:{width:70,height:70}});
   merge('C1:'+(K?'G1':'D1'));cell('C1',"SD ISLAM TAHFIZH CAHAYA QUR'AN",{bold:true,size:11,align:{vertical:'middle'}});
   merge('C2:'+(K?'G2':'D2'));cell('C2',"Mendidik dengan al-qur'an lebih dini",{align:{vertical:'middle'}});
-  cell(last+'2',K?'Form Ujian Komprehensif':'Form Ujian kenaikan Juz',{align:{horizontal:'right',vertical:'middle'}});
+  if(!K)cell(last+'2','Form Ujian kenaikan Juz',{align:{horizontal:'right',vertical:'middle'}});
   [1,2,3].forEach(r=>ws.getRow(r).height=22);
   cell('B5','Nama Santri',{align:{vertical:'middle'}});merge('C5:'+(K?'F5':'D5'));cell('C5',s.student_name,{size:11,align:{vertical:'middle'}});
   cell('B6','Kelas/Rombel',{align:{vertical:'middle'}});merge('C6:'+(K?'F6':'D6'));cell('C6',s.class_name,{size:11,align:{vertical:'middle'}});
@@ -485,6 +528,14 @@ function lembarSheet(wb,s,logoId,usedNames){
   const rs=r+8;cell(last+rs,'Depok, '+fmtDate(s.tanggal),{align:{horizontal:'right'}});
   const sig=K?[['B','C'],['D','F'],['G','I']]:[['B','B'],['C','D'],['E','F']];
   [['Musyrif/ah halaqoh',s.musyrif_name||'_______________________'],["Kabid Qur'an",boot?.kabid_name||''],['Penguji',s.penguji_name||'']].forEach(([t,nm],i)=>{const [a,b]=sig[i];merge(a+(rs+1)+':'+b+(rs+1));cell(a+(rs+1),t);merge(a+(rs+5)+':'+b+(rs+5));cell(a+(rs+5),nm,{bold:true})});
+  // Tanda tangan digital Kabid di antara jabatan dan nama
+  if(sigId!=null){
+    const [a,b]=sig[1],c1=ws.getColumn(a).number,c2=ws.getColumn(b).number,px=c=>(ws.getColumn(c).width||9)*7;
+    let span=0;for(let c=c1;c<=c2;c++)span+=px(c);
+    let h=56,w=h/sigRatio;if(w>span-10){w=span-10;h=w*sigRatio}           // muat di area tanda tangan
+    let off=(span-w)/2,col=c1;while(col<c2&&off>=px(col)){off-=px(col);col++}  // tengah area
+    ws.addImage(sigId,{tl:{col:col-1+off/px(col),row:rs+1.1},ext:{width:w,height:h}});
+  }
   ws.pageSetup.printArea='A1:'+last+(rs+5);
 }
 E('dlLembar').onclick=async()=>{
@@ -499,7 +550,8 @@ E('dlLembar').onclick=async()=>{
     const idx=wb.addWorksheet('Daftar');idx.getRow(1).values=['No','Nama Santri','Kelas','Juz','Tanggal','Total','Predikat','Keputusan'];
     list.forEach((s,i)=>idx.addRow([i+1,s.student_name,s.class_name,s.exam_type==='komprehensif'?'Komprehensif':Number(s.juz),xd(s.tanggal),Number(s.total_nilai),latinOf(s.predikat),kepText(s)]));
     styleTable(idx,1,8);[5,30,12,14,12,8,15,28].forEach((w,i)=>idx.getColumn(i+1).width=w);idx.getColumn(5).numFmt='dd/mm/yyyy';
-    list.forEach(s=>lembarSheet(wb,s,logoId,used));
+    const ttd=await signatureForExcel(),sigImg=ttd?{id:wb.addImage({base64:ttd.b64,extension:'png'}),ratio:ttd.ratio}:null;
+    list.forEach(s=>lembarSheet(wb,s,logoId,used,sigImg));
     const label=sel==='ALL'?'Semua Juz':sel==='K'?'Komprehensif':'Juz '+sel;
     await saveWb(wb,'Lembar UKJ '+label+' '+periodTag()+'.xlsx');E('dlMsg').textContent='Lembar terunduh: '+list.length+' siswa ('+label+').';
   }catch(e){E('dlMsg').textContent='Gagal: '+e.message}finally{E('dlLembar').disabled=false}
@@ -518,15 +570,47 @@ function renderDlJuz(){
   if(old&&[...E('dlJuz').options].some(o=>o.value===old))E('dlJuz').value=old;
 }
 
+/* ---------- Tanda tangan Kabid ---------- */
+const pad=E('ttdPad'),pctx=pad.getContext('2d');let drawing=false,padDirty=false,lastPt=null;
+function padClear(){pctx.clearRect(0,0,pad.width,pad.height);padDirty=false}
+function padPoint(e){const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}}
+pad.addEventListener('pointerdown',e=>{drawing=true;lastPt=padPoint(e);pad.setPointerCapture(e.pointerId)});
+pad.addEventListener('pointermove',e=>{if(!drawing)return;const p=padPoint(e);pctx.strokeStyle='#0b1f4d';pctx.lineWidth=3.2;pctx.lineCap='round';pctx.lineJoin='round';pctx.beginPath();pctx.moveTo(lastPt.x,lastPt.y);pctx.lineTo(p.x,p.y);pctx.stroke();lastPt=p;padDirty=true});
+['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>drawing=false));
+E('ttdClear').onclick=padClear;
+E('ttdFile').onchange=async()=>{const f=E('ttdFile').files[0];if(!f)return;const url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{padClear();const s=Math.min(pad.width/img.width,pad.height/img.height);const w=img.width*s,h=img.height*s;pctx.drawImage(img,(pad.width-w)/2,(pad.height-h)/2,w,h);padDirty=true;URL.revokeObjectURL(url);E('ttdMsg').textContent='Gambar dimuat. Tekan "Simpan tanda tangan".'};img.src=url;E('ttdFile').value=''};
+// Potong ruang kosong di sekitar tanda tangan agar rapi saat ditempel di lembar
+function padPng(){
+  const d=pctx.getImageData(0,0,pad.width,pad.height).data;let x1=pad.width,y1=pad.height,x2=-1,y2=-1;
+  for(let y=0;y<pad.height;y++)for(let x=0;x<pad.width;x++){const i=(y*pad.width+x)*4;if(d[i+3]>10&&!(d[i]>235&&d[i+1]>235&&d[i+2]>235)){if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}}
+  if(x2<0)return null;const m=6;x1=Math.max(0,x1-m);y1=Math.max(0,y1-m);x2=Math.min(pad.width-1,x2+m);y2=Math.min(pad.height-1,y2+m);
+  const c=document.createElement('canvas');c.width=x2-x1+1;c.height=y2-y1+1;c.getContext('2d').drawImage(pad,x1,y1,c.width,c.height,0,0,c.width,c.height);return c.toDataURL('image/png');
+}
+function renderTtd(){
+  const url=boot?.kabid_signature_url;
+  E('ttdNow').innerHTML=url?'<img src="'+esc(url)+'" alt="Tanda tangan Kabid">':'Belum ada tanda tangan tersimpan.';
+  E('ttdDel').classList.toggle('hide',!url||!boot?.is_kabid_self);
+  E('ttdEdit').classList.toggle('hide',!boot?.is_kabid_self);
+  if(!boot?.is_kabid_self)E('ttdMsg').textContent='Hanya '+(boot?.kabid_name||'Kabid Qur\'an')+' yang bisa membuat atau mengganti tanda tangan ini dari akunnya sendiri.';
+}
+E('ttdSave').onclick=async()=>{
+  const png=padDirty&&padPng();if(!png)return alert('Gambar atau unggah tanda tangan dulu.');
+  E('ttdSave').disabled=true;
+  try{const j=await api({action:'signature_save',png_base64:png});boot.kabid_signature_url=j.signature_url;padClear();renderTtd();E('ttdMsg').textContent=j.message+' Sudah dipakai di lembar cetak dan Excel.';toast(j.message)}
+  catch(e){alert(e.message)}finally{E('ttdSave').disabled=false}
+};
+E('ttdDel').onclick=async()=>{if(!confirm('Hapus tanda tangan Kabid? Lembar cetak dan Excel akan tanpa tanda tangan sampai dibuat lagi.'))return;try{const j=await api({action:'signature_delete'});boot.kabid_signature_url='';renderTtd();E('ttdMsg').textContent=j.message}catch(e){alert(e.message)}};
+
 /* ---------- Muat data ---------- */
 async function load(){const j=await api({action:'board'});data={participants:j.participants||[],scores:j.scores||[]};renderBoard();renderDlJuz()}
 async function init(){
   try{
     boot=await api({action:'bootstrap'});
-    E('periode').textContent='Tahun Ajaran '+boot.academic_year+' · Semester '+boot.semester_no+(boot.penguji_name?' · Penguji: '+boot.penguji_name:'');
+    E('periode').textContent='Tahun Ajaran '+boot.academic_year+' · Semester '+boot.semester_no;
     const opts=boot.classes.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
     E('fKelas').innerHTML='<option value="">Semua kelas</option>'+opts;E('rKelas').innerHTML='<option value="">— Pilih kelas —</option>'+opts;
-    renderJuzPick();await load();
+    E('guruList').innerHTML=(boot.teachers||[]).map(n=>'<option value="'+esc(n)+'">').join('');
+    renderJuzPick();renderTtd();await load();
   }catch(e){E('periode').textContent=e.message;E('list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 init();
