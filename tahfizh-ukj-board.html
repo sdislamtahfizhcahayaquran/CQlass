@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UKJ &amp; Komprehensif - CQlass</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:13px}
+.top{background:#08746f;color:#fff;padding:16px 22px}.top h1{margin:0;font-size:20px}
+.wrap{max-width:1200px;margin:auto;padding:16px}
+.panel{background:#fff;border:1px solid #dceae6;border-radius:14px;padding:14px;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.head h2{margin:0;font-size:17px}.muted{color:#6b8589;font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid #bfd8d4;background:#fff;color:#17565a;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+.tab.on{background:#08746f;color:#fff;border-color:#08746f}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.stat{border:1px solid #dceae6;border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit}
+.stat b{display:block;font-size:22px;line-height:1.1}.stat span{font-size:11px;color:#527078;font-weight:700}
+.stat.on{outline:2px solid #08746f}
+.st-menunggu b{color:#b7791f}.st-lulus b{color:#0f7b4b}.st-mengulang b{color:#2563eb}.st-tidak_lulus b{color:#c0392b}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters select,.filters input{height:36px;border:1px solid #cbd9d6;border-radius:8px;padding:0 9px;background:#fff;font:inherit}
+.filters input{flex:1;min-width:160px}
+.juzbar{display:flex;gap:6px;overflow:auto;padding-bottom:6px;margin-bottom:8px}
+.juzchip{flex:0 0 auto;border:1px solid #dceae6;background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit;text-align:center;min-width:64px}
+.juzchip b{display:block;font-size:13px}.juzchip small{font-size:10px;color:#527078}
+.juzchip.on{background:#e6f3f1;border-color:#08746f}
+.list{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid #e3eeeb;border-radius:12px;padding:10px 12px;background:#fff}
+.row .nm{font-weight:800;font-size:14px}.row .sub{font-size:11.5px;color:#5d777b;margin-top:2px}
+.badge{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:800}
+.b-menunggu{background:#fdf3dc;color:#8a5a00}.b-lulus{background:#dcf5e8;color:#0d6b40}.b-mengulang{background:#e0ebff;color:#1d4ed8}.b-tidak_lulus{background:#fde2df;color:#a3281c}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{height:38px;border:0;border-radius:9px;background:#08746f;color:#fff;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn.alt{background:#173f63}.btn.ghost{background:#fff;color:#17565a;border:1px solid #bfd8d4}.btn.danger{background:#fff;color:#a3281c;border:1px solid #f0c4be}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{height:32px;padding:0 10px;font-size:12px}
+.empty{padding:28px;text-align:center;color:#6b8589;border:1px dashed #cfe0dc;border-radius:12px}
+.hide{display:none!important}
+/* daftarkan */
+.reg-grid{display:grid;grid-template-columns:280px 1fr;gap:14px}
+.field label{display:block;font-size:11px;font-weight:800;margin-bottom:5px;color:#527078}
+.field select,.field input,.field textarea{width:100%;height:38px;border:1px solid #cbd9d6;border-radius:8px;padding:7px 9px;background:#fff;font:inherit}
+.field textarea{height:70px;resize:vertical}
+.juzpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.juzpick button{height:38px;border:1px solid #cbd9d6;border-radius:8px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
+.juzpick button.on{background:#08746f;color:#fff;border-color:#08746f}
+.juzpick .komp{grid-column:span 6}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:420px;overflow:auto}
+.checks label{display:flex;gap:8px;align-items:center;border:1px solid #e3eeeb;border-radius:9px;padding:8px 10px;cursor:pointer;font-weight:600}
+.checks label.done{opacity:.55}
+.checks label small{margin-left:auto;font-size:10px;color:#6b8589;font-weight:700}
+.checks input{width:18px;height:18px}
+.status{margin-top:10px;padding:9px 11px;border-radius:8px;background:#eef6f5;font-size:12px}
+/* download */
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dl-card{border:1px solid #dceae6;border-radius:12px;padding:14px}
+.dl-card h3{margin:0 0 4px;font-size:15px}.dl-card p{margin:0 0 12px;color:#5d777b;font-size:12px;line-height:1.5}
+/* modal ujian */
+.modal{position:fixed;inset:0;background:rgba(8,30,32,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:18px}
+.sheet{background:#fff;border-radius:16px;width:min(760px,100%);padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sheet-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.sheet-head h3{margin:0;font-size:18px}.x{border:0;background:#eef4f3;border-radius:9px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.aspek{border:1px solid #dceae6;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto auto 70px;gap:12px;align-items:center}
+.aspek .t b{font-size:14px}.aspek .t small{display:block;color:#6b8589;font-size:11px}
+.ctr{display:flex;align-items:center;gap:4px}
+.ctr .lbl{font-size:10px;font-weight:800;color:#527078;text-transform:uppercase;width:52px;text-align:right;margin-right:4px}
+.ctr button{width:40px;height:40px;border-radius:10px;border:1px solid #cbd9d6;background:#fff;font-size:20px;font-weight:900;cursor:pointer;color:#17565a}
+.ctr button.plus{background:#08746f;color:#fff;border-color:#08746f}
+.ctr.tanbih button.plus{background:#e9f1f0;color:#17565a;border-color:#cbd9d6}
+.ctr input{width:46px;height:40px;text-align:center;border:1px solid #cbd9d6;border-radius:9px;font:inherit;font-weight:900;font-size:16px}
+.akhir{height:44px;border-radius:10px;background:#eef6f5;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#08746f}
+.total{display:flex;justify-content:space-between;align-items:center;margin:10px 0;padding:12px 14px;background:#0b3f3c;color:#fff;border-radius:12px}
+.total b{font-size:28px}
+.preds{display:flex;gap:6px;flex-wrap:wrap}
+.preds button{border:1px solid #cbd9d6;background:#fff;border-radius:9px;padding:7px 11px;font-size:15px;cursor:pointer;font-family:inherit}
+.preds button.on{background:#08746f;color:#fff;border-color:#08746f}
+.keps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keps button{border:1px solid #cbd9d6;background:#fff;border-radius:10px;padding:10px 8px;font:inherit;font-weight:800;cursor:pointer;line-height:1.25}
+.keps button.on[data-k=lulus_lanjut]{background:#0f7b4b;color:#fff;border-color:#0f7b4b}
+.keps button.on[data-k=mengulang]{background:#2563eb;color:#fff;border-color:#2563eb}
+.keps button.on[data-k=tidak_lulus]{background:#c0392b;color:#fff;border-color:#c0392b}
+.quick{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.quick button{border:1px dashed #b9d2cd;background:#f7fbfa;border-radius:16px;padding:4px 10px;font:inherit;font-size:11px;cursor:pointer;color:#17565a}
+.sec{font-size:11px;font-weight:800;color:#527078;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.03em}
+.matrix{overflow:auto}
+.matrix table{border-collapse:collapse;width:100%;min-width:620px}
+.matrix th,.matrix td{border:1px solid #dce5e3;padding:5px;text-align:center;font-size:11px}
+.matrix th{background:#f0f6f5}
+.matrix .ctr{justify-content:center}
+.matrix .ctr button{width:28px;height:30px;font-size:15px;border-radius:7px}
+.matrix .ctr input{width:34px;height:30px;font-size:13px}
+.hist{font-size:11.5px;color:#5d777b;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0b3f3c;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(max-width:820px){.stats{grid-template-columns:repeat(3,1fr)}.reg-grid,.dl-grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+@media(max-width:560px){.wrap{padding:10px}.modal{padding:0}.sheet{border-radius:0;min-height:100%}.aspek{grid-template-columns:1fr 70px;gap:8px}.aspek .t{grid-row:1;grid-column:1}.aspek .akhir{grid-row:1;grid-column:2}.aspek .ctr{grid-column:1/-1}.ctr .lbl{width:64px;text-align:left}.ctr button{width:46px;height:44px}.ctr input{width:56px;height:44px}.two{grid-template-columns:1fr}.keps{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="top"><h1>UKJ &amp; Ujian Komprehensif</h1></div>
+<div class="wrap">
+  <div class="panel">
+    <div class="head">
+      <div><h2>Tracking Ujian Qur'an</h2><div class="muted" id="periode">Memuat…</div></div>
+      <div class="tabs">
+        <button class="tab on" data-view="board">Papan Peserta</button>
+        <button class="tab" data-view="register">+ Daftarkan Peserta</button>
+        <button class="tab" data-view="download">Download Excel</button>
+      </div>
+    </div>
+
+    <!-- PAPAN -->
+    <section id="v-board">
+      <div class="stats" id="stats"></div>
+      <div class="juzbar" id="juzbar"></div>
+      <div class="filters">
+        <select id="fType"><option value="">UKJ &amp; Komprehensif</option><option value="ukj">UKJ saja</option><option value="komprehensif">Komprehensif saja</option></select>
+        <select id="fKelas"><option value="">Semua kelas</option></select>
+        <select id="fGender"><option value="">Banin &amp; Banat</option><option>Banin</option><option>Banat</option></select>
+        <input id="fCari" placeholder="Cari nama siswa…">
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <!-- DAFTARKAN -->
+    <section id="v-register" class="hide">
+      <div class="reg-grid">
+        <div>
+          <div class="field"><label>1. Pilih kelas</label><select id="rKelas"></select></div>
+          <div class="field" style="margin-top:12px"><label>2. Ujian juz berapa?</label>
+            <div class="juzpick" id="rJuz"></div>
+          </div>
+          <button class="btn" id="rSave" style="width:100%;margin-top:14px">Daftarkan</button>
+          <div class="status" id="rMsg">Centang siswa di sebelah kanan, lalu tekan Daftarkan.</div>
+        </div>
+        <div>
+          <div class="head" style="margin-bottom:8px"><b>3. Centang siswa</b><label style="font-size:12px;font-weight:700"><input type="checkbox" id="rAll"> Pilih semua</label></div>
+          <div class="checks" id="rList"><div class="empty">Pilih kelas dulu.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section id="v-download" class="hide">
+      <div class="dl-grid">
+        <div class="dl-card">
+          <h3>Rekap Peserta &amp; Nilai</h3>
+          <p>Satu file berisi: daftar semua peserta dengan statusnya (belum ujian, lulus, mengulang, tidak lulus), riwayat setiap ujian dengan nilai per aspek, dan ringkasan per juz.</p>
+          <button class="btn" id="dlRekap">Download Rekap (.xlsx)</button>
+        </div>
+        <div class="dl-card">
+          <h3>Lembar Ujian per Juz</h3>
+          <p>Satu sheet per siswa dengan tata letak seperti lembar UKJ yang biasa dipakai (logo, nilai per aspek, predikat, surat, keputusan, catatan, tanda tangan).</p>
+          <div class="field" style="margin-bottom:10px"><label>Juz</label><select id="dlJuz"></select></div>
+          <button class="btn alt" id="dlLembar">Download Lembar (.xlsx)</button>
+        </div>
+      </div>
+      <div class="status" id="dlMsg" style="margin-top:12px">Data yang diunduh mengikuti tahun ajaran dan semester aktif.</div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL UJIAN -->
+<div class="modal hide" id="modal"><div class="sheet">
+  <div class="sheet-head">
+    <div><h3 id="mNama">-</h3><div class="muted" id="mSub">-</div><div class="hist" id="mHist"></div></div>
+    <button class="x" id="mClose" aria-label="Tutup">×</button>
+  </div>
+  <div class="two">
+    <div class="field"><label>Tanggal ujian</label><input type="date" id="mTanggal"></div>
+    <div class="field" id="mSuratWrap"><label>Surat yang diujikan</label><input id="mSurat"></div>
+  </div>
+
+  <div id="mUkj"></div>
+  <div id="mKomp" class="hide"><div class="sec">Jumlah bantuan per juz (setiap bantuan −1 poin)</div><div class="matrix"><table id="mKompTable"></table></div></div>
+
+  <div class="total"><span>TOTAL NILAI</span><b id="mTotal">100</b></div>
+  <div class="sec">Predikat <span class="muted" style="text-transform:none;font-weight:600">(otomatis dari total, bisa diganti)</span></div>
+  <div class="preds" id="mPred"></div>
+  <div class="sec">Keputusan penguji</div>
+  <div class="keps" id="mKep">
+    <button data-k="lulus_lanjut">✅ Lulus<br><small>lanjut juz / surat berikutnya</small></button>
+    <button data-k="mengulang">🔁 Mengulang<br><small>pada surat tertentu</small></button>
+    <button data-k="tidak_lulus">❌ Tidak lulus<br><small>ujian ulang</small></button>
+  </div>
+  <div class="field hide" id="mUlangWrap" style="margin-top:8px"><label>Mengulang pada surat</label><input id="mUlang" placeholder="mis. An-Naba' – Abasa"></div>
+  <div class="sec">Catatan penguji</div>
+  <div class="quick" id="mQuick"></div>
+  <div class="field"><textarea id="mCatatan" placeholder="Tulis catatan untuk santri…"></textarea></div>
+  <div class="head" style="margin-top:14px;margin-bottom:0">
+    <span class="muted" id="mInfo"></span>
+    <div class="acts"><button class="btn ghost" id="mPrint">Cetak / PDF</button><button class="btn" id="mSave">Simpan Nilai</button></div>
+  </div>
+</div></div>
+
+<script>
+const API='https://lmglkxzemtvxcgktiord.supabase.co/functions/v1/tahfizh-ukj-score',KEY='sb_publishable_3HyNVUYXakILMKo2SK-DJw_ka7-Yx93';
+const TOKEN=localStorage.getItem('cqlass_session_token')||'';
+const E=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/* ---------- Aturan penilaian (sama dengan lembar Excel sekolah) ---------- */
+const ASPEK=[['kelancaran','Kelancaran',40],['gunnah','Gunnah',20],['mad','Mad',20],['makhroj','Makhroj',20]];
+const KOMP_JUZ=[30,29,28,27,26,25];
+// Batas predikat dibaca dari ±100 lembar UKJ semester ini: 85–94 Jayyid Jiddan, 70–84 Jayyid, 60–69 Ahsan.
+const PREDIKAT=[[95,'ممتاز','Mumtaz'],[85,'جيّد جدّا','Jayyid Jiddan'],[70,'جيّد','Jayyid'],[60,'أحسن','Ahsan'],[50,'مقبول','Maqbul'],[0,'راسب','Rasib']];
+const predikatOf=t=>PREDIKAT.find(p=>t>=p[0])[1];
+const latinOf=ar=>(PREDIKAT.find(p=>p[1]===ar)||[])[2]||ar||'';
+const SURAT={1:"Al-Fatihah – Al-Baqarah",2:"Al-Baqarah",3:"Al-Baqarah – Ali 'Imran",4:"Ali 'Imran – An-Nisa'",5:"An-Nisa'",6:"An-Nisa' – Al-Ma'idah",7:"Al-Ma'idah – Al-An'am",8:"Al-An'am – Al-A'raf",9:"Al-A'raf – Al-Anfal",10:"Al-Anfal – At-Taubah",11:"At-Taubah – Hud",12:"Hud – Yusuf",13:"Yusuf – Ibrahim",14:"Al-Hijr – An-Nahl",15:"Al-Isra' – Al-Kahf",16:"Al-Kahf – Taha",17:"Al-Anbiya' – Al-Hajj",18:"Al-Mu'minun – Al-Furqan",19:"Al-Furqan – An-Naml",20:"An-Naml – Al-'Ankabut",21:"Al-'Ankabut – Al-Ahzab",22:"Al-Ahzab – Yasin",23:"Yasin – Az-Zumar",24:"Az-Zumar – Fussilat",25:"Asy-Syura' – Al-Jatsiyah",26:"Al-Ahqaf – Qaf",27:"Az-Zariyat – Al-Hadid",28:"Al-Mujadalah – At-Tahrim",29:"Al-Mulk – Al-Mursalat",30:"An-Naba' – An-Nas"};
+const KOMP_SURAT={30:'An Naba - An Naas',29:'Al Mulk - Al Mursalat',28:'Al Mujadalah - At Tahrim',27:'Az Zariyat - Al Hadid',26:'Al Ahqaf - Qaf',25:"Asy Syura' - Al Jatsiyah"};
+const STATUS={menunggu:['⏳ Belum ujian','menunggu'],lulus:['✅ Lulus','lulus'],mengulang:['🔁 Mengulang','mengulang'],tidak_lulus:['❌ Tidak lulus','tidak_lulus']};
+const QUICK=['بارك الله فيك','Perbanyak murojaah agar hafalan semakin kuat.','Perhatikan panjang pendek (mad).','Perhatikan ghunnah.','Perhatikan makhroj huruf.','Masih perlu banyak bantuan, ulangi hafalan sebelum ujian ulang.','Alhamdulillah, pertahankan!'];
+
+let boot=null,data={participants:[],scores:[]},view='board',filt={status:'',juz:''},regJuz='30',cur=null,curKep='lulus_lanjut',curPred='';
+
+async function api(b){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY,'x-session-token':TOKEN},body:JSON.stringify(b)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.success===false)throw Error(errText(j.error||('HTTP '+r.status)));
+  return j;
+}
+function errText(e){return({forbidden:'Sesi habis atau akun ini bukan Kabid Qur\'an. Silakan login ulang.',sudah_ada_nilai_tidak_bisa_dihapus:'Siswa ini sudah punya nilai, tidak bisa dihapus dari daftar.',pilih_kelas_dan_siswa:'Pilih kelas dan centang minimal satu siswa.',juz_tidak_valid:'Pilih juz dulu.',predikat_invalid:'Pilih predikat.'})[e]||String(e).replace(/_/g,' ')}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+const juzLabel=p=>p.exam_type==='komprehensif'?'Komprehensif':'Juz '+p.juz;
+const xd=d=>new Date(d+'T00:00:00Z'); // tanggal murni untuk Excel (tanpa geser zona waktu)
+const fmtDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+const scoreById=id=>data.scores.find(s=>s.id===id);
+const historyOf=p=>data.scores.filter(s=>s.student_id===p.student_id&&s.exam_type===p.exam_type&&String(s.juz)===String(p.juz));
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['board','register','download'].forEach(v=>E('v-'+v).classList.toggle('hide',v!==view))});
+
+/* ---------- Papan ---------- */
+function filtered(skip){
+  const q=E('fCari').value.trim().toLowerCase(),t=E('fType').value,k=E('fKelas').value,g=E('fGender').value;
+  return data.participants.filter(p=>(!t||p.exam_type===t)&&(!k||p.class_id===k)&&(!g||p.gender_group===g)&&(!q||p.student_name.toLowerCase().includes(q))
+    &&(skip==='status'||!filt.status||p.status===filt.status)&&(skip==='juz'||!filt.juz||(p.exam_type==='komprehensif'?'K':String(p.juz))===filt.juz));
+}
+function renderStats(){
+  const base=filtered('status'),c={menunggu:0,lulus:0,mengulang:0,tidak_lulus:0};base.forEach(p=>c[p.status]=(c[p.status]||0)+1);
+  E('stats').innerHTML='<button class="stat'+(!filt.status?' on':'')+'" data-s=""><b>'+base.length+'</b><span>Semua peserta</span></button>'+
+    Object.keys(STATUS).map(s=>'<button class="stat st-'+s+(filt.status===s?' on':'')+'" data-s="'+s+'"><b>'+c[s]+'</b><span>'+STATUS[s][0]+'</span></button>').join('');
+  E('stats').querySelectorAll('.stat').forEach(b=>b.onclick=()=>{filt.status=b.dataset.s;renderBoard()});
+}
+function renderJuzbar(){
+  const base=filtered('juz'),m=new Map();
+  base.forEach(p=>{const k=p.exam_type==='komprehensif'?'K':String(p.juz);const o=m.get(k)||{n:0,done:0};o.n++;if(p.status==='lulus')o.done++;m.set(k,o)});
+  const keys=[...m.keys()].sort((a,b)=>a==='K'?1:b==='K'?-1:Number(b)-Number(a));
+  E('juzbar').innerHTML=keys.length?'<button class="juzchip'+(!filt.juz?' on':'')+'" data-j=""><b>Semua</b><small>'+base.length+' siswa</small></button>'+keys.map(k=>{const o=m.get(k);return '<button class="juzchip'+(filt.juz===k?' on':'')+'" data-j="'+k+'"><b>'+(k==='K'?'Kompre':'Juz '+k)+'</b><small>'+o.done+'/'+o.n+' lulus</small></button>'}).join(''):'';
+  E('juzbar').querySelectorAll('.juzchip').forEach(b=>b.onclick=()=>{filt.juz=b.dataset.j;renderBoard()});
+}
+function renderBoard(){
+  renderStats();renderJuzbar();
+  const order={menunggu:0,mengulang:1,tidak_lulus:2,lulus:3};
+  const rows=filtered().sort((a,b)=>order[a.status]-order[b.status]||(a.grade_level||0)-(b.grade_level||0)||a.class_name.localeCompare(b.class_name)||a.student_name.localeCompare(b.student_name,'id'));
+  if(!data.participants.length){E('list').innerHTML='<div class="empty">Belum ada peserta semester ini.<br><br><button class="btn" onclick="document.querySelector(\'[data-view=register]\').click()">+ Daftarkan Peserta</button></div>';return}
+  if(!rows.length){E('list').innerHTML='<div class="empty">Tidak ada siswa yang cocok dengan filter.</div>';return}
+  E('list').innerHTML=rows.map(p=>{
+    const s=scoreById(p.latest_score_id),st=STATUS[p.status]||STATUS.menunggu;
+    const res=s?' · Nilai <b>'+esc(s.total_nilai)+'</b> '+esc(latinOf(s.predikat))+' · '+esc(fmtDate(s.tanggal))+(p.attempts>1?' · ujian ke-'+p.attempts:''):'';
+    const ul=s&&s.keputusan_penguji==='mengulang'&&s.keputusan_detail?' · ulang: '+esc(s.keputusan_detail):'';
+    return '<div class="row"><div><div class="nm">'+esc(p.student_name)+'</div><div class="sub">'+esc(p.class_name)+' · <b>'+esc(juzLabel(p))+'</b> · <span class="badge b-'+st[1]+'">'+st[0]+'</span>'+res+ul+(p.musyrif_name?' · Musyrif: '+esc(p.musyrif_name):'')+'</div></div>'+
+      '<div class="acts">'+(p.status==='lulus'?'<button class="btn ghost sm" data-a="edit" data-id="'+p.id+'">Lihat / Ubah</button>':'<button class="btn sm" data-a="uji" data-id="'+p.id+'">'+(p.attempts?'Ujian Ulang':'Mulai Ujian')+'</button>'+(p.attempts?'<button class="btn ghost sm" data-a="edit" data-id="'+p.id+'">Ubah nilai terakhir</button>':''))+
+      (p.attempts?'':'<button class="btn danger sm" data-a="del" data-id="'+p.id+'" title="Hapus dari daftar">Hapus</button>')+'</div></div>';
+  }).join('');
+  E('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const p=data.participants.find(x=>x.id===b.dataset.id);if(b.dataset.a==='del')unregister(p);else openExam(p,b.dataset.a==='edit')});
+}
+['fType','fKelas','fGender'].forEach(id=>E(id).onchange=renderBoard);E('fCari').oninput=renderBoard;
+async function unregister(p){if(!confirm('Hapus '+p.student_name+' ('+juzLabel(p)+') dari daftar peserta?'))return;try{await api({action:'unregister',id:p.id});toast('Dihapus dari daftar');await load()}catch(e){alert(e.message)}}
+
+/* ---------- Daftarkan ---------- */
+function renderJuzPick(){
+  const b=[];for(let j=30;j>=1;j--)b.push('<button data-j="'+j+'" class="'+(regJuz===String(j)?'on':'')+'">'+j+'</button>');
+  b.push('<button data-j="K" class="komp '+(regJuz==='K'?'on':'')+'">Ujian Komprehensif (Juz 30–25)</button>');
+  E('rJuz').innerHTML=b.join('');E('rJuz').querySelectorAll('button').forEach(x=>x.onclick=()=>{regJuz=x.dataset.j;renderJuzPick();renderRegList()});
+}
+let regRoster=[];
+async function loadRegRoster(){const c=E('rKelas').value;if(!c){regRoster=[];E('rList').innerHTML='<div class="empty">Pilih kelas dulu.</div>';return}E('rList').innerHTML='<div class="empty">Memuat siswa…</div>';try{regRoster=(await api({action:'roster',class_id:c})).students||[];renderRegList()}catch(e){E('rList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+function renderRegList(){
+  if(!E('rKelas').value)return;if(!regRoster.length){E('rList').innerHTML='<div class="empty">Kelas ini belum punya siswa aktif.</div>';return}
+  const isK=regJuz==='K';E('rAll').checked=false;
+  E('rList').innerHTML=regRoster.map(s=>{const ex=data.participants.find(p=>p.student_id===s.student_id&&(isK?p.exam_type==='komprehensif':p.exam_type==='ukj'&&String(p.juz)===regJuz));
+    const other=data.participants.filter(p=>p.student_id===s.student_id&&p!==ex).map(juzLabel);
+    return '<label class="'+(ex?'done':'')+'"><input type="checkbox" value="'+s.student_id+'" '+(ex?'disabled':'')+'> '+esc(s.name)+'<small>'+(ex?'sudah terdaftar':other.length?esc(other.join(', ')):'')+'</small></label>'}).join('');
+}
+E('rKelas').onchange=loadRegRoster;
+E('rAll').onchange=()=>E('rList').querySelectorAll('input:not(:disabled)').forEach(x=>x.checked=E('rAll').checked);
+E('rSave').onclick=async()=>{
+  const ids=[...E('rList').querySelectorAll('input:checked')].map(x=>x.value);
+  if(!E('rKelas').value||!ids.length)return alert('Pilih kelas dan centang minimal satu siswa.');
+  E('rSave').disabled=true;
+  try{const j=await api({action:'register',class_id:E('rKelas').value,student_ids:ids,exam_type:regJuz==='K'?'komprehensif':'ukj',juz:regJuz==='K'?'':regJuz});E('rMsg').textContent=j.message+' Lihat di Papan Peserta.';toast(j.message);await load();renderRegList()}
+  catch(e){alert(e.message)}finally{E('rSave').disabled=false}
+};
+
+/* ---------- Modal ujian ---------- */
+function ctr(key,val,kind){return '<div class="ctr '+kind+'"><span class="lbl">'+(kind==='tanbih'?'Tanbih':'Bantuan')+'</span><button type="button" data-k="'+key+'" data-d="-1">−</button><input type="number" min="0" inputmode="numeric" id="'+key+'" value="'+(val||0)+'"><button type="button" class="plus" data-k="'+key+'" data-d="1">+</button></div>'}
+function miniCtr(key,val){return '<div class="ctr"><button type="button" data-k="'+key+'" data-d="-1">−</button><input type="number" min="0" inputmode="numeric" id="'+key+'" value="'+(val||0)+'"><button type="button" class="plus" data-k="'+key+'" data-d="1">+</button></div>'}
+const num=id=>Math.max(0,Number(E(id)?.value)||0);
+function recalc(auto){
+  let total;
+  if(cur.exam_type==='ukj'){total=0;ASPEK.forEach(([k,,p])=>{const v=Math.max(0,p-num('b_'+k));E('n_'+k).textContent=v;total+=v})}
+  else{let sum=0;KOMP_JUZ.forEach(j=>{const d=ASPEK.reduce((n,[k])=>n+num('k_'+j+'_'+k),0),v=Math.max(0,100-d);E('kn_'+j).textContent=v;sum+=v});total=Math.round(sum/KOMP_JUZ.length*100)/100}
+  E('mTotal').textContent=String(total).replace('.',',');
+  if(auto!==false&&!cur.predManual){curPred=predikatOf(total);if(!cur.kepManual)setKep(curPred==='راسب'?'tidak_lulus':'lulus_lanjut')}
+  renderPred();return total;
+}
+function renderPred(){E('mPred').innerHTML=PREDIKAT.map(p=>'<button type="button" class="'+(curPred===p[1]?'on':'')+'" data-p="'+p[1]+'" title="'+p[2]+'">'+p[1]+' <small style="font-size:10px">'+p[2]+'</small></button>').join('');E('mPred').querySelectorAll('button').forEach(b=>b.onclick=()=>{curPred=b.dataset.p;cur.predManual=true;renderPred()})}
+function setKep(k){curKep=k;E('mKep').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));E('mUlangWrap').classList.toggle('hide',k!=='mengulang')}
+E('mKep').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur.kepManual=true;setKep(b.dataset.k)});
+document.addEventListener('click',e=>{const b=e.target.closest('.ctr button[data-k]');if(!b)return;const i=E(b.dataset.k);i.value=Math.max(0,(Number(i.value)||0)+Number(b.dataset.d));recalc()});
+document.addEventListener('input',e=>{if(e.target.closest('#modal .ctr'))recalc()});
+E('mQuick').innerHTML=QUICK.map(q=>'<button type="button">'+esc(q)+'</button>').join('');
+E('mQuick').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=E('mCatatan');t.value=(t.value.trim()?t.value.trim()+' ':'')+b.textContent})
+E('mClose').onclick=()=>E('modal').classList.add('hide');
+E('modal').onclick=e=>{if(e.target===E('modal'))E('modal').classList.add('hide')};
+
+function openExam(p,edit){
+  const prev=edit?scoreById(p.latest_score_id):null;
+  cur={...p,score_id:prev?.id||'',predManual:false,kepManual:!!prev};
+  E('mNama').textContent=p.student_name;
+  E('mSub').textContent=p.class_name+' · '+juzLabel(p)+(p.musyrif_name?' · Musyrif: '+p.musyrif_name:'');
+  const h=historyOf(p);E('mHist').textContent=h.length?'Riwayat: '+h.map(s=>fmtDate(s.tanggal)+' → '+s.total_nilai+' ('+latinOf(s.predikat)+')').join(' · '):'';
+  E('mTanggal').value=prev?.tanggal||today();
+  const isK=p.exam_type==='komprehensif';
+  E('mSuratWrap').classList.toggle('hide',isK);E('mUkj').classList.toggle('hide',isK);E('mKomp').classList.toggle('hide',!isK);
+  E('mSurat').value=prev?.surat_diujikan||SURAT[p.juz]||'';
+  if(!isK){
+    E('mUkj').innerHTML=ASPEK.map(([k,lbl,poin])=>'<div class="aspek"><div class="t"><b>'+lbl+'</b><small>Poin awal '+poin+'</small></div>'+ctr('t_'+k,prev?.[k+'_tanbih'],'tanbih')+ctr('b_'+k,prev?.[k+'_bantuan'],'bantuan')+'<div class="akhir" id="n_'+k+'">'+poin+'</div></div>').join('')+'<div class="muted" style="margin:-2px 0 4px">Tanbih = teguran, dicatat saja (tidak mengurangi). Bantuan = dibantu penguji, mengurangi 1 poin.</div>';
+  }else{
+    const pd=prev?.comprehensive_data?.juz||[],get=(j,k)=>(pd.find(x=>Number(x.juz)===j)||{})[k]?.bantuan||0;
+    E('mKompTable').innerHTML='<thead><tr><th>Aspek</th>'+KOMP_JUZ.map(j=>'<th>Juz '+j+'</th>').join('')+'</tr></thead><tbody>'+ASPEK.map(([k,lbl])=>'<tr><th>'+lbl+'</th>'+KOMP_JUZ.map(j=>'<td>'+miniCtr('k_'+j+'_'+k,get(j,k))+'</td>').join('')+'</tr>').join('')+'<tr><th>Nilai per juz</th>'+KOMP_JUZ.map(j=>'<td class="akhir" style="height:auto;border-radius:0" id="kn_'+j+'">100</td>').join('')+'</tr></tbody>';
+  }
+  curPred=prev?.predikat||'';setKep(prev?.keputusan_penguji==='lulus'?'lulus_lanjut':prev?.keputusan_penguji||'lulus_lanjut');
+  E('mUlang').value=prev?.keputusan_detail||'';E('mCatatan').value=prev?.catatan||'';
+  E('mInfo').textContent=edit&&prev?'Mengubah nilai tanggal '+fmtDate(prev.tanggal):p.attempts?'Ujian ke-'+(p.attempts+1):'';
+  recalc(!prev);E('modal').classList.remove('hide');E('modal').scrollTop=0;
+}
+function formBody(){
+  const b={action:'save',exam_type:cur.exam_type,class_id:cur.class_id,student_id:cur.student_id,score_id:cur.score_id||'',tanggal:E('mTanggal').value,predikat:curPred,catatan:E('mCatatan').value.trim(),keputusan_penguji:curKep,keputusan_detail:curKep==='mengulang'?E('mUlang').value.trim():''};
+  if(cur.exam_type==='ukj'){b.juz=String(cur.juz);b.surat_diujikan=E('mSurat').value.trim();ASPEK.forEach(([k])=>{b[k+'_tanbih']=num('t_'+k);b[k+'_bantuan']=num('b_'+k)})}
+  else b.comprehensive_data={juz:KOMP_JUZ.map(j=>{const o={juz:j};ASPEK.forEach(([k])=>o[k]={bantuan:num('k_'+j+'_'+k)});return o})};
+  return b;
+}
+E('mSave').onclick=async()=>{
+  if(!curPred)return alert('Pilih predikat.');
+  if(curKep==='mengulang'&&!E('mUlang').value.trim())return alert('Isi surat yang harus diulang.');
+  E('mSave').disabled=true;
+  try{const j=await api(formBody());cur.score_id=j.data.id;toast(j.message);await load();E('modal').classList.add('hide')}
+  catch(e){alert(e.message)}finally{E('mSave').disabled=false}
+};
+E('mPrint').onclick=()=>{const b=formBody();printLembar({...b,student_name:cur.student_name,class_name:cur.class_name,musyrif_name:cur.musyrif_name,penguji_name:boot?.penguji_name||'',total_nilai:recalc(false),kelancaran_bantuan:b.kelancaran_bantuan},cur)};
+
+/* ---------- Cetak (PDF dari browser) ---------- */
+function printLembar(s){
+  const isK=s.exam_type==='komprehensif',logo=new URL('logo_sd.png',location.href).href;
+  const predRows=PREDIKAT.map(p=>'<div class="pr'+(p[1]===s.predikat?' on':'')+'">'+p[1]+'</div>').join('');
+  let body;
+  if(!isK){body='<table><tr><th colspan="4">LEMBAR UJIAN KENAIKAN JUZ</th><th rowspan="2">TOTAL NILAI</th></tr><tr><th>NILAI AWAL</th><th colspan="2">PENGURANGAN POIN</th><th>NILAI AKHIR</th></tr>'+ASPEK.map(([k,l,p],i)=>'<tr><td><b>'+l+'</b><br><small>Poin awal '+p+'</small></td><td>Tanbih<br><b>'+(s[k+'_tanbih']||0)+'</b></td><td>Bantuan<br><b>'+(s[k+'_bantuan']||0)+'</b></td><td><b>'+Math.max(0,p-(s[k+'_bantuan']||0))+'</b></td>'+(i===0?'<td rowspan="4" class="tot"><b class="big">'+s.total_nilai+'</b><div class="lab">PREDIKAT</div>'+predRows+'</td>':'')+'</tr>').join('')+'</table><table><tr><th style="width:30%">UJIAN JUZ</th><th>SURAT YANG DIUJIKAN</th></tr><tr><td class="big">'+esc(s.juz)+'</td><td>'+esc(s.surat_diujikan)+'</td></tr></table>'}
+  else{const d=s.comprehensive_data.juz;body='<table><tr><th>Urutan Juz</th>'+KOMP_JUZ.map(j=>'<th>'+j+'</th>').join('')+'<th>TOTAL NILAI</th></tr>'+ASPEK.map(([k,l,p],i)=>'<tr><td><b>'+l+'</b><br><small>Bantuan</small></td>'+d.map(x=>'<td>'+x[k].bantuan+'</td>').join('')+(i===0?'<td rowspan="5" class="tot"><b class="big">'+String(s.total_nilai).replace('.',',')+'</b><div class="lab">PREDIKAT</div>'+predRows+'</td>':'')+'</tr>').join('')+'<tr><td><b>Nilai Perjuz</b></td>'+d.map(x=>'<td><b>'+Math.max(0,100-ASPEK.reduce((n,[k])=>n+x[k].bantuan,0))+'</b></td>').join('')+'</tr></table><table><tr><th colspan="2">UJIAN KOMPREHENSIF — SURAT YANG DIUJIKAN</th></tr>'+KOMP_JUZ.map(j=>'<tr><td style="width:20%">'+j+'</td><td>'+KOMP_SURAT[j]+'</td></tr>').join('')+'</table>'}
+  const kep=['lulus_lanjut','mengulang','tidak_lulus'].map((k,i)=>'<div'+(s.keputusan_penguji===k||(k==='lulus_lanjut'&&s.keputusan_penguji==='lulus')?' class="on"':'')+'>'+(i+1)+'. '+['Lulus lanjut juz / surat berikutnya','Mengulang pada surat '+(k==='mengulang'&&s.keputusan_detail?'<u>'+esc(s.keputusan_detail)+'</u>':'______________'),'Tidak lulus / ujian ulang'][i]+'</div>').join('');
+  const w=open('','_blank');
+  w.document.write('<!doctype html><title>Lembar '+esc(s.student_name)+'</title><style>@page{size:A4;margin:12mm}body{font:11px Arial,sans-serif;color:#111}header{display:flex;gap:12px;align-items:center;margin-bottom:10px}header img{width:62px}header b{font-size:13px}.fc{margin-left:auto;text-decoration:underline}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #111;padding:6px;text-align:center}th{background:#f1efe6}.meta td{text-align:left}.big{font-size:20px;font-weight:900}.tot{width:22%}.lab{background:#f1efe6;font-weight:700;margin:6px -6px 4px;padding:3px;border-top:1px solid #111;border-bottom:1px solid #111}.pr{padding:2px;font-size:13px}.pr.on{background:#fde9b8;font-weight:700}.dec{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111}.dec>div{padding:8px}.dec>div+div{border-left:1px solid #111}.dec .on{font-weight:700;text-decoration:underline}.sig{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.sig div{padding-top:4px}.sig span{display:block;height:48px}</style>'+
+  '<header><img src="'+logo+'"><div><b>SD ISLAM TAHFIZH CAHAYA QUR\'AN</b><br>Mendidik dengan al-qur\'an lebih dini</div><div class="fc">Form Ujian '+(isK?'Komprehensif':'kenaikan Juz')+'</div></header>'+
+  '<table class="meta" style="width:60%"><tr><td style="width:35%">Nama Santri</td><td><b>'+esc(s.student_name)+'</b></td></tr><tr><td>Kelas/Rombel</td><td>'+esc(s.class_name)+'</td></tr></table>'+body+
+  '<div class="dec"><div><b>Keputusan penguji</b><br>Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :'+kep+'</div><div><b>Catatan penguji</b><br>'+esc(s.catatan||'')+'</div></div>'+
+  '<p style="text-align:right">Depok, '+esc(fmtDate(s.tanggal))+'</p><div class="sig"><div>Musyrif/ah halaqoh<span></span>'+esc(s.musyrif_name||'_______________________')+'</div><div>Kabid Qur\'an<span></span>'+esc(boot?.kabid_name||'')+'</div><div>Penguji<span></span>'+esc(s.penguji_name||'')+'</div></div><script>onload=()=>setTimeout(()=>print(),300)<\/script>');
+  w.document.close();
+}
+
+/* ---------- Excel ---------- */
+function loadExcel(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(Error('Pustaka Excel gagal dimuat. Cek koneksi internet.'));document.head.appendChild(s)})}
+async function logoBase64(){try{const b=await (await fetch('logo_sd.png')).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)})}catch(_){return null}}
+async function saveWb(wb,name){const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const THIN={style:'thin',color:{argb:'FF000000'}},BOX={top:THIN,left:THIN,bottom:THIN,right:THIN};
+const HEAD_FILL={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1EFE6'}};
+const periodTag=()=>(boot?.academic_year||'').replace('/','-')+' Sem '+(boot?.semester_no||'');
+function styleTable(ws,headRow,lastCol){ws.getRow(headRow).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF08746F'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(headRow).height=30;ws.eachRow((r,i)=>{if(i>=headRow)for(let c=1;c<=lastCol;c++){r.getCell(c).border=BOX;if(i>headRow)r.getCell(c).alignment={vertical:'middle',wrapText:true,...(r.getCell(c).alignment||{})}}});ws.views=[{state:'frozen',ySplit:headRow}];ws.autoFilter={from:{row:headRow,column:1},to:{row:headRow,column:lastCol}}}
+const kepText=s=>!s?'':s.keputusan_penguji==='mengulang'?'Mengulang'+(s.keputusan_detail?' pada '+s.keputusan_detail:''):s.keputusan_penguji==='tidak_lulus'?'Tidak lulus / ujian ulang':'Lulus lanjut';
+function sortP(a,b){return (a.exam_type==='komprehensif')-(b.exam_type==='komprehensif')||Number(b.juz)-Number(a.juz)||(a.grade_level||0)-(b.grade_level||0)||a.class_name.localeCompare(b.class_name)||a.student_name.localeCompare(b.student_name,'id')}
+
+E('dlRekap').onclick=async()=>{
+  E('dlRekap').disabled=true;E('dlMsg').textContent='Menyiapkan rekap…';
+  try{
+    await load();const ExcelJS=await loadExcel(),wb=new ExcelJS.Workbook();wb.creator='CQlass';
+    // 1. Peserta & status
+    const ws=wb.addWorksheet('Rekap Peserta');
+    ws.mergeCells('A1:N1');ws.getCell('A1').value='REKAP PESERTA UKJ & KOMPREHENSIF — '+(boot?.academic_year||'')+' Semester '+(boot?.semester_no||'');ws.getCell('A1').font={bold:true,size:13};
+    ws.getRow(3).values=['No','Nama Santri','Kelas','Banin/Banat','Musyrif/ah','Ujian','Juz','Status','Ujian ke-','Tanggal Terakhir','Total Nilai','Predikat','Keputusan','Catatan'];
+    const ps=[...data.participants].sort(sortP);
+    ps.forEach((p,i)=>{const s=scoreById(p.latest_score_id);ws.addRow([i+1,p.student_name,p.class_name,p.gender_group,p.musyrif_name,p.exam_type==='komprehensif'?'Komprehensif':'UKJ',p.exam_type==='komprehensif'?'30–25':Number(p.juz),STATUS[p.status][0].replace(/^\S+ /,''),p.attempts||'',s?xd(s.tanggal):'',s?Number(s.total_nilai):'',s?latinOf(s.predikat)+' ('+s.predikat+')':'',kepText(s),s?.catatan||''])});
+    styleTable(ws,3,14);[5,28,11,12,24,13,7,13,9,14,10,22,24,50].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.getColumn(10).numFmt='dd/mm/yyyy';
+    const fills={'Belum ujian':'FFFDF3DC','Lulus':'FFDCF5E8','Mengulang':'FFE0EBFF','Tidak lulus':'FFFDE2DF'};
+    ws.eachRow((r,i)=>{if(i>3){const f=fills[r.getCell(8).value];if(f)r.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:f}}}});
+    // 2. Riwayat semua ujian (termasuk ujian ulang)
+    const wh=wb.addWorksheet('Riwayat Ujian');
+    wh.getRow(1).values=['No','Tanggal','Nama Santri','Kelas','Ujian','Juz','Surat Diujikan','Kelancaran Tanbih','Kelancaran Bantuan','Kelancaran Nilai','Gunnah Tanbih','Gunnah Bantuan','Gunnah Nilai','Mad Tanbih','Mad Bantuan','Mad Nilai','Makhroj Tanbih','Makhroj Bantuan','Makhroj Nilai','Nilai Juz 30','Nilai Juz 29','Nilai Juz 28','Nilai Juz 27','Nilai Juz 26','Nilai Juz 25','Total Nilai','Predikat','Keputusan','Catatan','Penguji'];
+    const sc=[...data.scores].sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.student_name.localeCompare(b.student_name,'id'));
+    sc.forEach((s,i)=>{const K=s.exam_type==='komprehensif',pj=K?(s.comprehensive_data?.nilai_perjuz||[]):[];wh.addRow([i+1,xd(s.tanggal),s.student_name,s.class_name,K?'Komprehensif':'UKJ',K?'30–25':Number(s.juz),s.surat_diujikan||'',...(K?Array(12).fill(''):ASPEK.flatMap(([k])=>[Number(s[k+'_tanbih']||0),Number(s[k+'_bantuan']||0),Number(s[k+'_nilai']??0)])),...(K?pj:Array(6).fill('')),Number(s.total_nilai),latinOf(s.predikat)+' ('+s.predikat+')',kepText(s),s.catatan||'',s.penguji_name||''])});
+    styleTable(wh,1,30);wh.getColumn(2).numFmt='dd/mm/yyyy';[5,12,28,11,13,7,26].forEach((w,i)=>wh.getColumn(i+1).width=w);for(let c=8;c<=25;c++)wh.getColumn(c).width=10;[10,22,24,50,26].forEach((w,i)=>wh.getColumn(26+i).width=w);
+    // 3. Ringkasan per juz
+    const wr=wb.addWorksheet('Ringkasan per Juz');
+    wr.getRow(1).values=['Ujian','Peserta','Belum ujian','Lulus','Mengulang','Tidak lulus','Rata-rata nilai'];
+    const groups=new Map();ps.forEach(p=>{const k=p.exam_type==='komprehensif'?'Komprehensif':'Juz '+p.juz;const g=groups.get(k)||{n:0,menunggu:0,lulus:0,mengulang:0,tidak_lulus:0,tot:[]};g.n++;g[p.status]++;const s=scoreById(p.latest_score_id);if(s)g.tot.push(Number(s.total_nilai));groups.set(k,g)});
+    groups.forEach((g,k)=>wr.addRow([k,g.n,g.menunggu,g.lulus,g.mengulang,g.tidak_lulus,g.tot.length?Math.round(g.tot.reduce((a,b)=>a+b,0)/g.tot.length*10)/10:'']));
+    styleTable(wr,1,7);[16,10,13,10,12,12,15].forEach((w,i)=>wr.getColumn(i+1).width=w);
+    await saveWb(wb,'Rekap UKJ '+periodTag()+'.xlsx');E('dlMsg').textContent='Rekap terunduh: '+ps.length+' peserta, '+sc.length+' ujian.';
+  }catch(e){E('dlMsg').textContent='Gagal: '+e.message}finally{E('dlRekap').disabled=false}
+};
+
+function lembarSheet(wb,s,logoId,usedNames){
+  const K=s.exam_type==='komprehensif';
+  let base=(s.student_name+' '+(s.class_name||'')).replace(/[\\/*?:\[\]]/g,'').slice(0,28).trim(),name=base,n=2;while(usedNames.has(name.toLowerCase()))name=base.slice(0,26)+' '+(n++);usedNames.add(name.toLowerCase());
+  const ws=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}}});
+  const widths=K?[2,16,8,8,8,8,8,8,16]:[2,16,15,15,13,16];widths.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const last=K?'I':'F',lastN=K?9:6,center={vertical:'middle',horizontal:'center',wrapText:true};
+  const cell=(a,v,o={})=>{const c=ws.getCell(a);if(v!==undefined)c.value=v;if(o.bold||o.size)c.font={bold:!!o.bold,size:o.size||10};c.alignment=o.align||center;if(o.fill)c.fill=HEAD_FILL;if(o.hl)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFDE9B8'}};return c};
+  const box=(r1,c1,r2,c2)=>{for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)ws.getCell(r,c).border=BOX};
+  const merge=(a)=>{try{ws.mergeCells(a)}catch(_){}};
+  if(logoId!=null)ws.addImage(logoId,{tl:{col:1.1,row:0.15},ext:{width:70,height:70}});
+  merge('C1:'+(K?'G1':'D1'));cell('C1',"SD ISLAM TAHFIZH CAHAYA QUR'AN",{bold:true,size:11,align:{vertical:'middle'}});
+  merge('C2:'+(K?'G2':'D2'));cell('C2',"Mendidik dengan al-qur'an lebih dini",{align:{vertical:'middle'}});
+  cell(last+'2',K?'Form Ujian Komprehensif':'Form Ujian kenaikan Juz',{align:{horizontal:'right',vertical:'middle'}});
+  [1,2,3].forEach(r=>ws.getRow(r).height=22);
+  cell('B5','Nama Santri',{align:{vertical:'middle'}});merge('C5:'+(K?'F5':'D5'));cell('C5',s.student_name,{size:11,align:{vertical:'middle'}});
+  cell('B6','Kelas/Rombel',{align:{vertical:'middle'}});merge('C6:'+(K?'F6':'D6'));cell('C6',s.class_name,{size:11,align:{vertical:'middle'}});
+  box(5,2,6,K?6:4);
+  const preds=PREDIKAT.map(p=>p[1]);
+  let r;
+  if(!K){
+    merge('B8:E8');cell('B8','LEMBAR UJIAN KENAIKAN JUZ',{bold:true,fill:true});merge('F8:F9');cell('F8','TOTAL NILAI',{bold:true,fill:true});
+    cell('B9','NILAI AWAL',{bold:true,fill:true});merge('C9:D9');cell('C9','PENGURANGAN POIN',{bold:true,fill:true});cell('E9','NILAI AKHIR',{bold:true,fill:true});
+    ASPEK.forEach(([k,l,p],i)=>{const r0=10+i*3;merge('B'+r0+':B'+(r0+1));cell('B'+r0,l);cell('B'+(r0+2),'Poin awal '+p);cell('C'+r0,'Tanbih');cell('D'+r0,'Bantuan');merge('C'+(r0+1)+':C'+(r0+2));merge('D'+(r0+1)+':D'+(r0+2));cell('C'+(r0+1),Number(s[k+'_tanbih']||0)||'');cell('D'+(r0+1),Number(s[k+'_bantuan']||0));merge('E'+r0+':E'+(r0+2));cell('E'+r0,Math.max(0,p-Number(s[k+'_bantuan']||0)),{size:11})});
+    merge('F10:F14');cell('F10',Number(s.total_nilai),{bold:true,size:18});cell('F15','PREDIKAT',{bold:true,fill:true});
+    preds.forEach((p,i)=>cell('F'+(16+i),p,{bold:true,size:11,hl:p===s.predikat}));
+    box(8,2,21,6);
+    merge('B23:C23');cell('B23','UJIAN JUZ',{bold:true,fill:true});merge('D23:F23');cell('D23','SURAT YANG DIUJIKAN',{bold:true,fill:true});
+    merge('B24:C27');cell('B24',Number(s.juz),{bold:true,size:20});merge('D24:F27');cell('D24',s.surat_diujikan||'',{size:11});box(23,2,27,6);r=29;
+  }else{
+    merge('B8:H8');cell('B8','LEMBAR UJIAN KOMPREHENSIF',{bold:true,fill:true});merge('I8:I9');cell('I8','TOTAL NILAI',{bold:true,fill:true});
+    cell('B9','NILAI AWAL',{bold:true,fill:true});merge('C9:H9');cell('C9','PENGURANGAN POIN (Bantuan)',{bold:true,fill:true});
+    cell('B10','Urutan Juz',{bold:true});const d=s.comprehensive_data?.juz||[];
+    KOMP_JUZ.forEach((j,i)=>cell(ws.getCell(10,3+i).address,j,{bold:true}));
+    ASPEK.forEach(([k,l,p],i)=>{const rr=11+i*2;merge('B'+rr+':B'+(rr+1));cell('B'+rr,l+'\nPoin awal '+p);KOMP_JUZ.forEach((j,c)=>{const a=ws.getCell(rr,3+c).address,b=ws.getCell(rr+1,3+c).address;merge(a+':'+b);cell(a,Number((d.find(x=>Number(x.juz)===j)||{})[k]?.bantuan||0))})});
+    cell('B19','Nilai Perjuz',{bold:true});KOMP_JUZ.forEach((j,c)=>{const x=d.find(y=>Number(y.juz)===j)||{};cell(ws.getCell(19,3+c).address,Math.max(0,100-ASPEK.reduce((n,[k])=>n+Number(x[k]?.bantuan||0),0)),{bold:true})});
+    merge('I10:I12');cell('I10',Number(s.total_nilai),{bold:true,size:18});cell('I13','PREDIKAT',{bold:true,fill:true});
+    preds.forEach((p,i)=>cell('I'+(14+i),p,{bold:true,size:11,hl:p===s.predikat}));
+    box(8,2,19,9);
+    merge('B21:C21');cell('B21','UJIAN KOMPREHENSIF',{bold:true,fill:true});merge('D21:I21');cell('D21','SURAT YANG DIUJIKAN',{bold:true,fill:true});
+    KOMP_JUZ.forEach((j,i)=>{merge('B'+(22+i)+':C'+(22+i));cell('B'+(22+i),j,{bold:true});merge('D'+(22+i)+':I'+(22+i));cell('D'+(22+i),KOMP_SURAT[j])});box(21,2,27,9);r=29;
+  }
+  const mid=K?'E':'C',midN=K?5:3,midNext=K?'F':'D';
+  merge('B'+r+':'+mid+r);cell('B'+r,'Keputusan penguji',{bold:true,fill:true});merge(midNext+r+':'+last+r);cell(midNext+r,'Catatan penguji',{bold:true,fill:true});
+  const kepLines=['Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :','1. Lulus lanjut juz / surat berikutnya'+(['lulus','lulus_lanjut'].includes(s.keputusan_penguji)?'  ✔':''),'2. Mengulang pada surat '+(s.keputusan_penguji==='mengulang'?(s.keputusan_detail||'')+'  ✔':'______________'),'3. Tidak lulus / ujian ulang'+(s.keputusan_penguji==='tidak_lulus'?'  ✔':'')];
+  merge('B'+(r+1)+':'+mid+(r+6));cell('B'+(r+1),kepLines.join('\n'),{align:{vertical:'top',wrapText:true}});
+  merge(midNext+(r+1)+':'+last+(r+6));cell(midNext+(r+1),s.catatan||'',{align:{vertical:'top',wrapText:true}});
+  box(r,2,r+6,lastN);
+  const rs=r+8;cell(last+rs,'Depok, '+fmtDate(s.tanggal),{align:{horizontal:'right'}});
+  const sig=K?[['B','C'],['D','F'],['G','I']]:[['B','B'],['C','D'],['E','F']];
+  [['Musyrif/ah halaqoh',s.musyrif_name||'_______________________'],["Kabid Qur'an",boot?.kabid_name||''],['Penguji',s.penguji_name||'']].forEach(([t,nm],i)=>{const [a,b]=sig[i];merge(a+(rs+1)+':'+b+(rs+1));cell(a+(rs+1),t);merge(a+(rs+5)+':'+b+(rs+5));cell(a+(rs+5),nm,{bold:true})});
+  ws.pageSetup.printArea='A1:'+last+(rs+5);
+}
+E('dlLembar').onclick=async()=>{
+  const sel=E('dlJuz').value;if(!sel)return;
+  E('dlLembar').disabled=true;E('dlMsg').textContent='Menyiapkan lembar ujian…';
+  try{
+    await load();
+    const list=data.participants.filter(p=>p.latest_score_id&&(sel==='ALL'||(sel==='K'?p.exam_type==='komprehensif':p.exam_type==='ukj'&&String(p.juz)===sel))).sort(sortP).map(p=>scoreById(p.latest_score_id)).filter(Boolean);
+    if(!list.length){E('dlMsg').textContent='Belum ada siswa yang sudah ujian untuk pilihan ini.';return}
+    const ExcelJS=await loadExcel(),wb=new ExcelJS.Workbook(),b64=await logoBase64(),logoId=b64?wb.addImage({base64:b64,extension:'png'}):null,used=new Set();
+    // Sheet pertama: daftar isi, seperti data UKJ.xlsx
+    const idx=wb.addWorksheet('Daftar');idx.getRow(1).values=['No','Nama Santri','Kelas','Juz','Tanggal','Total','Predikat','Keputusan'];
+    list.forEach((s,i)=>idx.addRow([i+1,s.student_name,s.class_name,s.exam_type==='komprehensif'?'Komprehensif':Number(s.juz),xd(s.tanggal),Number(s.total_nilai),latinOf(s.predikat),kepText(s)]));
+    styleTable(idx,1,8);[5,30,12,14,12,8,15,28].forEach((w,i)=>idx.getColumn(i+1).width=w);idx.getColumn(5).numFmt='dd/mm/yyyy';
+    list.forEach(s=>lembarSheet(wb,s,logoId,used));
+    const label=sel==='ALL'?'Semua Juz':sel==='K'?'Komprehensif':'Juz '+sel;
+    await saveWb(wb,'Lembar UKJ '+label+' '+periodTag()+'.xlsx');E('dlMsg').textContent='Lembar terunduh: '+list.length+' siswa ('+label+').';
+  }catch(e){E('dlMsg').textContent='Gagal: '+e.message}finally{E('dlLembar').disabled=false}
+};
+function renderDlJuz(){
+  const done=new Map();data.participants.filter(p=>p.latest_score_id).forEach(p=>{const k=p.exam_type==='komprehensif'?'K':String(p.juz);done.set(k,(done.get(k)||0)+1)});
+  const keys=[...done.keys()].sort((a,b)=>a==='K'?1:b==='K'?-1:Number(b)-Number(a));const old=E('dlJuz').value;
+  E('dlJuz').innerHTML=keys.length?'<option value="ALL">Semua juz ('+[...done.values()].reduce((a,b)=>a+b,0)+' siswa)</option>'+keys.map(k=>'<option value="'+k+'">'+(k==='K'?'Komprehensif':'Juz '+k)+' ('+done.get(k)+' siswa)</option>').join(''):'<option value="">Belum ada yang ujian</option>';
+  if(old&&[...E('dlJuz').options].some(o=>o.value===old))E('dlJuz').value=old;
+}
+
+/* ---------- Muat data ---------- */
+async function load(){const j=await api({action:'board'});data={participants:j.participants||[],scores:j.scores||[]};renderBoard();renderDlJuz()}
+async function init(){
+  try{
+    boot=await api({action:'bootstrap'});
+    E('periode').textContent='Tahun Ajaran '+boot.academic_year+' · Semester '+boot.semester_no+(boot.penguji_name?' · Penguji: '+boot.penguji_name:'');
+    const opts=boot.classes.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+    E('fKelas').innerHTML='<option value="">Semua kelas</option>'+opts;E('rKelas').innerHTML='<option value="">— Pilih kelas —</option>'+opts;
+    renderJuzPick();await load();
+  }catch(e){E('periode').textContent=e.message;E('list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+init();
+</script>
+<script defer src="image-zoom.js?v=20261124-zoom2"></script>
+</body>
+</html>

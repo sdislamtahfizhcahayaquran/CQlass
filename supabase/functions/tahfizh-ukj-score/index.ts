@@ -84,7 +84,118 @@ async function roster(s: any, ctx: any, classId: string) {
     .sort((a: any, b: any) => a.name.localeCompare(b.name, "id"));
 }
 
-async function save(s: any, accountId: string, body: any) {
+const STATUS_OF: Record<string, string> = { lulus: "lulus", lulus_lanjut: "lulus", mengulang: "mengulang", tidak_lulus: "tidak_lulus" };
+
+async function chunkIn(s: any, table: string, cols: string, field: string, ids: string[]) {
+  const out: any[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await s.from(table).select(cols).in(field, ids.slice(i, i + 200));
+    if (error) throw error;
+    out.push(...(data || []));
+  }
+  return out;
+}
+
+async function teacherNameOfAccount(s: any, accountId: string) {
+  const { data: acc } = await s.from("user_accounts").select("teacher_id,username").eq("id", accountId).maybeSingle();
+  if (!acc?.teacher_id) return T(acc?.username);
+  const { data: t } = await s.from("teachers").select("full_name").eq("id", acc.teacher_id).maybeSingle();
+  return T(t?.full_name) || T(acc.username);
+}
+
+async function kabidName(s: any) {
+  const { data } = await s.from("user_roles").select("teacher_id,role_code").eq("is_active", true).in("role_code", ["kabid_quran", "kabid-quran", "Kabid Quran"]).limit(5);
+  const tid = (data || []).map((r: any) => r.teacher_id).find(Boolean);
+  if (!tid) return "";
+  const { data: t } = await s.from("teachers").select("full_name").eq("id", tid).maybeSingle();
+  return T(t?.full_name);
+}
+
+async function register(s: any, ctx: any, accountId: string, body: any) {
+  const classId = T(body.class_id), examType = T(body.exam_type) || "ukj";
+  const juz = examType === "komprehensif" ? "KOMPREHENSIF" : T(body.juz);
+  const ids = [...new Set((Array.isArray(body.student_ids) ? body.student_ids : []).map(T).filter(Boolean))] as string[];
+  if (!classId || !ids.length) return J({ success: false, error: "pilih_kelas_dan_siswa" }, 400);
+  if (!["ukj", "komprehensif"].includes(examType)) return J({ success: false, error: "exam_type_invalid" }, 400);
+  if (!juz || (examType === "ukj" && !/^([1-9]|[12]\d|30)$/.test(juz))) return J({ success: false, error: "juz_tidak_valid" }, 400);
+  const rows = ids.map((sid) => ({ academic_year_id: ctx.yearId, semester_no: ctx.semesterNo, student_id: sid, class_id: classId, exam_type: examType, juz, registered_by_account_id: accountId }));
+  const { data, error } = await s.from("tahfizh_ukj_participants").upsert(rows, { onConflict: "academic_year_id,semester_no,student_id,exam_type,juz", ignoreDuplicates: true }).select("id");
+  if (error) throw error;
+  const added = (data || []).length;
+  return J({ success: true, added, skipped: ids.length - added, message: added + " siswa didaftarkan" + (ids.length - added ? " (" + (ids.length - added) + " sudah terdaftar)" : "") + "." });
+}
+
+async function unregister(s: any, ctx: any, body: any) {
+  const id = T(body.id);
+  if (!id) return J({ success: false, error: "id_required" }, 400);
+  const { data: p } = await s.from("tahfizh_ukj_participants").select("id,attempts,academic_year_id,semester_no").eq("id", id).maybeSingle();
+  if (!p || p.academic_year_id !== ctx.yearId || p.semester_no !== ctx.semesterNo) return J({ success: false, error: "peserta_tidak_ditemukan" }, 404);
+  if (Number(p.attempts) > 0) return J({ success: false, error: "sudah_ada_nilai_tidak_bisa_dihapus" }, 400);
+  const { error } = await s.from("tahfizh_ukj_participants").delete().eq("id", id);
+  if (error) throw error;
+  return J({ success: true, message: "Peserta dihapus dari daftar." });
+}
+
+// Papan tracking: semua peserta periode aktif + seluruh nilai periode itu (untuk rekap & lembar Excel)
+async function board(s: any, ctx: any) {
+  const { data: parts, error } = await s.from("tahfizh_ukj_participants").select("*")
+    .eq("academic_year_id", ctx.yearId).eq("semester_no", ctx.semesterNo).order("created_at");
+  if (error) throw error;
+  const { data: scores, error: se } = await s.from("tahfizh_ukj_scores").select("*")
+    .eq("academic_year_id", ctx.yearId).eq("semester_no", ctx.semesterNo)
+    .order("tanggal", { ascending: true }).order("created_at", { ascending: true });
+  if (se) throw se;
+  // Nilai yang diinput sebelum fitur daftar peserta ada: jadikan peserta agar ikut ter-track
+  const keyOf = (x: any) => x.student_id + "|" + x.exam_type + "|" + x.juz;
+  const known = new Set((parts || []).map(keyOf));
+  const latest = new Map<string, any>();
+  for (const r of scores || []) latest.set(keyOf(r), r);
+  const orphans = [...latest.entries()].filter(([k]) => !known.has(k)).map(([, r]) => ({
+    academic_year_id: ctx.yearId, semester_no: ctx.semesterNo, student_id: r.student_id, class_id: r.class_id, exam_type: r.exam_type, juz: r.juz,
+    status: STATUS_OF[r.keputusan_penguji] || "menunggu", latest_score_id: r.id, attempts: (scores || []).filter((x: any) => keyOf(x) === keyOf(r)).length, registered_by_account_id: r.created_by_account_id,
+  }));
+  if (orphans.length) {
+    const { data: ins, error: oe } = await s.from("tahfizh_ukj_participants").upsert(orphans, { onConflict: "academic_year_id,semester_no,student_id,exam_type,juz", ignoreDuplicates: true }).select("*");
+    if (oe) throw oe;
+    parts!.push(...(ins || []));
+  }
+  const sids = [...new Set([...(parts || []), ...(scores || [])].map((x: any) => x.student_id))] as string[];
+  const studs = sids.length ? await chunkIn(s, "students", "id,full_name,gender,nis", "id", sids) : [];
+  const sm = new Map(studs.map((x: any) => [x.id, x]));
+  const { data: cls } = await s.from("classes").select("id,name,grade_level,gender_group");
+  const cm = new Map((cls || []).map((x: any) => [x.id, x]));
+  const roster = sids.length ? await chunkIn(s, "partner_tahfizh_halaqah_roster", "student_id,partner_teacher_id,academic_year_id,semester_no,is_active", "student_id", sids) : [];
+  const musyrifOf = new Map<string, string>();
+  for (const r of roster) if (r.is_active && r.academic_year_id === ctx.yearId && r.semester_no === ctx.semesterNo && r.partner_teacher_id) musyrifOf.set(r.student_id, r.partner_teacher_id);
+  const accIds = [...new Set((scores || []).map((x: any) => x.created_by_account_id).filter(Boolean))] as string[];
+  const accs = accIds.length ? await chunkIn(s, "user_accounts", "id,teacher_id,username", "id", accIds) : [];
+  const tIds = [...new Set([...musyrifOf.values(), ...accs.map((a: any) => a.teacher_id)].filter(Boolean))] as string[];
+  const teachers = tIds.length ? await chunkIn(s, "teachers", "id,full_name", "id", tIds) : [];
+  const tm = new Map(teachers.map((t: any) => [t.id, t.full_name]));
+  const accName = new Map(accs.map((a: any) => [a.id, tm.get(a.teacher_id) || a.username]));
+  const who = (sid: string, cid: string) => {
+    const st: any = sm.get(sid) || {}, c: any = cm.get(cid) || {};
+    return { student_name: st.full_name || "-", nis: st.nis || "", class_name: c.name || "-", grade_level: c.grade_level || null, gender_group: c.gender_group || "", musyrif_name: tm.get(musyrifOf.get(sid) || "") || "" };
+  };
+  return {
+    participants: (parts || []).map((p: any) => ({ ...p, ...who(p.student_id, p.class_id) })),
+    scores: (scores || []).map((r: any) => ({ ...r, ...who(r.student_id, r.class_id), penguji_name: accName.get(r.created_by_account_id) || "" })),
+  };
+}
+
+async function syncParticipant(s: any, ctx: any, accountId: string, score: any) {
+  const status = STATUS_OF[score.keputusan_penguji] || "menunggu";
+  const key = { academic_year_id: ctx.yearId, semester_no: ctx.semesterNo, student_id: score.student_id, exam_type: score.exam_type, juz: score.juz };
+  const { data: p } = await s.from("tahfizh_ukj_participants").select("id,attempts,latest_score_id").match(key).maybeSingle();
+  if (p) {
+    const attempts = p.latest_score_id === score.id ? Math.max(1, Number(p.attempts)) : Number(p.attempts) + 1;
+    await s.from("tahfizh_ukj_participants").update({ status, latest_score_id: score.id, attempts, class_id: score.class_id, updated_at: new Date().toISOString() }).eq("id", p.id);
+  } else {
+    await s.from("tahfizh_ukj_participants").insert({ ...key, class_id: score.class_id, status, latest_score_id: score.id, attempts: 1, registered_by_account_id: accountId });
+  }
+}
+
+async function save(s: any, ctx: any, accountId: string, body: any) {
   const studentId=T(body.student_id),classId=T(body.class_id),examType=T(body.exam_type)||'ukj';
   const tanggal=T(body.tanggal)||new Date().toISOString().slice(0,10),catatan=T(body.catatan),keputusan=T(body.keputusan_penguji),keputusanDetail=T(body.keputusan_detail),predikat=T(body.predikat);
   if(!studentId||!classId)return J({success:false,error:'student_and_class_required'},400);
@@ -92,7 +203,7 @@ async function save(s: any, accountId: string, body: any) {
   if(!KEPUTUSAN.has(keputusan))return J({success:false,error:'keputusan_penguji_invalid'},400);
   if(!predikat||!PREDIKAT.has(predikat))return J({success:false,error:'predikat_invalid'},400);
   if(catatan.length>500)return J({success:false,error:'catatan_terlalu_panjang'},400);
-  let row:any={student_id:studentId,class_id:classId,tanggal,catatan:catatan||null,predikat,keputusan_penguji:keputusan,keputusan_detail:keputusanDetail||null,created_by_account_id:accountId,exam_type:examType};
+  let row:any={academic_year_id:ctx.yearId,semester_no:ctx.semesterNo,student_id:studentId,class_id:classId,tanggal,catatan:catatan||null,predikat,keputusan_penguji:keputusan,keputusan_detail:keputusanDetail||null,created_by_account_id:accountId,exam_type:examType};
   if(examType==='ukj'){
     const juz=T(body.juz),surat=T(body.surat_diujikan);if(!juz)return J({success:false,error:'juz_required'},400);
     const kelT=NUM(body.kelancaran_tanbih),kelB=NUM(body.kelancaran_bantuan),gunT=NUM(body.gunnah_tanbih),gunB=NUM(body.gunnah_bantuan),madT=NUM(body.mad_tanbih),madB=NUM(body.mad_bantuan),makT=NUM(body.makhroj_tanbih),makB=NUM(body.makhroj_bantuan);
@@ -105,8 +216,10 @@ async function save(s: any, accountId: string, body: any) {
     const total=Math.round((scores.reduce((a:number,b:number)=>a+b,0)/scores.length)*100)/100;
     row={...row,juz:'KOMPREHENSIF',surat_diujikan:'Juz 30-25',kelancaran_tanbih:0,kelancaran_bantuan:0,kelancaran_nilai:null,gunnah_tanbih:0,gunnah_bantuan:0,gunnah_nilai:null,mad_tanbih:0,mad_bantuan:0,mad_nilai:null,makhroj_tanbih:0,makhroj_bantuan:0,makhroj_nilai:null,total_nilai:total,comprehensive_data:{...d,nilai_perjuz:scores}};
   }
-  const existing=await s.from('tahfizh_ukj_scores').select('id').eq('student_id',studentId).eq('class_id',classId).eq('tanggal',tanggal).eq('exam_type',examType).eq('juz',row.juz).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing.error)throw existing.error;
+  const scoreId=T(body.score_id);
+  const existing=scoreId?await s.from('tahfizh_ukj_scores').select('id').eq('id',scoreId).eq('student_id',studentId).maybeSingle():await s.from('tahfizh_ukj_scores').select('id').eq('student_id',studentId).eq('class_id',classId).eq('tanggal',tanggal).eq('exam_type',examType).eq('juz',row.juz).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing.error)throw existing.error;
   const q=existing.data?await s.from('tahfizh_ukj_scores').update({...row,updated_at:new Date().toISOString()}).eq('id',existing.data.id).select('*').single():await s.from('tahfizh_ukj_scores').insert(row).select('*').single();if(q.error)throw q.error;
+  await syncParticipant(s,ctx,accountId,q.data);
   return J({success:true,message:examType==='ukj'?'Nilai UKJ tersimpan.':'Nilai Komprehensif tersimpan.',data:q.data});
 }
 
@@ -133,13 +246,16 @@ Deno.serve(async (req: Request) => {
     const ctx = await context(s);
     const action = L(body.action);
 
-    if (action === "bootstrap") return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, classes: await classes(s) });
+    if (action === "bootstrap") return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, classes: await classes(s), kabid_name: await kabidName(s), penguji_name: await teacherNameOfAccount(s, a.account.id) });
+    if (action === "board") return J({ success: true, academic_year: ctx.yearName, semester_no: ctx.semesterNo, ...(await board(s, ctx)) });
+    if (action === "register") return await register(s, ctx, a.account.id, body);
+    if (action === "unregister") return await unregister(s, ctx, body);
     if (action === "roster") {
       const classId = T(body.class_id);
       if (!classId) return J({ success: false, error: "class_required" }, 400);
       return J({ success: true, students: await roster(s, ctx, classId) });
     }
-    if (action === "save") return await save(s, a.account.id, body);
+    if (action === "save") return await save(s, ctx, a.account.id, body);
     if (action === "recent") return J({ success: true, rows: await recent(s, T(body.class_id)) });
     return J({ success: false, error: "unknown_action" }, 400);
   } catch (e) {
