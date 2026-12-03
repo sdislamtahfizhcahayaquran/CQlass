@@ -8,7 +8,9 @@ const CORS={
   "Cache-Control":"no-store"
 };
 const SCHOOL_UNIT_CODE="SD";
-const ASSESSMENT_PERIOD="PTS";
+// Dua slot nilai terpisah: PTS dan SAS (disimpan sebagai "SEMESTER", sama dengan portal pelatih internal).
+const PERIODS:Record<string,{code:string,label:string}>={PTS:{code:"PTS",label:"PTS"},SAS:{code:"SEMESTER",label:"SAS"},SEMESTER:{code:"SEMESTER",label:"SAS"}};
+const periodOf=(v:any)=>PERIODS[String(v??"").trim().toUpperCase()]||PERIODS.PTS;
 const txt=(v:any)=>String(v??"").trim();
 const json=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:CORS});
 const grade=(v:any)=>{const g=txt(v).toUpperCase();return ["A","B","C","D"].includes(g)?g:""};
@@ -30,9 +32,9 @@ async function currentPeriod(sb:any){
   if(ue||!unit)throw new Error("school_unit_not_found");
   const {data:year,error:ye}=await sb.from("academic_years").select("id,name").eq("school_unit_id",unit.id).eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(ye||!year)throw new Error("academic_year_not_found");
-  const {data:semester,error:se}=await sb.from("semesters").select("semester_no").eq("academic_year_id",year.id).eq("is_active",true).limit(1).maybeSingle();
-  if(se||!semester||![1,2].includes(Number(semester.semester_no)))throw new Error("active_semester_not_found");
-  return {school_unit_id:unit.id,academic_year_id:year.id,academic_year:year.name,semester_no:Number(semester.semester_no)};
+  const month=new Date().getUTCMonth()+1;
+  const semester_no=month>=7?1:2;
+  return {school_unit_id:unit.id,academic_year_id:year.id,academic_year:year.name,semester_no};
 }
 async function classes(sb:any,p:any){
   const {data,error}=await sb.from("classes").select("id,code,name,grade_level,rombel,gender_group")
@@ -97,7 +99,25 @@ async function externalRow(sb:any,p:any,studentId:string,activityName:string){
   if(error)throw error;
   return data;
 }
+// Nilai yang sudah tersimpan untuk satu siswa (PTS dan SAS), supaya form bisa terisi otomatis dan tidak dobel ketik.
+async function studentGrades(sb:any,p:any,studentId:string){
+  const {data:ext,error:ee}=await sb.from("extracurricular_external_students").select("id,activity_name,updated_at")
+    .eq("student_id",studentId).eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no).eq("is_active",true)
+    .order("updated_at",{ascending:false});
+  if(ee)throw ee;
+  const ids=(ext||[]).map((x:any)=>x.id);
+  if(!ids.length)return [];
+  const {data:ass,error:ae}=await sb.from("extracurricular_external_assessments")
+    .select("external_student_id,assessment_period,activity_grade,skill_grade,competition_grade,competition_note,updated_at").in("external_student_id",ids);
+  if(ae)throw ae;
+  return (ext||[]).map((x:any)=>{
+    const rows=(ass||[]).filter((a:any)=>a.external_student_id===x.id);
+    const pick=(code:string)=>{const a=rows.find((r:any)=>txt(r.assessment_period).toUpperCase()===code);return a?{activity_grade:a.activity_grade||"",skill_grade:a.skill_grade||"",competition_grade:a.competition_grade||"",competition_note:a.competition_note||"",updated_at:a.updated_at}:null};
+    return {activity_name:x.activity_name,PTS:pick("PTS"),SAS:pick("SEMESTER")};
+  });
+}
 async function save(sb:any,p:any,body:any){
+  const per=periodOf(body.assessment_period);
   const classId=txt(body.class_id),studentId=txt(body.student_id),activityName=txt(body.activity_name).replace(/\s+/g," ");
   const activityGrade=grade(body.activity_grade),skillGrade=grade(body.skill_grade),competitionGrade=grade(body.competition_grade);
   const competitionNote=txt(body.competition_note);
@@ -120,7 +140,7 @@ async function save(sb:any,p:any,body:any){
     student_id:studentId,
     academic_year_id:p.academic_year_id,
     semester_no:p.semester_no,
-    assessment_period:ASSESSMENT_PERIOD,
+    assessment_period:per.code,
     activity_grade:activityGrade,
     skill_grade:skillGrade,
     competition_grade:competitionGrade,
@@ -135,7 +155,7 @@ async function save(sb:any,p:any,body:any){
     sb.from("extracurricular_status_overrides").delete().eq("student_id",studentId).eq("academic_year_id",p.academic_year_id).eq("semester_no",p.semester_no).eq("status","NONE")
   ]);
 
-  return json({success:true,message:"Nilai PTS ekskul eksternal berhasil disimpan.",data:{student_id:studentId,activity_name:activityName,activity_grade:activityGrade,skill_grade:skillGrade,competition_grade:competitionGrade,competition_note:competitionNote||null,assessment_period:ASSESSMENT_PERIOD,academic_year:p.academic_year,semester_no:p.semester_no}});
+  return json({success:true,message:`Nilai ${per.label} ekskul eksternal berhasil disimpan.`,data:{student_id:studentId,activity_name:activityName,activity_grade:activityGrade,skill_grade:skillGrade,competition_grade:competitionGrade,competition_note:competitionNote||null,assessment_period:per.label,academic_year:p.academic_year,semester_no:p.semester_no}});
 }
 
 Deno.serve(async(req:Request)=>{
@@ -146,13 +166,24 @@ Deno.serve(async(req:Request)=>{
     const body=await req.json().catch(()=>({}));
     const p=await currentPeriod(sb);
     const action=txt(body.action).toLowerCase();
-    if(action==="bootstrap")return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,assessment_period:ASSESSMENT_PERIOD,classes:await classes(sb,p)});
+    const accessResult=await sb.rpc('check_input_access_public_v1',{p_module_key:'extracurricular_external'});
+    if(accessResult.error)throw accessResult.error;
+    const access=accessResult.data||{allowed:true};
+    if(action==="bootstrap")return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,periods:["PTS","SAS"],classes:await classes(sb,p),input_access:access});
     if(action==="students"){
       const classId=txt(body.class_id);
       if(!classId)return json({success:false,error:"class_required"},400);
-      return json({success:true,students:await students(sb,p,classId)});
+      return json({success:true,students:await students(sb,p,classId),input_access:access});
     }
-    if(action==="save")return await save(sb,p,body);
+    if(action==="student_grades"){
+      const studentId=txt(body.student_id);
+      if(!studentId)return json({success:false,error:"class_and_student_required"},400);
+      return json({success:true,activities:await studentGrades(sb,p,studentId),input_access:access});
+    }
+    if(action==="save"){
+      if(access?.allowed===false)return json({success:false,error:"input_closed",message:"Penginputan nilai ekskul eksternal sedang ditutup oleh Admin.",input_access:access},423);
+      return await save(sb,p,body);
+    }
     return json({success:false,error:"unknown_action"},400);
   }catch(e){
     console.error("extracurricular-external-pts",e);

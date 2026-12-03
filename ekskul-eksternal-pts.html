@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#123c70">
-  <title>Nilai Ekskul Eksternal PTS — SDIT Cahaya Qur'an</title>
+  <title>Nilai Ekskul Eksternal — SDIT Cahaya Qur'an</title>
   <link rel="icon" href="logo_sd.png">
   <style>
     :root{--navy:#123c70;--blue:#1f6fb2;--ink:#183047;--muted:#6b7c8d;--line:#dfe9f2;--ok:#166a4a;--bad:#a13c3c;--shadow:0 18px 55px rgba(24,48,71,.12)}
@@ -13,6 +13,8 @@
     .card{background:#fff;border:1px solid rgba(31,111,178,.13);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}.head{padding:24px 26px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff}.head h1{font-size:23px;margin:0 0 6px}.head p{font-size:12.5px;line-height:1.55;margin:0;opacity:.92}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.pill{font-size:10px;font-weight:800;border-radius:999px;padding:6px 9px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18)}.body{padding:24px 26px 27px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field.full{grid-column:1/-1}.field label,.grade-title{display:block;font-size:12px;font-weight:800;margin:0 0 7px;color:#38546d}.req{color:#c44}.input,.select,.textarea{width:100%;border:1px solid #cfdae5;border-radius:12px;background:#fff;padding:12px 13px;outline:none;transition:.15s}.textarea{min-height:88px;resize:vertical}.input:focus,.select:focus,.textarea:focus{border-color:#62a5db;box-shadow:0 0 0 3px rgba(31,111,178,.10)}.help{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.45}
     .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.grade{position:relative}.grade input{position:absolute;opacity:0;pointer-events:none}.grade label{display:flex;align-items:center;justify-content:center;height:43px;border:1px solid #cfdae5;border-radius:11px;font-weight:900;color:#5a6c7d;background:#fff;cursor:pointer;transition:.15s}.grade input:checked+label{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(18,60,112,.18)}
     .actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:20px}.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:850;background:var(--navy);color:#fff}.btn.secondary{background:#eef4fa;color:var(--navy)}.btn:disabled{opacity:.55;cursor:not-allowed}.status{display:none;margin:0 0 16px;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.45}.status.show{display:block}.status.ok{background:#edf8f3;color:var(--ok);border:1px solid #c9eadb}.status.bad{background:#fff1f1;color:var(--bad);border:1px solid #f0cccc}.status.info{background:#eef6ff;color:#245a8a;border:1px solid #cfe1f4}.footer{text-align:center;font-size:10.5px;color:#7b8996;margin-top:15px;line-height:1.5}
+    .period{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #cfdae5;border-radius:13px;padding:4px;background:#f4f8fc;margin:0 0 18px}.period button{border:0;background:transparent;border-radius:10px;padding:10px 12px;font-weight:850;color:#5a6c7d;text-align:center}.period button small{display:block;font-weight:600;font-size:10.5px;margin-top:2px;opacity:.85}.period button.on{background:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(18,60,112,.18)}
+    .saved{display:none;grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fafcfe;font-size:11.5px;line-height:1.6;color:#38546d}.saved.show{display:block}.saved b{color:var(--navy)}.saved .row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.saved .tag{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;background:#eef4fa;color:var(--navy)}.saved .empty{color:#a0611c}
     @media(max-width:620px){.shell{width:min(100% - 18px,760px);margin-top:14px}.brand img{width:56px;height:56px}.head,.body{padding-left:17px;padding-right:17px}.head h1{font-size:20px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.actions{flex-direction:column-reverse}.actions .btn{width:100%}}
   </style>
 </head>
@@ -25,17 +27,22 @@
 
     <section class="card">
       <div class="head">
-        <h1>Nilai Ekskul Eksternal — PTS</h1>
-        <p>Daftar siswa hanya menampilkan siswa yang tidak mengikuti ekskul internal sekolah. Pilih siswa, lalu isi nilai Kehadiran, Kemampuan, dan Prestasi.</p>
-        <div class="meta"><span class="pill" id="year-pill">Memuat tahun ajaran...</span><span class="pill" id="semester-pill">PTS</span></div>
+        <h1 id="title">Nilai Ekskul Eksternal</h1>
+        <p>Daftar siswa hanya menampilkan siswa yang tidak mengikuti ekskul internal sekolah. Nilai PTS dan SAS disimpan terpisah, jadi mengisi SAS tidak mengubah nilai PTS.</p>
+        <div class="meta"><span class="pill" id="year-pill">Memuat tahun ajaran...</span><span class="pill" id="semester-pill">Semester</span></div>
       </div>
       <div class="body">
+        <div class="period" role="tablist" aria-label="Periode penilaian">
+          <button type="button" data-period="PTS" role="tab">PTS<small>Penilaian Tengah Semester</small></button>
+          <button type="button" data-period="SAS" role="tab">SAS<small>Sumatif Akhir Semester</small></button>
+        </div>
         <div id="form-status" class="status info show">Memuat data kelas...</div>
         <form id="grade-form">
           <div class="grid">
             <div class="field"><label for="class-id">Kelas <span class="req">*</span></label><select class="select" id="class-id" required disabled><option value="">Memuat kelas...</option></select></div>
             <div class="field"><label for="student-id">Nama Siswa <span class="req">*</span></label><select class="select" id="student-id" required disabled><option value="">Pilih kelas terlebih dahulu</option></select><div class="help">Siswa ekskul internal otomatis tidak ditampilkan.</div></div>
-            <div class="field full"><label for="activity-name">Nama Ekstrakurikuler <span class="req">*</span></label><input class="input" id="activity-name" maxlength="120" required placeholder="Contoh: Taekwondo, Renang, Futsal"></div>
+            <div class="saved" id="saved-box"></div>
+            <div class="field full"><label for="activity-name">Nama Ekstrakurikuler <span class="req">*</span></label><input class="input" id="activity-name" maxlength="120" required placeholder="Contoh: Taekwondo, Renang, Futsal" list="activity-list"><datalist id="activity-list"></datalist></div>
 
             <div class="field"><div class="grade-title">Kehadiran <span class="req">*</span></div><div class="grades" data-grade="activity_grade"></div></div>
             <div class="field"><div class="grade-title">Kemampuan <span class="req">*</span></div><div class="grades" data-grade="skill_grade"></div></div>
@@ -46,11 +53,11 @@
               <div class="help">Boleh dikosongkan bila tidak ada keterangan lomba.</div>
             </div>
           </div>
-          <div class="actions"><button class="btn secondary" id="reset-btn" type="button">Bersihkan</button><button class="btn" id="save-btn" type="submit">Simpan Nilai PTS</button></div>
+          <div class="actions"><button class="btn secondary" id="reset-btn" type="button">Bersihkan</button><button class="btn" id="save-btn" type="submit">Simpan Nilai</button></div>
         </form>
       </div>
     </section>
-    <div class="footer">Data tersimpan langsung ke CQlass dan digunakan pada Rapor PTS serta rekap Kabid Kegiatan.</div>
+    <div class="footer" id="footer">Data tersimpan langsung ke CQlass dan digunakan pada rapor serta rekap Kabid Kegiatan.</div>
   </main>
 
 <script>
@@ -59,29 +66,70 @@
   const SUPABASE_URL='https://lmglkxzemtvxcgktiord.supabase.co';
   const PUBLISHABLE_KEY='sb_publishable_3HyNVUYXakILMKo2SK-DJw_ka7-Yx93';
   const API=SUPABASE_URL+'/functions/v1/extracurricular-external-pts';
+  const LABEL={PTS:'PTS',SAS:'SAS'},RAPOR={PTS:'Rapor PTS',SAS:'Rapor Akhir Semester'};
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  // Periode bisa dikunci lewat link: ...?periode=pts atau ?periode=sas. Default SAS.
+  const urlPeriod=(new URLSearchParams(location.search).get('periode')||'').toUpperCase();
+  let period=LABEL[urlPeriod]?urlPeriod:'SAS',semesterNo='',saved=[];
   function showStatus(msg,type){const el=$('form-status');el.textContent=msg||'';el.className='status'+(msg?' show '+(type||''):'')}
   function buildGrades(){document.querySelectorAll('.grades[data-grade]').forEach(box=>{const name=box.dataset.grade;box.innerHTML=['A','B','C','D'].map(g=>'<div class="grade"><input type="radio" id="'+name+'-'+g+'" name="'+name+'" value="'+g+'"><label for="'+name+'-'+g+'">'+g+'</label></div>').join('')})}
   async function api(action,payload={}){
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY},body:JSON.stringify({action,...payload})});
     let d={};try{d=await r.json()}catch(_){}
-    if(!r.ok||d.success===false){const map={class_required:'Pilih kelas terlebih dahulu.',class_and_student_required:'Pilih kelas dan nama siswa.',student_not_in_class:'Siswa tidak terdaftar pada kelas tersebut.',student_is_internal_extracurricular:'Siswa ini mengikuti ekskul internal sekolah sehingga tidak dapat dinilai melalui web ekskul eksternal.',activity_name_invalid:'Nama ekstrakurikuler wajib diisi.',grades_must_be_a_to_d:'Lengkapi nilai Kehadiran, Kemampuan, dan Prestasi dengan A–D.',competition_note_too_long:'Keterangan lomba terlalu panjang.'};throw new Error(map[d.error]||d.error||'Data belum berhasil diproses.')}
+    if(!r.ok||d.success===false){const map={class_required:'Pilih kelas terlebih dahulu.',class_and_student_required:'Pilih kelas dan nama siswa.',student_not_in_class:'Siswa tidak terdaftar pada kelas tersebut.',student_is_internal_extracurricular:'Siswa ini mengikuti ekskul internal sekolah sehingga tidak dapat dinilai melalui web ekskul eksternal.',activity_name_invalid:'Nama ekstrakurikuler wajib diisi.',grades_must_be_a_to_d:'Lengkapi nilai Kehadiran, Kemampuan, dan Prestasi dengan A–D.',competition_note_too_long:'Keterangan lomba terlalu panjang.'};throw new Error(map[d.error]||d.message||d.error||'Data belum berhasil diproses.')}
     return d;
   }
+  function paintPeriod(){
+    document.querySelectorAll('.period button').forEach(b=>{const on=b.dataset.period===period;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
+    $('title').textContent='Nilai Ekskul Eksternal — '+LABEL[period];
+    $('semester-pill').textContent=(semesterNo?'Semester '+semesterNo+' · ':'')+LABEL[period];
+    $('save-btn').textContent='Simpan Nilai '+LABEL[period];
+    $('footer').textContent='Data tersimpan langsung ke CQlass dan digunakan pada '+RAPOR[period]+' serta rekap Kabid Kegiatan.';
+  }
+  function setGrades(g){['activity_grade','skill_grade','competition_grade'].forEach(n=>{document.querySelectorAll('input[name="'+n+'"]').forEach(i=>{i.checked=!!g&&i.value===g[n]})});$('competition-note').value=g?.competition_note||''}
+  const gradeText=g=>g?'Kehadiran '+esc(g.activity_grade)+' · Kemampuan '+esc(g.skill_grade)+' · Prestasi '+esc(g.competition_grade):'<span class="empty">belum diisi</span>';
+  function paintSaved(){
+    const box=$('saved-box');
+    if(!saved.length){box.className='saved';box.innerHTML='';return}
+    box.className='saved show';
+    box.innerHTML='<b>Nilai yang sudah tersimpan</b>'+saved.map(a=>'<div class="row"><span>'+esc(a.activity_name)+'</span><span class="tag">PTS</span>'+gradeText(a.PTS)+'<span class="tag">SAS</span>'+gradeText(a.SAS)+'</div>').join('');
+  }
+  // Isi otomatis: nama ekskul dari data yang ada, nilai dari periode yang sedang dipilih (kalau sudah pernah diisi).
+  function fillFromSaved(){
+    const name=$('activity-name').value.trim().toLowerCase();
+    const a=saved.find(x=>String(x.activity_name||'').toLowerCase()===name)||saved[0];
+    if(!a){setGrades(null);return}
+    if(!name)$('activity-name').value=a.activity_name||'';
+    setGrades(a[period]);
+  }
+  async function loadSaved(){
+    saved=[];paintSaved();$('activity-list').innerHTML='';
+    const sid=$('student-id').value;if(!sid){setGrades(null);return}
+    try{
+      const d=await api('student_grades',{student_id:sid});
+      saved=d.activities||[];
+      $('activity-list').innerHTML=saved.map(a=>'<option value="'+esc(a.activity_name)+'">').join('');
+      paintSaved();$('activity-name').value='';fillFromSaved();
+      const a=saved[0];
+      if(a&&a[period])showStatus('Nilai '+LABEL[period]+' siswa ini sudah ada. Ubah bila perlu, lalu simpan ulang.','info');
+      else if(a&&period==='SAS'&&a.PTS)showStatus('Nama ekskul diambil dari data PTS. Silakan isi nilai SAS.','info');
+      else showStatus('','');
+    }catch(e){showStatus(e.message,'bad')}
+  }
   async function init(){
-    buildGrades();
+    buildGrades();paintPeriod();
     try{
       const d=await api('bootstrap');
       $('class-id').innerHTML='<option value="">Pilih kelas...</option>'+d.classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||c.code)+'</option>').join('');
       $('class-id').disabled=false;
       $('year-pill').textContent='Tahun Ajaran '+d.academic_year;
-      $('semester-pill').textContent='Semester '+d.semester_no+' · PTS';
-      showStatus('Form siap diisi. Hanya siswa yang tidak ikut ekskul internal yang akan muncul.','ok');
+      semesterNo=d.semester_no;paintPeriod();
+      showStatus('Pastikan periode '+LABEL[period]+' sudah benar, lalu pilih kelas dan siswa.','ok');
     }catch(e){$('class-id').innerHTML='<option value="">Gagal memuat kelas</option>';showStatus(e.message||'Gagal memuat data kelas.','bad')}
   }
   async function loadStudents(){
-    const classId=$('class-id').value;$('student-id').disabled=true;$('student-id').innerHTML='<option value="">Memuat siswa...</option>';showStatus('','');
+    const classId=$('class-id').value;$('student-id').disabled=true;$('student-id').innerHTML='<option value="">Memuat siswa...</option>';showStatus('','');saved=[];paintSaved();
     if(!classId){$('student-id').innerHTML='<option value="">Pilih kelas terlebih dahulu</option>';return}
     try{
       const d=await api('students',{class_id:classId});
@@ -91,15 +139,18 @@
     }catch(e){$('student-id').innerHTML='<option value="">Gagal memuat siswa</option>';showStatus(e.message,'bad')}
   }
   function gradeValue(name){return document.querySelector('input[name="'+name+'"]:checked')?.value||''}
-  function clearForm(){const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;if(cls)loadStudents();else{$('student-id').disabled=true;$('student-id').innerHTML='<option value="">Pilih kelas terlebih dahulu</option>'}showStatus('','')}
+  function clearForm(){const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;saved=[];paintSaved();if(cls)loadStudents();else{$('student-id').disabled=true;$('student-id').innerHTML='<option value="">Pilih kelas terlebih dahulu</option>'}showStatus('','')}
   async function save(e){
     e.preventDefault();showStatus('','');
-    const payload={class_id:$('class-id').value,student_id:$('student-id').value,activity_name:$('activity-name').value.trim(),activity_grade:gradeValue('activity_grade'),skill_grade:gradeValue('skill_grade'),competition_grade:gradeValue('competition_grade'),competition_note:$('competition-note').value.trim()};
+    const payload={assessment_period:period,class_id:$('class-id').value,student_id:$('student-id').value,activity_name:$('activity-name').value.trim(),activity_grade:gradeValue('activity_grade'),skill_grade:gradeValue('skill_grade'),competition_grade:gradeValue('competition_grade'),competition_note:$('competition-note').value.trim()};
     if(!payload.class_id||!payload.student_id||!payload.activity_name||!payload.activity_grade||!payload.skill_grade||!payload.competition_grade){showStatus('Lengkapi kelas, nama siswa, nama ekstrakurikuler, serta tiga nilai A–D.','bad');return}
     $('save-btn').disabled=true;$('save-btn').textContent='Menyimpan...';
-    try{const d=await api('save',payload);showStatus('✓ '+d.message+' Data langsung terbaca di Rapor PTS dan Kabid Kegiatan.','ok');const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;await loadStudents();window.scrollTo({top:0,behavior:'smooth'})}catch(err){showStatus(err.message||'Nilai belum berhasil disimpan.','bad')}finally{$('save-btn').disabled=false;$('save-btn').textContent='Simpan Nilai PTS'}
+    try{const d=await api('save',payload);showStatus(d.message+' Data langsung terbaca di '+RAPOR[period]+' dan Kabid Kegiatan.','ok');const cls=$('class-id').value;$('grade-form').reset();$('class-id').value=cls;saved=[];paintSaved();await loadStudents();showStatus(d.message+' Data langsung terbaca di '+RAPOR[period]+' dan Kabid Kegiatan.','ok');window.scrollTo({top:0,behavior:'smooth'})}catch(err){showStatus(err.message||'Nilai belum berhasil disimpan.','bad')}finally{$('save-btn').disabled=false;paintPeriod()}
   }
+  document.querySelectorAll('.period button').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;paintPeriod();if($('student-id').value){fillFromSaved();showStatus('Periode diganti ke '+LABEL[period]+'.','info')}}));
   $('class-id').addEventListener('change',loadStudents);
+  $('student-id').addEventListener('change',loadSaved);
+  $('activity-name').addEventListener('change',fillFromSaved);
   $('grade-form').addEventListener('submit',save);
   $('reset-btn').addEventListener('click',clearForm);
   init();

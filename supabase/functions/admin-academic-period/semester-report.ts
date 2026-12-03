@@ -53,10 +53,10 @@ async function partnerOf(classId:string,p:any){
 }
 
 // Ekskul per siswa untuk Rapor IKM: anggota aktif + siswa yang sudah dinilai, ekskul luar sekolah juga ikut.
-// Semester 1: hanya nilai ekskul yang diinput/diubah 1 Nov - 31 Des (WIB); anggota tanpa nilai di rentang itu tidak tampil. Pramuka tetap dari Pembina Pramuka.
-export function ekskulInputWindow(yearName:string,semesterNo:number){if(Number(semesterNo)!==1)return null;const y=Number((text(yearName).match(/\d{4}/)||[])[0]);if(!y)return null;return{from:Date.parse(`${y}-11-01T00:00:00+07:00`),to:Date.parse(`${y+1}-01-01T00:00:00+07:00`)}}
-const inWindow=(w:any,a:any)=>[a?.updated_at,a?.created_at].some((v:any)=>{const t=Date.parse(text(v));return Number.isFinite(t)&&t>=w.from&&t<w.to});
-const PERIOD_RANK:Record<string,number>={SEMESTER:3,PAS:3,PTS:1};
+// Nilai PTS dan SAS disimpan di slot terpisah (assessment_period). Rapor IKM hanya membaca slot SAS (SEMESTER/PAS/SAS),
+// jadi nilai PTS yang diedit kapan pun tidak ikut masuk. Anggota tanpa nilai SAS tidak tampil. Pramuka tetap dari Pembina Pramuka.
+const SAS_PERIODS=new Set(['SEMESTER','PAS','SAS']);
+const isSas=(a:any)=>SAS_PERIODS.has(text(a?.assessment_period).toUpperCase());
 async function ekskulByStudent(p:any,ids:string[]){
  const out=new Map<string,any[]>();if(!ids.length)return out;
  const [mem,ass,ext,extAss,pram]=await Promise.all([
@@ -66,11 +66,10 @@ async function ekskulByStudent(p:any,ids:string[]){
   all(()=>db.from('extracurricular_external_assessments').select('id,student_id,external_student_id,assessment_period,activity_grade,skill_grade,competition_grade,created_at,updated_at').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('student_id',ids).order('id',{ascending:true})),
   // Pramuka wajib: nilai dari Pembina Pramuka (tabel terpisah, bukan anggota ekskul). Gagal baca = baris Pramuka kosong.
   db.from('pramuka_assessments').select('student_id,grade').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('student_id',ids).then((r:any)=>r.error?[]:(r.data||[]))]);
- const win=ekskulInputWindow(p.year?.name,p.semester_no);
- if(win){const a2=ass.filter((a:any)=>inWindow(win,a)),x2=extAss.filter((a:any)=>inWindow(win,a));const xs=new Set(x2.map((a:any)=>text(a.external_student_id)));ass.splice(0,ass.length,...a2);extAss.splice(0,extAss.length,...x2);mem.splice(0,mem.length);ext.splice(0,ext.length,...ext.filter((e:any)=>xs.has(text(e.id))))}
+ {const a2=ass.filter(isSas),x2=extAss.filter(isSas);const xs=new Set(x2.map((a:any)=>text(a.external_student_id)));ass.splice(0,ass.length,...a2);extAss.splice(0,extAss.length,...x2);mem.splice(0,mem.length);ext.splice(0,ext.length,...ext.filter((e:any)=>xs.has(text(e.id))))}
  const eids=[...new Set([...mem,...ass].map((x:any)=>text(x.extracurricular_id)).filter(Boolean))];
  const names=new Map<string,string>();if(eids.length){for(const e of await rows(db.from('extracurriculars').select('id,name').in('id',eids)))names.set(text(e.id),text(e.name))}
- const best=new Map<string,any>();const keep=(k:string,a:any)=>{const o=best.get(k);if(!o||(PERIOD_RANK[text(a.assessment_period).toUpperCase()]||0)>=(PERIOD_RANK[text(o.assessment_period).toUpperCase()]||0))best.set(k,a)};
+ const best=new Map<string,any>();const keep=(k:string,a:any)=>{best.set(k,a)};
  for(const a of ass)keep(`${a.student_id}|${a.extracurricular_id}`,a);for(const a of extAss)keep(`${a.student_id}|x${a.external_student_id}`,a);
  const push=(sid:string,item:any)=>{if(!out.has(sid))out.set(sid,[]);const list=out.get(sid)!;if(!list.some((x:any)=>x.key===item.key))list.push(item)};
  const grades=(a:any)=>({activity:text(a?.activity_grade).toUpperCase(),skill:text(a?.skill_grade).toUpperCase(),competition:text(a?.competition_grade).toUpperCase(),rating:text(a?.final_rating),remarks:text(a?.final_remarks)});
