@@ -13,10 +13,10 @@ root.insertAdjacentHTML('beforeend','<section class="rpv-paper">Halaman baru</se
 assert.equal(d.querySelectorAll('.rpv-paper>.rpv-wm').length,4,'beforeprint adds the missing watermark');
 // Gaya: samar, di tengah A4, tidak menghalangi klik.
 const core=fs.readFileSync('app-core.js','utf8');
-assert(/\.rpv-paper>\.rpv-wm\{position:absolute!important;left:45mm!important;top:88\.5mm!important;width:120mm!important;height:120mm!important;[^}]*opacity:\.07!important;[^}]*pointer-events:none/.test(core));
+assert(/\.rpv-paper>\.rpv-wm\{position:absolute!important;left:45mm!important;top:88\.5mm!important;width:120mm!important;height:120mm!important;[^}]*opacity:\.13!important;[^}]*pointer-events:none/.test(core));
 assert.equal(core.split("const root=document.getElementById('rpv-preview');rpAddWatermarks(root);rpWaitForImages(root)").length-1,2,'both PTS and Akhir Semester previews add watermarks');
 // Simpan PDF (kedua renderer) memasang watermark sebelum memfoto halaman.
 for(const f of ['rapor-pdf-preview-sync.js','rapor-attendance-effective-guard.js'])assert(fs.readFileSync(f,'utf8').includes("try{if(window.rpAddWatermarks)window.rpAddWatermarks(el)}catch(_){}"),f);
 assert(fs.existsSync('logo_sd.png'));
 dom.window.close();
-console.log('PASS rapor watermark: one CQ logo per page (PTS & Akhir Semester), no duplicates, added before print and PDF, faint and centred.');
+console.log('PASS rapor watermark: one CQ logo per page (PTS & Akhir Semester), no duplicates, added before print and PDF, visible in print and centred.');
