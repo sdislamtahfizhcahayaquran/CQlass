@@ -39,6 +39,11 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
 .btn.sm{height:32px;padding:0 10px;font-size:12px}
 .empty{padding:28px;text-align:center;color:#6b8589;border:1px dashed #cfe0dc;border-radius:12px}
 .hide{display:none!important}
+.ic{width:15px;height:15px;vertical-align:-3px;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;gap:6px}
+.badge .ic{width:13px;height:13px;vertical-align:-2px}
+.stat span .ic{width:14px;height:14px;vertical-align:-3px}
+.keps .ic{width:18px;height:18px;vertical-align:-4px}
 /* daftarkan */
 .reg-grid{display:grid;grid-template-columns:280px 1fr;gap:14px}
 .field label{display:block;font-size:11px;font-weight:800;margin-bottom:5px;color:#527078}
@@ -155,7 +160,8 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
           <h3>Lembar Ujian per Juz</h3>
           <p>Satu sheet per siswa dengan tata letak seperti lembar UKJ yang biasa dipakai (logo, nilai per aspek, predikat, surat, keputusan, catatan, tanda tangan).</p>
           <div class="field" style="margin-bottom:10px"><label>Juz</label><select id="dlJuz"></select></div>
-          <button class="btn alt" id="dlLembar">Download Lembar (.xlsx)</button>
+          <div class="acts" style="justify-content:flex-start"><button class="btn alt" id="dlLembar">Download Lembar (.xlsx)</button><button class="btn ghost" id="dlPdf">Cetak / Simpan PDF</button></div>
+          <p style="margin:10px 0 0">Untuk PDF: setelah jendela cetak terbuka, pilih tujuan <b>Simpan sebagai PDF</b>. Satu siswa satu halaman A4.</p>
         </div>
       </div>
       <div class="status" id="dlMsg" style="margin-top:12px">Data yang diunduh mengikuti tahun ajaran dan semester aktif.</div>
@@ -182,9 +188,9 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
   <div class="preds" id="mPred"></div>
   <div class="sec">Keputusan penguji</div>
   <div class="keps" id="mKep">
-    <button data-k="lulus_lanjut">✅ Lulus<br><small>lanjut juz / surat berikutnya</small></button>
-    <button data-k="mengulang">🔁 Mengulang<br><small>pada surat tertentu</small></button>
-    <button data-k="tidak_lulus">❌ Tidak lulus<br><small>ujian ulang</small></button>
+    <button data-k="lulus_lanjut" data-ic="check">Lulus<br><small>lanjut juz / surat berikutnya</small></button>
+    <button data-k="mengulang" data-ic="repeat">Mengulang<br><small>pada surat tertentu</small></button>
+    <button data-k="tidak_lulus" data-ic="x">Tidak lulus<br><small>ujian ulang</small></button>
   </div>
   <div class="field hide" id="mUlangWrap" style="margin-top:8px"><label>Mengulang pada surat</label><input id="mUlang" placeholder="mis. An-Naba' – Abasa"></div>
   <div class="sec">Catatan penguji</div>
@@ -211,7 +217,17 @@ const predikatOf=t=>PREDIKAT.find(p=>t>=p[0])[1];
 const latinOf=ar=>(PREDIKAT.find(p=>p[1]===ar)||[])[2]||ar||'';
 const SURAT={1:"Al-Fatihah – Al-Baqarah",2:"Al-Baqarah",3:"Al-Baqarah – Ali 'Imran",4:"Ali 'Imran – An-Nisa'",5:"An-Nisa'",6:"An-Nisa' – Al-Ma'idah",7:"Al-Ma'idah – Al-An'am",8:"Al-An'am – Al-A'raf",9:"Al-A'raf – Al-Anfal",10:"Al-Anfal – At-Taubah",11:"At-Taubah – Hud",12:"Hud – Yusuf",13:"Yusuf – Ibrahim",14:"Al-Hijr – An-Nahl",15:"Al-Isra' – Al-Kahf",16:"Al-Kahf – Taha",17:"Al-Anbiya' – Al-Hajj",18:"Al-Mu'minun – Al-Furqan",19:"Al-Furqan – An-Naml",20:"An-Naml – Al-'Ankabut",21:"Al-'Ankabut – Al-Ahzab",22:"Al-Ahzab – Yasin",23:"Yasin – Az-Zumar",24:"Az-Zumar – Fussilat",25:"Asy-Syura' – Al-Jatsiyah",26:"Al-Ahqaf – Qaf",27:"Az-Zariyat – Al-Hadid",28:"Al-Mujadalah – At-Tahrim",29:"Al-Mulk – Al-Mursalat",30:"An-Naba' – An-Nas"};
 const KOMP_SURAT={30:'An Naba - An Naas',29:'Al Mulk - Al Mursalat',28:'Al Mujadalah - At Tahrim',27:'Az Zariyat - Al Hadid',26:'Al Ahqaf - Qaf',25:"Asy Syura' - Al Jatsiyah"};
-const STATUS={menunggu:['⏳ Belum ujian','menunggu'],lulus:['✅ Lulus','lulus'],mengulang:['🔁 Mengulang','mengulang'],tidak_lulus:['❌ Tidak lulus','tidak_lulus']};
+const svg=p=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const ICON={
+  clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  check:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/>'),
+  repeat:svg('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
+  x:svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+  printer:svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),
+  file:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>')
+};
+const STATUS={menunggu:['Belum ujian','menunggu','clock'],lulus:['Lulus','lulus','check'],mengulang:['Mengulang','mengulang','repeat'],tidak_lulus:['Tidak lulus','tidak_lulus','x']};
+const stLabel=st=>ICON[st[2]]+' '+st[0];
 const QUICK=['بارك الله فيك','Perbanyak murojaah agar hafalan semakin kuat.','Perhatikan panjang pendek (mad).','Perhatikan ghunnah.','Perhatikan makhroj huruf.','Masih perlu banyak bantuan, ulangi hafalan sebelum ujian ulang.','Alhamdulillah, pertahankan!'];
 
 let boot=null,data={participants:[],scores:[]},view='board',filt={status:'',juz:''},regJuz='30',cur=null,curKep='lulus_lanjut',curPred='';
@@ -243,7 +259,7 @@ function filtered(skip){
 function renderStats(){
   const base=filtered('status'),c={menunggu:0,lulus:0,mengulang:0,tidak_lulus:0};base.forEach(p=>c[p.status]=(c[p.status]||0)+1);
   E('stats').innerHTML='<button class="stat'+(!filt.status?' on':'')+'" data-s=""><b>'+base.length+'</b><span>Semua peserta</span></button>'+
-    Object.keys(STATUS).map(s=>'<button class="stat st-'+s+(filt.status===s?' on':'')+'" data-s="'+s+'"><b>'+c[s]+'</b><span>'+STATUS[s][0]+'</span></button>').join('');
+    Object.keys(STATUS).map(s=>'<button class="stat st-'+s+(filt.status===s?' on':'')+'" data-s="'+s+'"><b>'+c[s]+'</b><span>'+stLabel(STATUS[s])+'</span></button>').join('');
   E('stats').querySelectorAll('.stat').forEach(b=>b.onclick=()=>{filt.status=b.dataset.s;renderBoard()});
 }
 function renderJuzbar(){
@@ -263,11 +279,12 @@ function renderBoard(){
     const s=scoreById(p.latest_score_id),st=STATUS[p.status]||STATUS.menunggu;
     const res=s?' · Nilai <b>'+esc(s.total_nilai)+'</b> '+esc(latinOf(s.predikat))+' · '+esc(fmtDate(s.tanggal))+(p.attempts>1?' · ujian ke-'+p.attempts:''):'';
     const ul=s&&s.keputusan_penguji==='mengulang'&&s.keputusan_detail?' · ulang: '+esc(s.keputusan_detail):'';
-    return '<div class="row"><div><div class="nm">'+esc(p.student_name)+'</div><div class="sub">'+esc(p.class_name)+' · <b>'+esc(juzLabel(p))+'</b> · <span class="badge b-'+st[1]+'">'+st[0]+'</span>'+res+ul+(p.musyrif_name?' · Musyrif: '+esc(p.musyrif_name):'')+'</div></div>'+
+    return '<div class="row"><div><div class="nm">'+esc(p.student_name)+'</div><div class="sub">'+esc(p.class_name)+' · <b>'+esc(juzLabel(p))+'</b> · <span class="badge b-'+st[1]+'">'+stLabel(st)+'</span>'+res+ul+(p.musyrif_name?' · Musyrif: '+esc(p.musyrif_name):'')+'</div></div>'+
       '<div class="acts">'+(p.status==='lulus'?'<button class="btn ghost sm" data-a="edit" data-id="'+p.id+'">Lihat / Ubah</button>':'<button class="btn sm" data-a="uji" data-id="'+p.id+'">'+(p.attempts?'Ujian Ulang':'Mulai Ujian')+'</button>'+(p.attempts?'<button class="btn ghost sm" data-a="edit" data-id="'+p.id+'">Ubah nilai terakhir</button>':''))+
+      (s?'<button class="btn ghost sm" data-a="print" data-id="'+p.id+'" title="Cetak atau simpan lembar ujian sebagai PDF">'+ICON.printer+' Cetak / PDF</button>':'')+
       (p.attempts?'':'<button class="btn danger sm" data-a="del" data-id="'+p.id+'" title="Hapus dari daftar">Hapus</button>')+'</div></div>';
   }).join('');
-  E('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const p=data.participants.find(x=>x.id===b.dataset.id);if(b.dataset.a==='del')unregister(p);else openExam(p,b.dataset.a==='edit')});
+  E('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const p=data.participants.find(x=>x.id===b.dataset.id),a=b.dataset.a;if(a==='del')unregister(p);else if(a==='print')printLembar([scoreById(p.latest_score_id)],'Lembar '+p.student_name+' '+juzLabel(p));else openExam(p,a==='edit')});
 }
 ['fType','fKelas','fGender'].forEach(id=>E(id).onchange=renderBoard);E('fCari').oninput=renderBoard;
 async function unregister(p){if(!confirm('Hapus '+p.student_name+' ('+juzLabel(p)+') dari daftar peserta?'))return;try{await api({action:'unregister',id:p.id});toast('Dihapus dari daftar');await load()}catch(e){alert(e.message)}}
@@ -311,7 +328,8 @@ function recalc(auto){
 }
 function renderPred(){E('mPred').innerHTML=PREDIKAT.map(p=>'<button type="button" class="'+(curPred===p[1]?'on':'')+'" data-p="'+p[1]+'" title="'+p[2]+'">'+p[1]+' <small style="font-size:10px">'+p[2]+'</small></button>').join('');E('mPred').querySelectorAll('button').forEach(b=>b.onclick=()=>{curPred=b.dataset.p;cur.predManual=true;renderPred()})}
 function setKep(k){curKep=k;E('mKep').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));E('mUlangWrap').classList.toggle('hide',k!=='mengulang')}
-E('mKep').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur.kepManual=true;setKep(b.dataset.k)});
+E('mKep').querySelectorAll('button').forEach(b=>{b.insertAdjacentHTML('afterbegin',ICON[b.dataset.ic]+' ');b.onclick=()=>{cur.kepManual=true;setKep(b.dataset.k)}});
+E('mPrint').insertAdjacentHTML('afterbegin',ICON.printer+' ');E('dlPdf').insertAdjacentHTML('afterbegin',ICON.printer+' ');E('dlLembar').insertAdjacentHTML('afterbegin',ICON.file+' ');E('dlRekap').insertAdjacentHTML('afterbegin',ICON.file+' ');
 document.addEventListener('click',e=>{const b=e.target.closest('.ctr button[data-k]');if(!b)return;const i=E(b.dataset.k);i.value=Math.max(0,(Number(i.value)||0)+Number(b.dataset.d));recalc()});
 document.addEventListener('input',e=>{if(e.target.closest('#modal .ctr'))recalc()});
 E('mQuick').innerHTML=QUICK.map(q=>'<button type="button">'+esc(q)+'</button>').join('');
@@ -353,22 +371,25 @@ E('mSave').onclick=async()=>{
   try{const j=await api(formBody());cur.score_id=j.data.id;toast(j.message);await load();E('modal').classList.add('hide')}
   catch(e){alert(e.message)}finally{E('mSave').disabled=false}
 };
-E('mPrint').onclick=()=>{const b=formBody();printLembar({...b,student_name:cur.student_name,class_name:cur.class_name,musyrif_name:cur.musyrif_name,penguji_name:boot?.penguji_name||'',total_nilai:recalc(false),kelancaran_bantuan:b.kelancaran_bantuan},cur)};
+E('mPrint').onclick=()=>{const b=formBody();printLembar([{...b,student_name:cur.student_name,class_name:cur.class_name,musyrif_name:cur.musyrif_name,penguji_name:boot?.penguji_name||'',total_nilai:recalc(false)}],'Lembar '+cur.student_name+' '+juzLabel(cur))};
 
 /* ---------- Cetak (PDF dari browser) ---------- */
-function printLembar(s){
+function lembarHtml(s){
   const isK=s.exam_type==='komprehensif',logo=new URL('logo_sd.png',location.href).href;
   const predRows=PREDIKAT.map(p=>'<div class="pr'+(p[1]===s.predikat?' on':'')+'">'+p[1]+'</div>').join('');
   let body;
   if(!isK){body='<table><tr><th colspan="4">LEMBAR UJIAN KENAIKAN JUZ</th><th rowspan="2">TOTAL NILAI</th></tr><tr><th>NILAI AWAL</th><th colspan="2">PENGURANGAN POIN</th><th>NILAI AKHIR</th></tr>'+ASPEK.map(([k,l,p],i)=>'<tr><td><b>'+l+'</b><br><small>Poin awal '+p+'</small></td><td>Tanbih<br><b>'+(s[k+'_tanbih']||0)+'</b></td><td>Bantuan<br><b>'+(s[k+'_bantuan']||0)+'</b></td><td><b>'+Math.max(0,p-(s[k+'_bantuan']||0))+'</b></td>'+(i===0?'<td rowspan="4" class="tot"><b class="big">'+s.total_nilai+'</b><div class="lab">PREDIKAT</div>'+predRows+'</td>':'')+'</tr>').join('')+'</table><table><tr><th style="width:30%">UJIAN JUZ</th><th>SURAT YANG DIUJIKAN</th></tr><tr><td class="big">'+esc(s.juz)+'</td><td>'+esc(s.surat_diujikan)+'</td></tr></table>'}
   else{const d=s.comprehensive_data.juz;body='<table><tr><th>Urutan Juz</th>'+KOMP_JUZ.map(j=>'<th>'+j+'</th>').join('')+'<th>TOTAL NILAI</th></tr>'+ASPEK.map(([k,l,p],i)=>'<tr><td><b>'+l+'</b><br><small>Bantuan</small></td>'+d.map(x=>'<td>'+x[k].bantuan+'</td>').join('')+(i===0?'<td rowspan="5" class="tot"><b class="big">'+String(s.total_nilai).replace('.',',')+'</b><div class="lab">PREDIKAT</div>'+predRows+'</td>':'')+'</tr>').join('')+'<tr><td><b>Nilai Perjuz</b></td>'+d.map(x=>'<td><b>'+Math.max(0,100-ASPEK.reduce((n,[k])=>n+x[k].bantuan,0))+'</b></td>').join('')+'</tr></table><table><tr><th colspan="2">UJIAN KOMPREHENSIF — SURAT YANG DIUJIKAN</th></tr>'+KOMP_JUZ.map(j=>'<tr><td style="width:20%">'+j+'</td><td>'+KOMP_SURAT[j]+'</td></tr>').join('')+'</table>'}
   const kep=['lulus_lanjut','mengulang','tidak_lulus'].map((k,i)=>'<div'+(s.keputusan_penguji===k||(k==='lulus_lanjut'&&s.keputusan_penguji==='lulus')?' class="on"':'')+'>'+(i+1)+'. '+['Lulus lanjut juz / surat berikutnya','Mengulang pada surat '+(k==='mengulang'&&s.keputusan_detail?'<u>'+esc(s.keputusan_detail)+'</u>':'______________'),'Tidak lulus / ujian ulang'][i]+'</div>').join('');
-  const w=open('','_blank');
-  w.document.write('<!doctype html><title>Lembar '+esc(s.student_name)+'</title><style>@page{size:A4;margin:12mm}body{font:11px Arial,sans-serif;color:#111}header{display:flex;gap:12px;align-items:center;margin-bottom:10px}header img{width:62px}header b{font-size:13px}.fc{margin-left:auto;text-decoration:underline}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #111;padding:6px;text-align:center}th{background:#f1efe6}.meta td{text-align:left}.big{font-size:20px;font-weight:900}.tot{width:22%}.lab{background:#f1efe6;font-weight:700;margin:6px -6px 4px;padding:3px;border-top:1px solid #111;border-bottom:1px solid #111}.pr{padding:2px;font-size:13px}.pr.on{background:#fde9b8;font-weight:700}.dec{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111}.dec>div{padding:8px}.dec>div+div{border-left:1px solid #111}.dec .on{font-weight:700;text-decoration:underline}.sig{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.sig div{padding-top:4px}.sig span{display:block;height:48px}</style>'+
+  return '<section class="pg">'+
   '<header><img src="'+logo+'"><div><b>SD ISLAM TAHFIZH CAHAYA QUR\'AN</b><br>Mendidik dengan al-qur\'an lebih dini</div><div class="fc">Form Ujian '+(isK?'Komprehensif':'kenaikan Juz')+'</div></header>'+
   '<table class="meta" style="width:60%"><tr><td style="width:35%">Nama Santri</td><td><b>'+esc(s.student_name)+'</b></td></tr><tr><td>Kelas/Rombel</td><td>'+esc(s.class_name)+'</td></tr></table>'+body+
   '<div class="dec"><div><b>Keputusan penguji</b><br>Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :'+kep+'</div><div><b>Catatan penguji</b><br>'+esc(s.catatan||'')+'</div></div>'+
-  '<p style="text-align:right">Depok, '+esc(fmtDate(s.tanggal))+'</p><div class="sig"><div>Musyrif/ah halaqoh<span></span>'+esc(s.musyrif_name||'_______________________')+'</div><div>Kabid Qur\'an<span></span>'+esc(boot?.kabid_name||'')+'</div><div>Penguji<span></span>'+esc(s.penguji_name||'')+'</div></div><script>onload=()=>setTimeout(()=>print(),300)<\/script>');
+  '<p style="text-align:right">Depok, '+esc(fmtDate(s.tanggal))+'</p><div class="sig"><div>Musyrif/ah halaqoh<span></span>'+esc(s.musyrif_name||'_______________________')+'</div><div>Kabid Qur\'an<span></span>'+esc(boot?.kabid_name||'')+'</div><div>Penguji<span></span>'+esc(s.penguji_name||'')+'</div></div></section>';
+}
+function printLembar(list,title){
+  const w=open('','_blank');if(!w)return alert('Jendela cetak diblokir browser. Izinkan pop-up untuk CQlass.');
+  w.document.write('<!doctype html><title>'+esc(title||'Lembar Ujian')+'</title><style>@page{size:A4;margin:12mm}body{font:11px Arial,sans-serif;color:#111}header{display:flex;gap:12px;align-items:center;margin-bottom:10px}header img{width:62px}header b{font-size:13px}.fc{margin-left:auto;text-decoration:underline}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #111;padding:6px;text-align:center}th{background:#f1efe6}.meta td{text-align:left}.big{font-size:20px;font-weight:900}.tot{width:22%}.lab{background:#f1efe6;font-weight:700;margin:6px -6px 4px;padding:3px;border-top:1px solid #111;border-bottom:1px solid #111}.pr{padding:2px;font-size:13px}.pr.on{background:#fde9b8;font-weight:700}.dec{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111}.dec>div{padding:8px}.dec>div+div{border-left:1px solid #111}.dec .on{font-weight:700;text-decoration:underline}.sig{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.sig div{padding-top:4px}.sig span{display:block;height:48px}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style>'+list.map(lembarHtml).join('')+'<script>onload=()=>setTimeout(()=>print(),400)<\/script>');
   w.document.close();
 }
 
@@ -392,7 +413,7 @@ E('dlRekap').onclick=async()=>{
     ws.mergeCells('A1:N1');ws.getCell('A1').value='REKAP PESERTA UKJ & KOMPREHENSIF — '+(boot?.academic_year||'')+' Semester '+(boot?.semester_no||'');ws.getCell('A1').font={bold:true,size:13};
     ws.getRow(3).values=['No','Nama Santri','Kelas','Banin/Banat','Musyrif/ah','Ujian','Juz','Status','Ujian ke-','Tanggal Terakhir','Total Nilai','Predikat','Keputusan','Catatan'];
     const ps=[...data.participants].sort(sortP);
-    ps.forEach((p,i)=>{const s=scoreById(p.latest_score_id);ws.addRow([i+1,p.student_name,p.class_name,p.gender_group,p.musyrif_name,p.exam_type==='komprehensif'?'Komprehensif':'UKJ',p.exam_type==='komprehensif'?'30–25':Number(p.juz),STATUS[p.status][0].replace(/^\S+ /,''),p.attempts||'',s?xd(s.tanggal):'',s?Number(s.total_nilai):'',s?latinOf(s.predikat)+' ('+s.predikat+')':'',kepText(s),s?.catatan||''])});
+    ps.forEach((p,i)=>{const s=scoreById(p.latest_score_id);ws.addRow([i+1,p.student_name,p.class_name,p.gender_group,p.musyrif_name,p.exam_type==='komprehensif'?'Komprehensif':'UKJ',p.exam_type==='komprehensif'?'30–25':Number(p.juz),STATUS[p.status][0],p.attempts||'',s?xd(s.tanggal):'',s?Number(s.total_nilai):'',s?latinOf(s.predikat)+' ('+s.predikat+')':'',kepText(s),s?.catatan||''])});
     styleTable(ws,3,14);[5,28,11,12,24,13,7,13,9,14,10,22,24,50].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.getColumn(10).numFmt='dd/mm/yyyy';
     const fills={'Belum ujian':'FFFDF3DC','Lulus':'FFDCF5E8','Mengulang':'FFE0EBFF','Tidak lulus':'FFFDE2DF'};
     ws.eachRow((r,i)=>{if(i>3){const f=fills[r.getCell(8).value];if(f)r.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:f}}}});
@@ -455,8 +476,10 @@ function lembarSheet(wb,s,logoId,usedNames){
   }
   const mid=K?'E':'C',midN=K?5:3,midNext=K?'F':'D';
   merge('B'+r+':'+mid+r);cell('B'+r,'Keputusan penguji',{bold:true,fill:true});merge(midNext+r+':'+last+r);cell(midNext+r,'Catatan penguji',{bold:true,fill:true});
-  const kepLines=['Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :','1. Lulus lanjut juz / surat berikutnya'+(['lulus','lulus_lanjut'].includes(s.keputusan_penguji)?'  ✔':''),'2. Mengulang pada surat '+(s.keputusan_penguji==='mengulang'?(s.keputusan_detail||'')+'  ✔':'______________'),'3. Tidak lulus / ujian ulang'+(s.keputusan_penguji==='tidak_lulus'?'  ✔':'')];
-  merge('B'+(r+1)+':'+mid+(r+6));cell('B'+(r+1),kepLines.join('\n'),{align:{vertical:'top',wrapText:true}});
+  // Keputusan yang dipilih ditulis tebal + bergaris bawah (seperti dilingkari di lembar kertas)
+  const kp=s.keputusan_penguji==='lulus'?'lulus_lanjut':s.keputusan_penguji;
+  const kepRich=[{text:'Berdasarkan hasil ujian dan nilai akhir keseluruhan surat yang diuji maka dinyatakan :\n'}].concat([['lulus_lanjut','1. Lulus lanjut juz / surat berikutnya'],['mengulang','2. Mengulang pada surat '+(kp==='mengulang'?(s.keputusan_detail||''):'______________')],['tidak_lulus','3. Tidak lulus / ujian ulang']].map(([k,t],i)=>({text:t+(i<2?'\n':''),font:kp===k?{bold:true,underline:true,size:10,color:{argb:'FF08746F'}}:{size:10}})));
+  merge('B'+(r+1)+':'+mid+(r+6));cell('B'+(r+1),{richText:kepRich},{align:{vertical:'top',wrapText:true}});
   merge(midNext+(r+1)+':'+last+(r+6));cell(midNext+(r+1),s.catatan||'',{align:{vertical:'top',wrapText:true}});
   box(r,2,r+6,lastN);
   const rs=r+8;cell(last+rs,'Depok, '+fmtDate(s.tanggal),{align:{horizontal:'right'}});
@@ -480,6 +503,13 @@ E('dlLembar').onclick=async()=>{
     const label=sel==='ALL'?'Semua Juz':sel==='K'?'Komprehensif':'Juz '+sel;
     await saveWb(wb,'Lembar UKJ '+label+' '+periodTag()+'.xlsx');E('dlMsg').textContent='Lembar terunduh: '+list.length+' siswa ('+label+').';
   }catch(e){E('dlMsg').textContent='Gagal: '+e.message}finally{E('dlLembar').disabled=false}
+};
+function lembarList(sel){return data.participants.filter(p=>p.latest_score_id&&(sel==='ALL'||(sel==='K'?p.exam_type==='komprehensif':p.exam_type==='ukj'&&String(p.juz)===sel))).sort(sortP).map(p=>scoreById(p.latest_score_id)).filter(Boolean)}
+E('dlPdf').onclick=()=>{
+  const sel=E('dlJuz').value;if(!sel)return;
+  const list=lembarList(sel);if(!list.length){E('dlMsg').textContent='Belum ada siswa yang sudah ujian untuk pilihan ini.';return}
+  const label=sel==='ALL'?'Semua Juz':sel==='K'?'Komprehensif':'Juz '+sel;
+  printLembar(list,'Lembar UKJ '+label+' '+periodTag());E('dlMsg').textContent='Jendela cetak dibuka: '+list.length+' lembar ('+label+'). Pilih "Simpan sebagai PDF" untuk menyimpan.';
 };
 function renderDlJuz(){
   const done=new Map();data.participants.filter(p=>p.latest_score_id).forEach(p=>{const k=p.exam_type==='komprehensif'?'K':String(p.juz);done.set(k,(done.get(k)||0)+1)});
