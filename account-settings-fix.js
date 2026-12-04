@@ -173,7 +173,9 @@
     const roles=Array.isArray(u.roles)?u.roles.map(function(x){return String(x||'').toLowerCase();}):[];
     // Guru partner juga menandatangani rapor (halaman Komentar), sama seperti walas.
     const partner=role==='guru_partner'||role==='partner'||roles.includes('guru_partner')||roles.includes('partner');
-    return role==='walas'||role==='pimpinan'||role==='admin'||u.is_walas===true||roles.includes('walas')||partner;
+    // Kabid Qur'an menandatangani lembar UKJ & Komprehensif (tanda tangan yang sama).
+    const kabidQuran=[role].concat(roles).some(function(r){return r.replace(/[\s-]+/g,'_')==='kabid_quran';});
+    return role==='walas'||role==='pimpinan'||role==='admin'||u.is_walas===true||roles.includes('walas')||partner||kabidQuran;
   };
 
   /* ---------- Reliable signature image processing ---------- */

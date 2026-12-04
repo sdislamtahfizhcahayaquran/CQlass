@@ -39,7 +39,6 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
 .btn.sm{height:32px;padding:0 10px;font-size:12px}
 .empty{padding:28px;text-align:center;color:#6b8589;border:1px dashed #cfe0dc;border-radius:12px}
 .hide{display:none!important}
-#ttdPad{width:100%;max-width:600px;aspect-ratio:600/220;border:1px dashed #9fc3bd;border-radius:10px;background:#fff repeating-linear-gradient(0deg,transparent 0 164px,#e3eeeb 164px 165px,transparent 165px 220px);touch-action:none;cursor:crosshair;display:block}
 .ttd-now{min-height:120px;border:1px solid #e3eeeb;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;padding:10px;color:#6b8589}
 .ttd-now img{max-height:110px;max-width:100%}
 .ic{width:15px;height:15px;vertical-align:-3px;flex:0 0 auto}
@@ -173,23 +172,11 @@ body{margin:0;background:#f5f8f8;color:#17343a;font-family:Inter,system-ui,-appl
 
     <!-- TANDA TANGAN KABID -->
     <section id="v-ttd" class="hide">
-      <div class="dl-grid">
-        <div class="dl-card">
-          <h3>Tanda tangan yang dipakai sekarang</h3>
-          <p>Tampil otomatis di kolom <b>Kabid Qur'an</b> pada semua lembar cetak/PDF dan Excel. Tanda tangan ini sama dengan tanda tangan guru di rapor.</p>
-          <div class="ttd-now" id="ttdNow"></div>
-          <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn danger sm hide" id="ttdDel">Hapus tanda tangan</button></div>
-        </div>
-        <div class="dl-card" id="ttdEdit">
-          <h3>Buat atau ganti tanda tangan</h3>
-          <p>Gambar langsung di kotak (pakai jari, stylus, atau mouse), atau unggah foto/scan tanda tangan.</p>
-          <canvas id="ttdPad" width="600" height="220"></canvas>
-          <div class="acts" style="justify-content:flex-start;margin-top:10px">
-            <button class="btn ghost sm" id="ttdClear">Bersihkan</button>
-            <label class="btn ghost sm" style="cursor:pointer">Unggah gambar<input type="file" id="ttdFile" accept="image/png,image/jpeg" hidden></label>
-            <button class="btn sm" id="ttdSave">Simpan tanda tangan</button>
-          </div>
-        </div>
+      <div class="dl-card" style="max-width:560px">
+        <h3>Tanda tangan Kabid Qur'an</h3>
+        <p>Tampil otomatis di kolom <b>Kabid Qur'an</b> pada semua lembar cetak/PDF dan Excel. Tanda tangan ini sama dengan yang ada di menu <b>Profil</b>.</p>
+        <div class="ttd-now" id="ttdNow"></div>
+        <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm hide" id="ttdOpen">Ubah di Profil</button></div>
       </div>
       <div class="status" id="ttdMsg" style="margin-top:12px"></div>
     </section>
@@ -571,35 +558,23 @@ function renderDlJuz(){
 }
 
 /* ---------- Tanda tangan Kabid ---------- */
-const pad=E('ttdPad'),pctx=pad.getContext('2d');let drawing=false,padDirty=false,lastPt=null;
-function padClear(){pctx.clearRect(0,0,pad.width,pad.height);padDirty=false}
-function padPoint(e){const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}}
-pad.addEventListener('pointerdown',e=>{drawing=true;lastPt=padPoint(e);pad.setPointerCapture(e.pointerId)});
-pad.addEventListener('pointermove',e=>{if(!drawing)return;const p=padPoint(e);pctx.strokeStyle='#0b1f4d';pctx.lineWidth=3.2;pctx.lineCap='round';pctx.lineJoin='round';pctx.beginPath();pctx.moveTo(lastPt.x,lastPt.y);pctx.lineTo(p.x,p.y);pctx.stroke();lastPt=p;padDirty=true});
-['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>drawing=false));
-E('ttdClear').onclick=padClear;
-E('ttdFile').onchange=async()=>{const f=E('ttdFile').files[0];if(!f)return;const url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{padClear();const s=Math.min(pad.width/img.width,pad.height/img.height);const w=img.width*s,h=img.height*s;pctx.drawImage(img,(pad.width-w)/2,(pad.height-h)/2,w,h);padDirty=true;URL.revokeObjectURL(url);E('ttdMsg').textContent='Gambar dimuat. Tekan "Simpan tanda tangan".'};img.src=url;E('ttdFile').value=''};
-// Potong ruang kosong di sekitar tanda tangan agar rapi saat ditempel di lembar
-function padPng(){
-  const d=pctx.getImageData(0,0,pad.width,pad.height).data;let x1=pad.width,y1=pad.height,x2=-1,y2=-1;
-  for(let y=0;y<pad.height;y++)for(let x=0;x<pad.width;x++){const i=(y*pad.width+x)*4;if(d[i+3]>10&&!(d[i]>235&&d[i+1]>235&&d[i+2]>235)){if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}}
-  if(x2<0)return null;const m=6;x1=Math.max(0,x1-m);y1=Math.max(0,y1-m);x2=Math.min(pad.width-1,x2+m);y2=Math.min(pad.height-1,y2+m);
-  const c=document.createElement('canvas');c.width=x2-x1+1;c.height=y2-y1+1;c.getContext('2d').drawImage(pad,x1,y1,c.width,c.height,0,0,c.width,c.height);return c.toDataURL('image/png');
-}
+// Tanda tangan dikelola di Profil (Akun Saya > Foto Profil > Tanda Tangan), sama seperti guru lain.
+function profileApi(){try{const p=window.parent;return p&&p!==window&&typeof p.openAccountModal==='function'?p:null}catch(_){return null}}
 function renderTtd(){
-  const url=boot?.kabid_signature_url;
+  const url=boot?.kabid_signature_url,canOpen=!!profileApi()&&boot?.is_kabid_self;
   E('ttdNow').innerHTML=url?'<img src="'+esc(url)+'" alt="Tanda tangan Kabid">':'Belum ada tanda tangan tersimpan.';
-  E('ttdDel').classList.toggle('hide',!url||!boot?.is_kabid_self);
-  E('ttdEdit').classList.toggle('hide',!boot?.is_kabid_self);
-  if(!boot?.is_kabid_self)E('ttdMsg').textContent='Hanya '+(boot?.kabid_name||'Kabid Qur\'an')+' yang bisa membuat atau mengganti tanda tangan ini dari akunnya sendiri.';
+  E('ttdOpen').classList.toggle('hide',!canOpen);
+  E('ttdMsg').textContent=!boot?.is_kabid_self?'Tanda tangan ini diatur oleh '+(boot?.kabid_name||'Kabid Qur\'an')+' dari menu Profil di akunnya sendiri.':
+    canOpen?'Setelah menyimpan di Profil, tutup jendela Profil. Tanda tangan di sini akan diperbarui otomatis.':'Buka CQlass, klik nama akun di pojok kanan atas, lalu pilih tab Foto Profil untuk mengunggah tanda tangan.';
 }
-E('ttdSave').onclick=async()=>{
-  const png=padDirty&&padPng();if(!png)return alert('Gambar atau unggah tanda tangan dulu.');
-  E('ttdSave').disabled=true;
-  try{const j=await api({action:'signature_save',png_base64:png});boot.kabid_signature_url=j.signature_url;padClear();renderTtd();E('ttdMsg').textContent=j.message+' Sudah dipakai di lembar cetak dan Excel.';toast(j.message)}
-  catch(e){alert(e.message)}finally{E('ttdSave').disabled=false}
+async function refreshTtd(){try{const j=await api({action:'bootstrap'});boot.kabid_signature_url=j.kabid_signature_url;renderTtd()}catch(_){}}
+E('ttdOpen').onclick=()=>{
+  const p=profileApi();if(!p)return;
+  p.openAccountModal();p.switchAccountTab('foto');
+  // Saat jendela Profil ditutup, muat ulang tanda tangan
+  const modal=p.document.getElementById('account-modal');
+  if(modal&&!modal.__ukjWatch){modal.__ukjWatch=true;new p.MutationObserver(()=>{if(!modal.classList.contains('open'))refreshTtd()}).observe(modal,{attributes:true,attributeFilter:['class']})}
 };
-E('ttdDel').onclick=async()=>{if(!confirm('Hapus tanda tangan Kabid? Lembar cetak dan Excel akan tanpa tanda tangan sampai dibuat lagi.'))return;try{const j=await api({action:'signature_delete'});boot.kabid_signature_url='';renderTtd();E('ttdMsg').textContent=j.message}catch(e){alert(e.message)}};
 
 /* ---------- Muat data ---------- */
 async function load(){const j=await api({action:'board'});data={participants:j.participants||[],scores:j.scores||[]};renderBoard();renderDlJuz()}

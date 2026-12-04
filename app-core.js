@@ -532,7 +532,9 @@ async function teacherSignatureRequest(method='GET',payload=null,timeoutMs=30000
 function signatureRoleAllowed(){
   // Guru partner juga menandatangani rapor (halaman Komentar), sama seperti walas.
   const roles=Array.isArray(currentUser?.roles)?currentUser.roles.map(x=>String(x||'').toLowerCase()):[];
-  return ['walas','pimpinan','admin','guru_partner','partner'].includes(String(currentUser?.role||'').toLowerCase())||roles.includes('walas')||roles.includes('guru_partner')||roles.includes('partner');
+  // Kabid Qur'an menandatangani lembar UKJ & Komprehensif.
+  const kabidQuran=[String(currentUser?.role||'').toLowerCase()].concat(roles).some(r=>r.replace(/[\s-]+/g,'_')==='kabid_quran');
+  return ['walas','pimpinan','admin','guru_partner','partner'].includes(String(currentUser?.role||'').toLowerCase())||roles.includes('walas')||roles.includes('guru_partner')||roles.includes('partner')||kabidQuran;
 }
 
 function renderTeacherSignaturePanel(){
@@ -544,7 +546,7 @@ function renderTeacherSignaturePanel(){
     box.id='teacher-signature-panel';
     box.style.cssText='margin-top:18px;padding-top:16px;border-top:1px solid var(--border,#dbe5e4)';
     box.innerHTML=`
-      <div style="font-size:13px;font-weight:900;color:var(--text,#183332);margin-bottom:4px">Tanda Tangan Rapor</div>
+      <div style="font-size:13px;font-weight:900;color:var(--text,#183332);margin-bottom:4px">${/kabid[_\s-]*quran/i.test(String(currentUser?.role||''))?'Tanda Tangan (Lembar UKJ &amp; Komprehensif)':'Tanda Tangan Rapor'}</div>
       <div style="font-size:11px;color:var(--muted,#70817f);line-height:1.5;margin-bottom:10px">Upload foto tanda tangan di kertas putih. Sistem otomatis menghapus background dan menyimpan hasil sebagai PNG transparan.</div>
       <input id="teacher-signature-file" type="file" accept="image/jpeg,image/png" style="display:none" onchange="handleTeacherSignatureSelect(event)">
       <button type="button" class="btn btn-sm" onclick="document.getElementById('teacher-signature-file').click()">Pilih Foto Tanda Tangan</button>

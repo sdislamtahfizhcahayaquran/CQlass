@@ -183,7 +183,7 @@
 
   function loadAccountSettingsFix(){
     if(document.querySelector('script[data-cq-account-settings-fix]')) return;
-    const script=document.createElement('script'); script.src='account-settings-fix.js?v=20261201-ttdpartner1'; script.dataset.cqAccountSettingsFix='1'; document.head.appendChild(script);
+    const script=document.createElement('script'); script.src='account-settings-fix.js?v=20261204-ttdkabid1'; script.dataset.cqAccountSettingsFix='1'; document.head.appendChild(script);
   }
   function loadSignaturePreviewControls(){
     if(document.querySelector('script[data-cq-signature-preview-controls]')) return;
