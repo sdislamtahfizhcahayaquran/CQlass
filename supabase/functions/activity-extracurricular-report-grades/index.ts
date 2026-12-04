@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
+import { handleInvoice, INVOICE_ACTIONS } from "./invoice.ts";
 
 const url=Deno.env.get("SUPABASE_URL")!;
 const key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY")!;
@@ -158,6 +159,7 @@ Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("o
   if(action==="list"||action==="bootstrap")return reply({success:true,can_edit:canEdit(a),...await build(periodCode(b.assessment_period))});
   const p=await period();
   if(action==="deadlines")return reply({success:true,can_edit:canEdit(a),academic_year:p.academic_year,semester_no:p.semester_no,...await deadlineInfo(p)});
+  if(INVOICE_ACTIONS.includes(action)){if(!canEdit(a))return reply({success:false,error:"Hanya Kabid Kegiatan / Admin yang dapat membuat invoice."},403);return await handleInvoice(sb,a,p,action,b)}
   if(!["save_deadline","grant_exception","revoke_exception"].includes(action))return reply({success:false,error:"unknown_action"},400);
   if(!canEdit(a))return reply({success:false,error:"Hanya Kabid Kegiatan / Admin yang dapat mengubah batas waktu."},403);
   if(action==="save_deadline")return await saveDeadline(a,p,b);
