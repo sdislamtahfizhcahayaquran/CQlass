@@ -48,7 +48,7 @@ async function build(sb:any,p:any,exIds:string[],from:string,to:string){
   const aids=active.map((a:any)=>a.id);
   const [prof,allSess,mem]=await Promise.all([
     inBatches(sb,"extracurricular_coach_payment_profiles","*","assignment_id",aids),
-    inBatches(sb,"extracurricular_sessions","id,assignment_id,session_date,material","assignment_id",aids,(q:any)=>q.lte("session_date",to).order("session_date",{ascending:true})),
+    inBatches(sb,"extracurricular_sessions","id,assignment_id,session_date,material,photo_path","assignment_id",aids,(q:any)=>q.lte("session_date",to).order("session_date",{ascending:true})),
     inBatches(sb,"extracurricular_assignment_members","assignment_id,student_id,is_active","assignment_id",aids)
   ]);
   const pm=new Map(prof.map((x:any)=>[x.assignment_id,x]));
@@ -73,7 +73,7 @@ async function build(sb:any,p:any,exIds:string[],from:string,to:string){
       if(!sess.length)continue;
       const payee=txt(f.payee_name)||txt(a.coach_name);
       const studs=memA.filter((m:any)=>m.assignment_id===a.id).map((m:any)=>({id:m.student_id,name:sm.get(m.student_id)||"-",class_name:sc.get(m.student_id)||"",att:sess.map((s:any)=>am.get(`${s.id}|${m.student_id}`)||"-")})).sort((x:any,y:any)=>x.class_name.localeCompare(y.class_name,"id",{numeric:true})||x.name.localeCompare(y.name,"id"));
-      groups.push({assignment_id:a.id,coach_name:a.coach_name,label:a.assignment_label||a.coach_name,payee_name:payee,sessions:sess.map((s:any)=>({date:s.session_date,no:s.no,material:txt(s.material)})),students:studs});
+      groups.push({assignment_id:a.id,coach_name:a.coach_name,label:a.assignment_label||a.coach_name,payee_name:payee,sessions:sess.map((s:any)=>({date:s.session_date,no:s.no,material:txt(s.material),photo_path:s.photo_path||null})),students:studs});
       const rate=Number(f.rate_amount||0),amount=f.rate_type==="flat"?rate:rate*sess.length;
       if(!rate)warnings.push(`Honor ${payee} belum diisi.`);
       if(!txt(f.account_number))warnings.push(`No. rekening ${payee} belum diisi.`);
@@ -85,6 +85,16 @@ async function build(sb:any,p:any,exIds:string[],from:string,to:string){
     out.push({extracurricular_id:exid,extracurricular_name:exName.get(exid)||"Ekskul",date_from:from,date_to:to,coaches:ls.length,participants,sessions:groups.reduce((n:number,g:any)=>n+g.sessions.length,0),max_sessions:Math.max(0,...ls.map((l:any)=>l.sessions/(l.groups||1))),total:ls.reduce((n:number,l:any)=>n+l.amount,0),lines:ls,groups,warnings:[...new Set(warnings)]});
   }
   return out;
+}
+
+// Foto dokumentasi (bucket privat activity-photos): link sementara 6 jam, dibuat saat cetak.
+async function withPhotos(sb:any,list:any[]){
+  const paths=[...new Set(list.flatMap((x:any)=>(x.groups||[]).flatMap((g:any)=>(g.sessions||[]).map((s:any)=>s.photo_path).filter(Boolean))))] as string[];
+  if(!paths.length)return list;
+  const urls=new Map<string,string>();
+  for(let i=0;i<paths.length;i+=100){const {data,error}=await sb.storage.from("activity-photos").createSignedUrls(paths.slice(i,i+100),21600);if(error){console.error("photos",error);continue}for(const d of data||[])if(d.path&&d.signedUrl)urls.set(d.path,d.signedUrl)}
+  for(const x of list)for(const g of x.groups||[])for(const s of g.sessions||[])s.photo_url=s.photo_path?urls.get(s.photo_path)||"":"";
+  return list;
 }
 
 async function issue(sb:any,a:any,p:any,b:any){
@@ -104,7 +114,7 @@ async function issue(sb:any,a:any,p:any,b:any){
     const r=await sb.from("extracurricular_invoices").insert({invoice_no:no,invoice_year:year,seq,academic_year_id:p.academic_year_id,semester_no:p.semester_no,extracurricular_id:inv.extracurricular_id,extracurricular_name:inv.extracurricular_name,date_from:inv.date_from,date_to:inv.date_to,total:inv.total,snapshot:{...inv,invoice_no:no,meta},created_by:a.id}).select("id,invoice_no").single();
     if(r.error)throw r.error;saved.push({...inv,id:r.data.id,invoice_no:no,meta});seq++;
   }
-  return reply({success:true,invoices:saved});
+  return reply({success:true,invoices:await withPhotos(sb,saved)});
 }
 
 export async function handleInvoice(sb:any,a:any,p:any,action:string,b:any){
@@ -114,7 +124,7 @@ export async function handleInvoice(sb:any,a:any,p:any,action:string,b:any){
     if(action==="invoice_preview")return reply({success:true,invoices:await build(sb,p,b.extracurricular_ids||[],txt(b.date_from),txt(b.date_to))});
     if(action==="invoice_issue")return await issue(sb,a,p,b);
     const id=txt(b.id);if(!id)fail("Invoice tidak dipilih.");
-    if(action==="invoice_get"){const r=await sb.from("extracurricular_invoices").select("id,invoice_no,status,snapshot").eq("id",id).maybeSingle();if(r.error)throw r.error;if(!r.data)fail("Invoice tidak ditemukan.");return reply({success:true,invoice:{...r.data.snapshot,id:r.data.id,invoice_no:r.data.invoice_no,status:r.data.status}})}
+    if(action==="invoice_get"){const r=await sb.from("extracurricular_invoices").select("id,invoice_no,status,snapshot").eq("id",id).maybeSingle();if(r.error)throw r.error;if(!r.data)fail("Invoice tidak ditemukan.");const [inv]=await withPhotos(sb,[{...r.data.snapshot,id:r.data.id,invoice_no:r.data.invoice_no,status:r.data.status}]);return reply({success:true,invoice:inv})}
     if(action==="invoice_void"){const {error}=await sb.from("extracurricular_invoices").update({status:"void",voided_at:new Date().toISOString(),voided_by:a.id}).eq("id",id).eq("status","issued");if(error)throw error;return reply({success:true,...await setup(sb,p)})}
     return reply({success:false,error:"unknown_action"},400);
   }catch(e){const m=txt((e as any)?.message);if(m.startsWith("VALIDATION:"))return reply({success:false,error:m.slice(11)},400);console.error("invoice",e);return reply({success:false,error:m||"internal_error"},500)}
