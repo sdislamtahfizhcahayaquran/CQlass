@@ -71,7 +71,10 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   // Periode bisa dikunci lewat link: ...?periode=pts atau ?periode=sas. Default SAS.
   const urlPeriod=(new URLSearchParams(location.search).get('periode')||'').toUpperCase();
-  let period=LABEL[urlPeriod]?urlPeriod:'SAS',semesterNo='',saved=[];
+  let period=LABEL[urlPeriod]?urlPeriod:'SAS',semesterNo='',saved=[],deadlines={};
+  const wib=v=>v?new Date(v).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' WIB':'';
+  // Batas waktu dari Kabid Kegiatan: tampil di header; tombol simpan dimatikan bila periode ditutup.
+  function deadlineNote(){const d=deadlines[period];if(!d||d.reason==='no_deadline')return '';if(d.reason==='not_started')return 'Belum dibuka (mulai '+wib(d.opens_at)+')';if(d.reason==='deadline_passed')return 'Ditutup sejak '+wib(d.closes_at);if(d.reason==='exception')return 'Dibuka kembali s.d. '+wib(d.exception_until);return d.closes_at?'Batas '+wib(d.closes_at):''}
   function showStatus(msg,type){const el=$('form-status');el.textContent=msg||'';el.className='status'+(msg?' show '+(type||''):'')}
   function buildGrades(){document.querySelectorAll('.grades[data-grade]').forEach(box=>{const name=box.dataset.grade;box.innerHTML=['A','B','C','D'].map(g=>'<div class="grade"><input type="radio" id="'+name+'-'+g+'" name="'+name+'" value="'+g+'"><label for="'+name+'-'+g+'">'+g+'</label></div>').join('')})}
   async function api(action,payload={}){
@@ -83,7 +86,9 @@
   function paintPeriod(){
     document.querySelectorAll('.period button').forEach(b=>{const on=b.dataset.period===period;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
     $('title').textContent='Nilai Ekskul Eksternal — '+LABEL[period];
-    $('semester-pill').textContent=(semesterNo?'Semester '+semesterNo+' · ':'')+LABEL[period];
+    const note=deadlineNote(),closed=deadlines[period]?.allowed===false;
+    $('semester-pill').textContent=(semesterNo?'Semester '+semesterNo+' · ':'')+LABEL[period]+(note?' · '+note:'');
+    $('save-btn').disabled=closed;
     $('save-btn').textContent='Simpan Nilai '+LABEL[period];
     $('footer').textContent='Data tersimpan langsung ke CQlass dan digunakan pada '+RAPOR[period]+' serta rekap Kabid Kegiatan.';
   }
@@ -124,7 +129,7 @@
       $('class-id').innerHTML='<option value="">Pilih kelas...</option>'+d.classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||c.code)+'</option>').join('');
       $('class-id').disabled=false;
       $('year-pill').textContent='Tahun Ajaran '+d.academic_year;
-      semesterNo=d.semester_no;paintPeriod();
+      semesterNo=d.semester_no;deadlines=d.deadlines||{};paintPeriod();
       showStatus('Pastikan periode '+LABEL[period]+' sudah benar, lalu pilih kelas dan siswa.','ok');
     }catch(e){$('class-id').innerHTML='<option value="">Gagal memuat kelas</option>';showStatus(e.message||'Gagal memuat data kelas.','bad')}
   }

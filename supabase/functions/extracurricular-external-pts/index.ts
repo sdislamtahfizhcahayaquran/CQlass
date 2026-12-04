@@ -169,7 +169,9 @@ Deno.serve(async(req:Request)=>{
     const accessResult=await sb.rpc('check_input_access_public_v1',{p_module_key:'extracurricular_external'});
     if(accessResult.error)throw accessResult.error;
     const access=accessResult.data||{allowed:true};
-    if(action==="bootstrap")return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,periods:["PTS","SAS"],classes:await classes(sb,p),input_access:access});
+    // Batas waktu PTS/SAS dari Kabid Kegiatan (portal eksternal = p_assignment null).
+    const deadlineOf=async(code:string)=>{const r=await sb.rpc('ekskul_input_status_v1',{p_year:p.academic_year_id,p_semester:p.semester_no,p_period:code,p_assignment:null});if(r.error)throw r.error;return r.data||{allowed:true,reason:"no_deadline"}};
+    if(action==="bootstrap"){const [pts,sas]=await Promise.all([deadlineOf("PTS"),deadlineOf("SEMESTER")]);return json({success:true,academic_year:p.academic_year,semester_no:p.semester_no,periods:["PTS","SAS"],classes:await classes(sb,p),input_access:access,deadlines:{PTS:pts,SAS:sas}})}
     if(action==="students"){
       const classId=txt(body.class_id);
       if(!classId)return json({success:false,error:"class_required"},400);
@@ -182,6 +184,9 @@ Deno.serve(async(req:Request)=>{
     }
     if(action==="save"){
       if(access?.allowed===false)return json({success:false,error:"input_closed",message:"Penginputan nilai ekskul eksternal sedang ditutup oleh Admin.",input_access:access},423);
+      const per=periodOf(body.assessment_period),dl=await deadlineOf(per.code);
+      const wib=(v:any)=>v?new Date(v).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB':'';
+      if(dl.allowed===false)return json({success:false,error:"deadline_closed",message:dl.reason==="not_started"?`Pengisian nilai ${per.label} belum dibuka. Dibuka ${wib(dl.opens_at)}.`:`Batas waktu pengisian nilai ${per.label} sudah lewat (${wib(dl.closes_at)}). Hubungi Kabid Kegiatan.`,deadline:dl},423);
       return await save(sb,p,body);
     }
     return json({success:false,error:"unknown_action"},400);
