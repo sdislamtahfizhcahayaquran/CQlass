@@ -170,7 +170,7 @@
     const hdRenderer=async function(el){
       await rpEnsurePdfLibs(false);
       try{if(window.rpAddWatermarks)window.rpAddWatermarks(el)}catch(_){}
-      const pages=[...el.querySelectorAll('.rpv-paper')];
+      const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];
       if(!pages.length) throw new Error('Halaman rapor tidak ditemukan.');
       const {jsPDF}=window.jspdf||{};
       if(!jsPDF) throw new Error('Library PDF belum siap.');
