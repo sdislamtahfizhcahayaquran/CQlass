@@ -52,10 +52,22 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
 
 // 3) Cetak printer menyembunyikan halaman terpilih-tidak; semua renderer PDF + ZIP kelas melewatinya.
 const core=fs.readFileSync('app-core.js','utf8');
-assert(core.includes('@media print{.rpv-paper.rpv-skip,#rpv-preview .rpv-paper.rpv-skip{display:none!important}}'));
+assert(core.includes('@media print{.rpv-paper.rpv-skip,#rpv-preview .rpv-paper.rpv-skip,#app-screen#app-screen .content .rpv-paper.srp-page.rpv-skip{display:none!important}}'));
 assert(core.includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];"));
 for(const f of ['rapor-pdf-preview-sync.js','rapor-attendance-effective-guard.js'])assert(fs.readFileSync(f,'utf8').includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];"),f);
 assert(core.includes("if(!el||!rpHasPrintablePage(el))continue;"),'class ZIP skips students with no selected page');
 assert(core.includes("(partial?' (sebagian)':'')"),'partial PDF file name');
 assert(core.includes('onclick="rpPrintSelected()"')&&!core.includes('🖨 Cetak (TTD basah)'),'print button follows the selection, SVG icon');
 console.log('PASS rapor page select: section + completeness per page, Semua / Yang sudah lengkap / pilih sendiri, print and PDF only selected pages.');
+
+// 4) Tanggal Hijriah: rapor Bahasa Indonesia memakai "H", rapor English memakai "AH", apa pun yang diketik walas.
+{
+ const dom=new JSDOM('<div id="x"></div>',{runScripts:'outside-only',url:'https://x.invalid/'}),w=dom.window,d=w.document;
+ w.eval(fs.readFileSync('semester-report-print.js','utf8'));
+ const r={student:{id:'st1',name:'Budi'},class:{name:'4A'},semester_no:1,academic_year:'2026/2027',attendance:{},points:{},semester_print:{subjects:[],class:{grade_level:4},student:{academic:{},entry:{data:{}},ekskul:[]}}};
+ const dates=(lang,hijri)=>{d.getElementById('x').innerHTML=w.cqSemesterPagesHtml(r,{lang,hijri,printDate:'2026-12-23'});return[...new Set([...d.querySelectorAll('.srp-date u')].map(u=>u.textContent))]};
+ for(const typed of ['14 Rajab 1448 AH','14 Rajab 1448 H','14 Rajab 1448','14 Rajab 1448 A.H.','14 Rajab 1448H'])assert.deepEqual(dates('id',typed),['Depok, 14 Rajab 1448 H'],typed);
+ assert.deepEqual(dates('en','14 Rajab 1448 H'),['Depok, 14 Rajab 1448 AH']);
+ dom.window.close();
+ console.log('PASS rapor Hijri date: Indonesian rapor ends with H, English with AH.');
+}

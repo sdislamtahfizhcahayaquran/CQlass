@@ -239,7 +239,8 @@ function boxes(selected){return GRADES.map(g=>`<td class="c"><span class="srp-bo
 // third==='partner': halaman Komentar ditandatangani Guru Partner (bukan Kepala Sekolah).
 // Gambar tanda tangan elektronik hanya untuk Simpan PDF; saat dicetak ke printer gambar disembunyikan (tanda tangan basah).
 function signHtml(ctx,third){const L=T[ctx.lang],tr=ctx.teachers||{},pt=ctx.partner||{};let d=null;if(ctx.printDate){const x=new Date(ctx.printDate+'T00:00:00');if(!Number.isNaN(x.getTime()))d=x}
- const hijri=String(ctx.hijri||'').trim();const hijriLine=hijri?`Depok, ${esc(hijri)}${/\b(H|AH|M|CE)$/i.test(hijri)?'':L.hijriSuffix}`:'';
+ // Akhiran Hijriah mengikuti bahasa rapor (Indonesia: H, English: AH), apa pun yang diketik walas.
+ const hijri=String(ctx.hijri||'').trim().replace(/(\d)\s*(A\.?\s*H|H)\.?$/i,'$1');const hijriLine=hijri?`Depok, ${esc(hijri)}${/\b(M|CE)$/i.test(hijri)?'':L.hijriSuffix}`:'';
  const img=u=>u?`<img crossorigin="anonymous" src="${esc(u)}" alt="">`:'';
  const homeroom=`<div>${L.homeroom}${img(tr.homeroom_signature_url)}<div class="name">${esc(tr.homeroom||'_______________')}</div></div>`;
  return`<div class="srp-sign-area"><div class="srp-date">${hijriLine?`<div><u>${hijriLine}</u></div><div>${esc(L.masehi(d))}</div>`:`<div><u>Depok, ${esc(L.masehi(d))}</u></div>`}</div>
