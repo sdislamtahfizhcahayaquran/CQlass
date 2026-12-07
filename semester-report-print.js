@@ -189,6 +189,7 @@ function letters(i){return String.fromCharCode(97+i)}
 // #app-screen .content element with !important / high specificity. To keep the Excel geometry, every rule below is
 // emitted twice (plain and prefixed with "#app-screen#app-screen .content") and every declaration gets !important.
 // The doubled id outranks the theme's "#app-screen :is(...):not(...)x6" font rule (specificity 1,6,1).
+// Halaman Komentar (data-rsec="kom"): kotak komentar mengisi halaman, teks lebih besar, tanda tangan rapi di atas footer.
 const RAPOR_CSS=`
 .srp-page,.srp-page *{font-family:Tahoma,Verdana,sans-serif;box-sizing:border-box}
 .srp-title,.srp-id,.srp-id *,.srp-sign,.srp-sign *{font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -217,6 +218,13 @@ const RAPOR_CSS=`
 .srp-sign .name{margin-top:auto;text-decoration:underline;white-space:nowrap;font-size:8pt}.srp-sign .line{margin-top:auto;width:70%;border-bottom:1px solid #111;height:1px}
 .srp-sign img{position:absolute;top:5mm;left:0;right:0;margin:0 auto;transform:none;max-width:44mm;max-height:20mm;object-fit:contain}
 .srp-comment{border:1.6px solid #000}.srp-comment .band{height:6.5mm;background:#ffffcc}.srp-comment .body{min-height:82mm;padding:4mm 5mm;border-top:1.6px solid #000;border-bottom:1.6px solid #000;font-size:9.5pt;line-height:1.6;white-space:pre-wrap;text-align:justify!important;text-justify:inter-word}
+.srp-page[data-rsec="kom"] .srp-comment{flex:1 1 auto;display:flex;flex-direction:column;margin-top:2mm}
+.srp-page[data-rsec="kom"] .srp-comment .body{flex:1 1 auto;min-height:0;padding:6mm 7mm;font-size:11pt;line-height:1.75}
+.srp-page[data-rsec="kom"] .srp-comment .band{flex:0 0 auto;height:7mm}
+.srp-page[data-rsec="kom"] .srp-sign-area{margin-top:6mm;margin-bottom:7mm}
+.srp-page[data-rsec="kom"] .srp-date,.srp-page[data-rsec="kom"] .srp-date div,.srp-page[data-rsec="kom"] .srp-date u{font-size:9.5pt}
+.srp-page[data-rsec="kom"] .srp-sign,.srp-page[data-rsec="kom"] .srp-sign>div,.srp-page[data-rsec="kom"] .srp-sign .name{font-size:9.5pt}
+.srp-page[data-rsec="kom"] .srp-sign>div{min-height:30mm}
 .srp-foot{position:absolute;left:0;right:0;bottom:0;height:26.4mm;padding:0;margin:0}.srp-foot img{display:block;width:100%;height:100%;max-width:none;object-fit:fill}
 .srp-sec{font-weight:700;font-size:9pt;line-height:1.3;margin:4mm 0 1.5mm}.srp-sub{font-weight:700;font-size:8pt;margin:2.5mm 0 1mm}
 .srp-ikm td,.srp-ikm th{vertical-align:middle}.srp-ikm td.cap{text-align:justify!important;text-justify:inter-word;font-size:7.5pt;line-height:1.3;padding:1.2mm 2mm}.srp-ikm td.nob{border-top:0;border-bottom:0}

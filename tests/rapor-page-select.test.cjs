@@ -84,3 +84,14 @@ console.log('PASS rapor page select: section + completeness per page, Semua / Ya
  assert(/const PRINT_CSS=`\.srp-page,\.srp-page \*,#app-screen#app-screen \.content \.srp-page,#app-screen#app-screen \.content \.srp-page \*\{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important/.test(src),'rapor colours are kept when printing');
  console.log('PASS rapor print colours: grade boxes and coloured headers kept when printing.');
 }
+
+// 6) Halaman Komentar: kotak komentar mengisi halaman, teks 11pt, tanda tangan 9.5pt di atas footer.
+{
+ const src=fs.readFileSync('semester-report-print.js','utf8');
+ assert(src.includes('.srp-page[data-rsec="kom"] .srp-comment{flex:1 1 auto;display:flex;flex-direction:column'));
+ assert(src.includes('.srp-page[data-rsec="kom"] .srp-comment .body{flex:1 1 auto;min-height:0;padding:6mm 7mm;font-size:11pt;line-height:1.75}'));
+ // hardenCss memecah selektor di koma: aturan CSS rapor tidak boleh memuat komentar /* */ berkoma.
+ const css=src.slice(src.indexOf('const RAPOR_CSS=`'),src.indexOf('`',src.indexOf('const RAPOR_CSS=`')+17));
+ assert(!/\/\*[^*]*,[^*]*\*\//.test(css),'no comma inside CSS comments');
+ console.log('PASS rapor Komentar page: comment box fills the page, larger text, signatures above the footer.');
+}
