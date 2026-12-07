@@ -40,8 +40,16 @@ const page=t=>html.split("<section").filter(s=>!s.includes(`data-part="ikm"`)&&s
 const sk=page('PENILAIAN SIKAP');assert(!sk.includes('Sikap kepada Orang Tua')&&!sk.includes('istinja')&&!sk.includes('gosok gigi'));
 assert.deepEqual([...sk.matchAll(/<th class="code">([A-Z])<\/th>/g)].map(m=>m[1]),['A','B','C','D','E'],'sikap sections A-E');
 assert(sk.includes('<th class="code">B</th><th class="title">KEDISIPLINAN DAN INTERAKSI SAAT KBM</th>'),'Kedisiplinan is now B');
-// Kokurikuler: PjBL, tanpa Bintang prestasi.
-const ko=page('PENILAIAN KOKURIKULER');assert(ko.includes('PjBL')&&!ko.includes('PBL)')&&!ko.includes('Bintang prestasi'));
+// Kokurikuler: 01 Bintang Prestasi (wajib, hanya yang diraih + keterangan 10 terbaik angkatan), 02 PjBL, 03 Integrasi Program.
+const ko=page('PENILAIAN KOKURIKULER');assert(ko.includes('PjBL')&&!ko.includes('PBL)'));
+assert.deepEqual([...ko.matchAll(/<th class="code">(\d+)<\/th><th class="title">([^<]+)<\/th>/g)].map(m=>m[1]+' '+m[2]),['01 BINTANG PRESTASI','02 PROJECT BASED LEARNING (PjBL)','03 INTEGRASI PROGRAM'],'kokurikuler: bintang first');
+assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Kelas 4)'),'no stars: message + top-10 grade note');
+{const st={...report,achievement_stars:{tahfizh:true,academic:true,attendance:false,activity:false,character:true}};
+ const one=(lang,t)=>pw.cqSemesterPagesHtml(st,{lang}).split('<section').filter(s=>s.includes(`<div class="srp-title">${t}</div>`)).join('');
+ const id=one('id','PENILAIAN KOKURIKULER'),en=one('en','CO-CURRICULAR ASSESSMENT');
+ assert.deepEqual([...id.matchAll(/data-star="(\w+)"/g)].map(m=>m[1]),['tahfizh','academic','character'],'only earned stars');
+ assert(id.includes('Bintang Akademik')&&!id.includes('Belum ada bintang'));
+ assert(en.includes('ACHIEVEMENT STARS')&&en.includes('Academic Star')&&en.includes('across the whole grade (Grade 4)'),'English stars');}
 // Intrakurikuler: Diniyah dulu (Akidah, Arab), lalu Umum, nomor bersambung; huruf per TP dari rumus per TP; PKN kosong tidak tampil.
 const intra=page('PENILAIAN INTRAKURIKULER');const order=[...intra.matchAll(/<th class="code">(\d+)<\/th><th class="title">([^<]+)<\/th>/g)].map(m=>m[1]+' '+m[2]);
 assert.deepEqual(order,['01 AKIDAH','02 BAHASA ARAB','03 MATEMATIKA','04 PENDIDIKAN PANCASILA'],'diniyah first, numbering continues, duplicate empty PKN hidden');
@@ -56,7 +64,7 @@ const km=page('KOMENTAR UMUM');assert(km.includes('Wali Kelas')&&km.includes('Gu
 // IKM: Fase, A. Intrakurikuler, Ekstrakurikuler selebar Kokurikuler.
 assert.deepEqual([1,2,3,4,5,6].map(I.faseOf),['A','A','B','B','C','C']);assert(ik.includes('A. Intrakurikuler')&&!ik.includes('Kriteria Ketuntasan'));
 const eks=ik.slice(ik.indexOf('C. Ekstrakurikuler'));assert(/^C\. Ekstrakurikuler<\/div><table class="srp-t"><colgroup>/.test(eks),'ekskul table is full width like kokurikuler');
-console.log('PASS rapor layout: sikap A-E, PjBL, no bintang prestasi, intrakurikuler order, KKTP PTS, PKN once, signatures, Fase, A. Intrakurikuler, ekskul width.');
+console.log('PASS rapor layout: sikap A-E, bintang prestasi + PjBL, intrakurikuler order, KKTP PTS, PKN once, signatures, Fase, A. Intrakurikuler, ekskul width.');
 
 // 3) Server: kelas 1-3 mendapat baris Pendidikan Pancasila dari Akhlak.
 const tables={user_sessions:{user_account_id:'u',expires_at:'2099-01-01',revoked_at:null},user_accounts:{id:'u',teacher_id:'t',username:'admin',status:'active'},user_roles:[],

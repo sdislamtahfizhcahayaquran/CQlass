@@ -841,6 +841,10 @@ const MODULE_GROUPS = [
     id: 'laporan', label: 'Laporan', roles: ['walas','pimpinan'],
     items: [
       { id: 'laporan-guru',   label: 'Laporan Guru Bulanan', roles: ['walas','pimpinan'], built: true,  render: renderLaporanGuru },
+      { id: 'academic-ranking-report', label: 'Ranking Nilai', roles: ['pimpinan'], built: true, render: (c)=>{
+          if(typeof window.renderAcademicRankingReport==='function') return window.renderAcademicRankingReport(c);
+          c.innerHTML='<div class="card">Modul Ranking sedang dimuat. Silakan buka kembali menu ini.</div>';
+        } },
       { id: 'laporan-unduh',  label: 'Unduh Rekap',          roles: ['pimpinan'],         built: false }
     ]
   }

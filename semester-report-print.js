@@ -54,7 +54,7 @@ const SIKAP=[
   ['mandiri_5','Mampu mengendalikan sikap di saat-saat yang tidak nyaman','Stays composed in uncomfortable situations']]}
 ];
 const PSIKOMOTOR=[
- {code:'01',id:'Project Based Learning (PjBL)',en:'Project Based Learning (PjBL)',groups:[
+ {code:'02',id:'Project Based Learning (PjBL)',en:'Project Based Learning (PjBL)',groups:[
   {id:'Kegiatan PjBL',en:'PjBL Activities',items:[
    ['pbl_k1','Penjelasan tema, tujuan, dan pembentukan tim','Theme briefing, objectives, and team formation'],
    ['pbl_k2','Mengikuti outing','Joins the outing'],
@@ -66,7 +66,7 @@ const PSIKOMOTOR=[
    ['pbl_h3','Waktu penyelesaian','Completion time'],
    ['pbl_h4','Kesesuaian project','Project suitability'],
    ['pbl_h5','Kerja sama kelompok','Teamwork']]}]},
- {code:'02',id:'Integrasi Program',en:'Program Integration',groups:[
+ {code:'03',id:'Integrasi Program',en:'Program Integration',groups:[
   {id:'Program Intra',en:'Intracurricular Programs',items:[
    ['intra_1','Market day','Market Day'],
    ['intra_2',"Tasmi' syahriyyah","Monthly Tasmi'"],
@@ -209,6 +209,11 @@ const RAPOR_CSS=`
 .srp-t .sh td{font-weight:900}.srp-t .grey{background:#e6e6e6}.srp-t .sub{padding-left:3mm}.srp-t .bul{display:inline-block;width:2.6mm;height:2.6mm;background:#111;margin:0 3mm 0 1mm;vertical-align:middle}
 .srp-t .muted{color:#666;font-style:italic}.srp-gap{height:3.5mm}
 .srp-box{display:inline-block;width:3.4mm;height:3.4mm;border:1px solid #333;vertical-align:middle;background:#fff}.srp-box.on{background:#111;border-color:#111}
+.srp-stars{display:grid;grid-template-columns:repeat(5,1fr);gap:2.5mm;padding:1.5mm 0}.srp-stars.n1,.srp-stars.n2,.srp-stars.n3{grid-template-columns:repeat(3,1fr)}.srp-stars.n4{grid-template-columns:repeat(4,1fr)}
+.srp-star{display:flex;align-items:center;gap:1.8mm;border:.6px solid #c9d3dc;border-radius:2mm;padding:1.6mm 1.8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.srp-star .ic{flex:0 0 auto;width:7.5mm;height:7.5mm;border-radius:50%;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.srp-star .ic svg{width:62%;height:62%}
+.srp-star .tx{min-width:0;line-height:1.2}.srp-star b{display:block;font-size:7.5pt;font-weight:900}.srp-star i{display:block;font-style:normal;font-size:6.8pt;color:#555}
+.srp-stars-none{padding:2mm 0;font-style:italic;color:#555}.srp-t td.srp-star-note{font-size:7.3pt;font-style:italic;color:#333}
 .srp-legend{font-size:8pt;font-style:italic;margin:3mm 0 0 10mm}
 .srp-two{display:grid;grid-template-columns:1fr 1fr;column-gap:16mm;align-items:start;margin-top:6mm}
 .srp-sign-area{margin-top:4mm}
@@ -288,7 +293,21 @@ function intraGroups(ctx){const acad=ctx.academic||{};const list=uniqueSubjects(
 function sikapGroups(ctx){const v=ctx.entry?.sikap||{};return SIKAP.map(c=>({code:c.code,title:c[ctx.lang].toUpperCase(),rows:c.items.map(([k,id,en])=>({label:ctx.lang==='en'?en:id,grade:v[k]||''}))}))}
 const upPjbl=t=>String(t).toUpperCase().replace(/PJBL/g,'PjBL');
 function psikGroups(ctx){const v=ctx.entry?.psikomotor||{};return PSIKOMOTOR.map(c=>({code:c.code,title:upPjbl(c[ctx.lang]),rows:c.groups.flatMap(g=>g.items.map(([k,id,en],i)=>({subhead:i===0?g[ctx.lang]:'',label:ctx.lang==='en'?en:id,grade:v[k]||''})))}))}
-function blockPages(ctx,title,groups,legendKey){const L=T[ctx.lang];if(!groups.length)return[headHtml(ctx,title)+`<p class="muted">${L.noSubject}</p>`];return paginate(gradeBlocks(groups,ctx),206).map(p=>headHtml(ctx,title)+p.map(b=>b.html).join('')+`<div class="srp-legend">${esc(LEGEND[legendKey][ctx.lang])}</div>`)}
+/* ---------- 01 Bintang Prestasi (Achievement Stars) di halaman Kokurikuler ----------
+   Cara dapat bintang sama dengan rapor PTS: report.achievement_stars dari report-preview-v2. Hanya bintang yang diraih yang tampil. */
+const STARS=[
+ ['tahfizh','#49A968','#E2F1E7',{id:['Bintang Tahfizh','Melampaui target hafalan'],en:['Tahfizh Star','Beyond memorization target']}],
+ ['academic','#3E86D9','#E0ECF9',{id:['Bintang Akademik','10 besar angkatan'],en:['Academic Star','Top 10 of the grade']}],
+ ['attendance','#E9AD22','#FBF2DC',{id:['Bintang Kehadiran','Hadir 100%'],en:['Attendance Star','100% attendance']}],
+ ['activity','#8B59C8','#ECE4F6',{id:['Bintang Kegiatan','Aktif dan berprestasi'],en:['Activity Star','Active and accomplished']}],
+ ['character','#EB7A3A','#FCEADF',{id:['Bintang Karakter','Positif dan disiplin'],en:['Character Star','Positive and disciplined']}]];
+const STAR_T={id:{title:'BINTANG PRESTASI',none:'Belum ada bintang prestasi yang diraih semester ini.',note:g=>`Bintang Akademik diberikan kepada 10 siswa dengan nilai tertinggi dari seluruh siswa satu angkatan${g?` (Kelas ${g})`:''}, bukan per kelas.`},
+ en:{title:'ACHIEVEMENT STARS',none:'No achievement stars earned this semester.',note:g=>`The Academic Star is awarded to the 10 students with the highest scores across the whole grade${g?` (Grade ${g})`:''}, not per class.`}};
+const STAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 17.58l-5.9 3.1 1.13-6.58-4.78-4.66 6.6-.96L12 2.5z"/></svg>';
+function starBlock(ctx){const a=ctx.stars||{},S=STAR_T[ctx.lang],list=STARS.filter(x=>a[x[0]]===true);
+ const body=list.length?`<div class="srp-stars n${list.length}">${list.map(([k,c,bg,t])=>`<div class="srp-star" data-star="${k}"><span class="ic" style="background:${bg};fill:${c}">${STAR_SVG}</span><span class="tx"><b>${esc(t[ctx.lang][0])}</b><i>${esc(t[ctx.lang][1])}</i></span></div>`).join('')}</div>`:`<div class="srp-stars-none">${esc(S.none)}</div>`;
+ return{h:7.5+18+7+3.5,html:`<table class="srp-t srp-star-t"><colgroup><col style="width:6.5%"><col></colgroup><thead><tr class="hd"><th class="code">01</th><th class="title">${esc(S.title)}</th></tr></thead><tbody><tr><td></td><td>${body}</td></tr><tr><td></td><td class="srp-star-note">${esc(S.note(ctx.gradeLevel))}</td></tr></tbody></table><div class="srp-gap"></div>`}}
+function blockPages(ctx,title,groups,legendKey,pre=[]){const L=T[ctx.lang];if(!groups.length&&!pre.length)return[headHtml(ctx,title)+`<p class="muted">${L.noSubject}</p>`];return paginate([...pre,...gradeBlocks(groups,ctx)],206).map(p=>headHtml(ctx,title)+p.map(b=>b.html).join('')+`<div class="srp-legend">${esc(LEGEND[legendKey][ctx.lang])}</div>`)}
 function komentarPage(ctx){const L=T[ctx.lang],c=String(ctx.entry?.komentar||'').trim();return headHtml(ctx,L.kom)+`<div class="srp-comment"><div class="band"></div><div class="body${c?'':' srp-miss'}">${c?esc(c):''}</div><div class="band"></div></div>`+signHtml(ctx,'partner')}
 
 /* ---------- Rapor IKM (sheet XDESK) ---------- */
@@ -388,13 +407,13 @@ function pagesHtml(report,opts){
  injectStyles();const sp=report?.semester_print;if(!sp)throw new Error('Data Rapor Semester belum dimuat.');
  const lang=opts?.lang==='en'?'en':'id';
  const ctx={lang,student:report.student||{},className:report.class?.name||sp.class?.name||'',semester:report.semester_no||sp.semester_no,year:report.academic_year||sp.academic_year,teachers:report.teachers||{},attendance:report.attendance||{},subjects:sp.subjects||[],academic:sp.student?.academic||{},entry:sp.student?.entry?.data||{},printDate:opts?.printDate||'',hijri:opts?.hijri||'',
-  points:report.points||{},ekskul:sp.student?.ekskul||[],kesehatanS1:sp.student?.kesehatan_s1||{},gradeLevel:sp.class?.grade_level||report.class?.grade_level||null,kkm:Number.isFinite(Number(sp.kkm))&&sp.kkm!==null&&sp.kkm!==''?Number(sp.kkm):IKM_KKM,partner:sp.partner||null,kokuRubric:sp.kokurikuler_rubric||null,ptsAcademic:Array.isArray(report.academic)?report.academic:[]};
+  points:report.points||{},ekskul:sp.student?.ekskul||[],kesehatanS1:sp.student?.kesehatan_s1||{},gradeLevel:sp.class?.grade_level||report.class?.grade_level||null,kkm:Number.isFinite(Number(sp.kkm))&&sp.kkm!==null&&sp.kkm!==''?Number(sp.kkm):IKM_KKM,partner:sp.partner||null,kokuRubric:sp.kokurikuler_rubric||null,ptsAcademic:Array.isArray(report.academic)?report.academic:[],stars:report.achievement_stars||{}};
  const L=T[lang];
  // Urutan cetak sekolah: 1 Komentar, 2-3 Sikap/Adab, 4-6 Tahfizh (dicetak terpisah), Intrakurikuler mulai hal. 7, Kokurikuler, Nilai, lalu IKM.
  // Sikap: lembar 1 = kategori A-C, lembar 2 = D-E.
  const sg=sikapGroups(ctx);
  const first=[[komentarPage(ctx),'kom'],...[...blockPages(ctx,L.sikap,sg.slice(0,3),'sikap'),...blockPages(ctx,L.sikap,sg.slice(3),'sikap')].map(h=>[h,'sikap'])];
- const rest=[...blockPages(ctx,L.intra,intraGroups(ctx),'kognitif').map(h=>[h,'','intra']),...blockPages(ctx,L.psik,psikGroups(ctx),'psikomotor').map(h=>[h,'','psik']),...nilaiPages(ctx).map(h=>[h,'','nilai'])].concat(ikmPages(ctx).map(h=>[h,'ikm','ikm']));
+ const rest=[...blockPages(ctx,L.intra,intraGroups(ctx),'kognitif').map(h=>[h,'','intra']),...blockPages(ctx,L.psik,psikGroups(ctx),'psikomotor',[starBlock(ctx)]).map(h=>[h,'','psik']),...nilaiPages(ctx).map(h=>[h,'','nilai'])].concat(ikmPages(ctx).map(h=>[h,'ikm','ikm']));
  const numbered=[...first.map(([html,sec],i)=>[html,i+1,'',sec]),...rest.map(([html,part,sec],i)=>[html,first.length+TAHFIZH_PAGES+i+1,part,sec])];
  return numbered.map(([html,no,part,sec])=>`<section class="rpv-paper srp-page" data-student-id="${esc(ctx.student.id||'')}" data-page-no="${no}" data-rsec="${sec}"${part?` data-part="${part}"`:''}>${html}<div class="srp-foot"><img src="${FOOTER}" alt=""></div><div class="srp-pno">${esc(L.page(no,ctx.student.name))}</div></section>`).join('');
 }
