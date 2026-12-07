@@ -229,7 +229,9 @@ const RAPOR_CSS=`
 function hardenCss(css){return css.replace(/([^{}]+)\{([^{}]*)\}/g,(m,sel,decl)=>{const sels=sel.split(',').map(x=>x.trim()).filter(Boolean);const all=[...sels,...sels.map(x=>'#app-screen#app-screen .content '+x)];const d=decl.split(';').map(x=>x.trim()).filter(Boolean).map(x=>/!important$/.test(x)?x:x+'!important').join(';');return'\n'+all.join(',')+'{'+d+'}'})}
 // Cetak ke printer = tanda tangan basah: gambar tanda tangan elektronik disembunyikan. Simpan PDF (html2canvas)
 // memakai tampilan layar, jadi tanda tangan elektronik tetap ada di file PDF.
-const PRINT_CSS=`@media print{.srp-page .srp-sign img,#app-screen#app-screen .content .srp-page .srp-sign img{display:none!important;visibility:hidden!important}}`;
+// Warna latar (kotak nilai A-D yang dicentang, pita kuning komentar, kepala tabel) ikut tercetak: tanpa ini
+// browser membuang semua warna latar saat Cetak / Save as PDF sehingga nilai tidak terlihat.
+const PRINT_CSS=`.srp-page,.srp-page *,#app-screen#app-screen .content .srp-page,#app-screen#app-screen .content .srp-page *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}@media print{.srp-page .srp-sign img,#app-screen#app-screen .content .srp-page .srp-sign img{display:none!important;visibility:hidden!important}}`;
 function injectStyles(){if(document.getElementById('cq-semester-print-style'))return;const s=document.createElement('style');s.id='cq-semester-print-style';s.textContent=hardenCss(RAPOR_CSS)+'\n'+PRINT_CSS;document.head.appendChild(s)}
 
 /* ---------- Bagian halaman ---------- */

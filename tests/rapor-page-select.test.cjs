@@ -37,10 +37,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
  w.eval('rpPageSelApply()');
  assert.deepEqual(skipped(),[],'default: all pages');
  const bar=d.getElementById('rpv-pagesel').textContent;
- assert(bar.includes('Semua (4)')&&bar.includes('Yang sudah lengkap (2)')&&bar.includes('4 dari 4 halaman')&&bar.includes('2 belum lengkap'));
+ assert(bar.includes('Semua (4)')&&bar.includes('Yang sudah lengkap (2)')&&bar.includes('4 dari 4 lembar')&&bar.includes('2 belum lengkap'));
  assert(bar.includes('Hal. 7 · Nilai')&&bar.includes('Belum lengkap')&&bar.includes('Lengkap'));
+ assert(bar.includes('Hal. 4–6 · Tahfizh')&&bar.includes('Dicetak terpisah'),'Tahfizh gap explained');
+ assert(d.querySelectorAll('#rpv-pagesel .rpv-ps-chip.gap input').length===0,'gap chip cannot be selected');
+ let scrolled='';[...d.querySelectorAll('.srp-page')].forEach(p=>{p.scrollIntoView=()=>{scrolled=p.dataset.pageNo}});
+ assert.equal([...d.querySelectorAll('.rpv-ps-go')].find(b=>b.textContent.startsWith('Hal. 7')).getAttribute('onclick'),"rpPageSelGo('7')");w.rpPageSelGo('7');assert.equal(scrolled,'7','clicking a page name jumps to it');
+ assert.equal(d.querySelector('.srp-page[data-page-no="7"]').classList.contains('rpv-skip'),false,'jumping does not change the selection');
  w.rpPageSelMode('complete');assert.deepEqual(skipped(),['2','7'],'only complete pages');
- assert(d.getElementById('rpv-pagesel').textContent.includes('2 dari 4 halaman'));
+ assert(d.getElementById('rpv-pagesel').textContent.includes('2 dari 4 lembar'));
  w.rpPageSelToggle('7');assert.deepEqual(skipped(),['2'],'manual pick starts from the current selection');
  w.eval("rpPageSelApply()");assert.deepEqual(skipped(),['2'],'selection kept after re-render');
  w.rpPrintSelected();assert.equal(printed,1);
@@ -70,4 +75,12 @@ console.log('PASS rapor page select: section + completeness per page, Semua / Ya
  assert.deepEqual(dates('en','14 Rajab 1448 H'),['Depok, 14 Rajab 1448 AH']);
  dom.window.close();
  console.log('PASS rapor Hijri date: Indonesian rapor ends with H, English with AH.');
+}
+
+// 5) Cetak / Save as PDF tetap membawa warna latar (kotak nilai A-D, pita kuning, kepala tabel) walau
+//    "Background graphics" di dialog printer mati.
+{
+ const src=fs.readFileSync('semester-report-print.js','utf8');
+ assert(/const PRINT_CSS=`\.srp-page,\.srp-page \*,#app-screen#app-screen \.content \.srp-page,#app-screen#app-screen \.content \.srp-page \*\{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important/.test(src),'rapor colours are kept when printing');
+ console.log('PASS rapor print colours: grade boxes and coloured headers kept when printing.');
 }
