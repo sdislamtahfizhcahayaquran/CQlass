@@ -24,7 +24,7 @@ function tableData(table){return({
  semester_report_entries:entries,
  pramuka_assessments:[{student_id:'st1',grade:'B'},{student_id:'st2',grade:null}],
  extracurricular_members:[{id:1,student_id:'st1',extracurricular_id:'e-robot',status:'AKTIF'},{id:2,student_id:'st1',extracurricular_id:'e-futsal',status:'AKTIF'}],
- extracurricular_assessments:[{id:1,student_id:'st1',extracurricular_id:'e-robot',assessment_period:'SEMESTER',activity_grade:'A',skill_grade:'B',created_at:'2026-11-20T03:00:00Z',updated_at:'2026-11-20T03:00:00Z'},{id:2,student_id:'st1',extracurricular_id:'e-futsal',assessment_period:'PTS',activity_grade:'B',skill_grade:'B',created_at:'2026-09-10T03:00:00Z',updated_at:'2026-10-31T16:59:00Z'}],
+ extracurricular_assessments:[{id:1,student_id:'st1',extracurricular_id:'e-robot',assessment_period:'SEMESTER',activity_grade:'A',skill_grade:'B',created_at:'2026-11-20T03:00:00Z',updated_at:'2026-11-20T03:00:00Z'},{id:2,student_id:'st1',extracurricular_id:'e-futsal',assessment_period:'PTS',activity_grade:'B',skill_grade:'B',created_at:'2026-09-10T03:00:00Z',updated_at:'2026-11-15T03:00:00Z'}],
  extracurricular_external_students:[{id:9,student_id:'st1',activity_name:'Renang',institution_name:'Klub'},{id:10,student_id:'st2',activity_name:'Taekwondo',institution_name:'Dojo'}],
  extracurricular_external_assessments:[{id:1,student_id:'st1',external_student_id:9,assessment_period:'SEMESTER',activity_grade:'A',skill_grade:'A',created_at:'2026-09-01T00:00:00Z',updated_at:'2026-12-02T00:00:00Z'},{id:2,student_id:'st2',external_student_id:10,assessment_period:'PTS',activity_grade:'B',created_at:'2026-09-01T00:00:00Z',updated_at:'2026-09-01T00:00:00Z'}],
  extracurriculars:[{id:'e-robot',name:'Robotic'},{id:'e-futsal',name:'Futsal'}]
@@ -84,8 +84,9 @@ assert.equal((await call(ikmData({kesehatan:{gigi:'Baik'}}))).status,400,'health
  assert.equal(budi.academic['s-mtk'].raw,84);assert.equal(budi.academic['s-mtk'].final,85);assert.deepEqual(budi.academic['s-mtk'].tp,[90,70]);
  assert.equal(budi.academic['s-arab'].final,null,'incomplete subject has no final score');assert.equal(budi.entry.data.komentar,'Ananda rajin.');
  assert.equal(pd.students.find(s=>s.id==='st2').entry,null);
- assert.deepEqual(budi.ekskul.map(e=>[e.name,e.rating,e.activity]),[['Pramuka','B',''],['Robotic','','A'],['Renang','','A']],'semester 1: Pramuka + only ekskul graded 1 Nov-31 Des (Futsal graded 31 Okt WIB dropped)');
- assert.equal(ctx.ekskulInputWindow('2026/2027',2),null,'semester 2 not filtered');
+ assert.deepEqual(budi.ekskul.map(e=>[e.name,e.rating,e.activity]),[['Pramuka','B',''],['Robotic','','A'],['Renang','','A']],'Pramuka + only ekskul with an SAS-slot grade (Futsal only has a PTS grade, edited in November, so it is dropped)');
+ // Sejak 2026-12-03 (slot PTS/SAS terpisah) penyaringan memakai slot, bukan tanggal input; fungsi ekskulInputWindow sudah dihapus.
+ assert.equal(typeof ctx.ekskulInputWindow,'undefined');
  assert.deepEqual(pd.students.find(s=>s.id==='st2').ekskul,[],'ungraded Pramuka adds no row (template shows an empty Pramuka row)');
  assert.equal(budi.academic['s-mtk'].wwp,80);assert.deepEqual(budi.academic['s-mtk'].tasks,[80,80,80,80,80],'components for the walas Excel download');
  console.log('PASS semester-report route: auth, walas scope, read-all print, period, grade/key/student/comment validation, versioning, legger final score, paged scores.');

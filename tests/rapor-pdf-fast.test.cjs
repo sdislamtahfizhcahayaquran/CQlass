@@ -13,7 +13,7 @@ w.html2canvas=async(page,opt)=>{seen.push({scale:opt.scale,label:[...w.document.
 w.jspdf={jsPDF:function(){return{addPage(){},addImage:(...a)=>added.push(a),output:()=>'blob'}}};
 w.eval(fs.readFileSync('rapor-pdf-preview-sync.js','utf8'));
 // app-core hanya untuk helper progres.
-const core=fs.readFileSync('app-core.js','utf8'),m=core.match(/function rpPdfProgressStart\([\s\S]*?\n\}\n/);assert(m,'rpPdfProgressStart exists');w.eval(m[0]+';window.__p=rpPdfProgressStart;');
+const core=fs.readFileSync('app-core.js','utf8').replace(/\r\n/g,'\n'),m=core.match(/function rpPdfProgressStart\([\s\S]*?\n\}\n/);assert(m,'rpPdfProgressStart exists');w.eval(m[0]+';window.__p=rpPdfProgressStart;');
 (async()=>{
  const stop=w.__p('Siswa 2/25 · ');
  const out=await w.rpElementPdfBlob(w.document.getElementById('rpv-preview'));stop();

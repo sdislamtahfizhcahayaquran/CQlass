@@ -25,7 +25,9 @@ for(const role of ['kabid_quran','guru','admin','walas']){
  const dom=new JSDOM('<div id="sidebar"></div><div id="content"></div>',{runScripts:'outside-only'}),w=dom.window,timers=[];
  w.currentUser={role};w.MODULE_GROUPS=[];w.DASHBOARD_MODULE={roles:[]};w.enterApp=()=>{};w.renderSidebar=()=>{};w.setTimeout=f=>(timers.push(f),timers.length);
  w.eval(fs.readFileSync('role-transition-guard.js','utf8'));w.eval(fs.readFileSync('quran-role-final-ui.js','utf8'));w.enterApp();while(timers.length)timers.shift()();w.cqQuranFinalUI();w.cqQuranFinalUI();
- const items=w.MODULE_GROUPS.flatMap(g=>g.items);assert.equal(items.length,role==='kabid_quran'?7:0);assert.equal(new Set(items.map(x=>x.id)).size,items.length);assert.equal(w.document.getElementById('content').style.visibility,'');
+ // Sejak 2026-12-03 UKJ dan Komprehensif jadi satu menu (tahfizh-ukj-board.html), jadi Kabid Qur'an punya 6 menu.
+ const items=w.MODULE_GROUPS.flatMap(g=>g.items);assert.equal(items.length,role==='kabid_quran'?6:0);
+ if(role==='kabid_quran')assert.deepEqual(items.map(x=>x.id),['quran_daily','quran_badal','quran_badal_recap','quran_pts','quran_ukj','quran_monthly']);assert.equal(new Set(items.map(x=>x.id)).size,items.length);assert.equal(w.document.getElementById('content').style.visibility,'');
  if(role==='kabid_quran'){for(const it of items){it.render();const path=w.document.querySelector('iframe').getAttribute('src').split('?')[0];assert(tracked.has(path),path)}}dom.window.close();
 }
 const dom=new JSDOM('<div id="content"></div>',{runScripts:'outside-only'}),w=dom.window;w.currentUser={role:'akademik'};let route;w.setActiveModule=id=>route=id;w.eval(fs.readFileSync('academic-download-data.js','utf8'));w.renderAcademicDownloadData(w.document.getElementById('content'));

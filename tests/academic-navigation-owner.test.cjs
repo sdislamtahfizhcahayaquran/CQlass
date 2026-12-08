@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
-const read=f=>fs.readFileSync(f,'utf8');
+const read=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n'); // tahan checkout CRLF di Windows
 const app=read('app-core.js');
 const navigation=app.slice(app.indexOf('const MODULE_GROUPS = ['),app.indexOf('/* ==========================================================\n   MODUL: CATATAN MASALAH SISWA'));
 function environment(role){
