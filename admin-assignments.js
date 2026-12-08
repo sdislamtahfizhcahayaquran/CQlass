@@ -49,7 +49,7 @@ function render(){
  <div class="cqaa2-field"><label>Guru</label><select id="cqaa2-teacher"><option value="">— Pilih guru —</option>${teachers}</select></div>
  <div class="cqaa2-field"><label>Pilih jenis penugasan</label><div class="cqaa2-types">
    <label class="cqaa2-type"><input type="checkbox" data-type="wali_kelas"> Wali Kelas</label>
-   <label class="cqaa2-type"><input type="checkbox" data-type="guru_partner"> Guru Partner</label>
+
    <label class="cqaa2-type"><input type="checkbox" data-type="guru_mapel" checked> Guru Mapel</label>
    <label class="cqaa2-type"><input type="checkbox" data-type="guru_tahfizh"> Guru Tahfizh</label>
    <label class="cqaa2-type"><input type="checkbox" data-type="tugas_tambahan"> Tugas Tambahan</label>
@@ -116,7 +116,7 @@ function tabelHtml(){const gs=gradesList();if(S.grade==null||!gs.includes(S.grad
  const groups=[['umum','Umum'],['diniyyah','Diniyyah']].map(([k,l])=>[l,subs.filter(x=>subjectGroup(x.name)===k).sort((a,b)=>T(a.name).localeCompare(T(b.name)))]).filter(x=>x[1].length);
  let body='';for(const [label,rows] of groups){body+='<tr class="cqt-grp"><td colspan="'+(cls.length+1)+'">'+label+'</td></tr>';
   for(const s of rows){body+='<tr><td class="cqt-sub"><div>'+E(s.name)+'</div><button type="button" class="cqt-fill" data-fill="'+E(s.id)+'" title="Samakan semua kelas dengan guru di kolom pertama">samakan semua →</button></td>'+cls.map(c=>{const cur=curMapel(T(s.id),T(c.id)),old=cur[0]?T(cur[0].teacher_id):'';return '<td><select class="cqt-sel" data-sid="'+E(s.id)+'" data-cid="'+E(c.id)+'" data-old="'+E(old)+'">'+tOpts(old)+'</select>'+(cur.length>1?'<div class="cqt-more" title="Sel ini punya '+cur.length+' guru; menyimpan perubahan akan menyisakan satu">+'+(cur.length-1)+' guru lain</div>':'')+'</td>'}).join('')+'</tr>'}}
- return '<div class="cqaa2-card"><div class="cqt-howto"><b>Cara pakai:</b> pilih jenjang → di setiap kotak pilih guru yang mengajar mapel itu di kelas itu → klik <b>Simpan</b>. Kotak yang diubah berwarna kuning. Pilih <b>—</b> untuk mengosongkan.</div>'
+ return '<div class="cqaa2-card">'
  +'<div class="cqt-bar"><span class="cqt-lbl">Jenjang</span>'+gs.map(x=>'<button type="button" class="cqaa2-btn'+(x===g?' pri':'')+'" data-grade="'+x+'">Kelas '+x+'</button>').join('')+'</div>'
  +(cls.length&&subs.length?'<div class="cqaa2-scroll cqt-wrap"><table class="cqt"><thead><tr><th>Mapel</th>'+cls.map(c=>'<th>'+E(c.name)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="cqaa2-empty">Belum ada kelas atau mapel untuk jenjang ini.</div>')
  +'<div class="cqt-foot"><span id="cqt-count" class="cqaa2-muted">Belum ada perubahan.</span><button type="button" class="cqaa2-btn" id="cqt-undo">Batalkan</button><button type="button" class="cqaa2-btn pri" id="cqt-save">Simpan</button></div></div>'}
@@ -136,7 +136,7 @@ async function tabelSave(){const ch=tabelChanges(),btn=document.getElementById('
   S.boot=await api('assignment_bootstrap');render();(window.showToast||(()=>{}))(ch.length+' kotak tersimpan')}
  catch(e){n.textContent='Gagal: '+(e.message||e)+'. Sebagian mungkin sudah tersimpan — muat ulang halaman untuk melihat kondisi terbaru.';btn.disabled=false}}
 function setupModes(){const root=document.querySelector('#content .cqaa2');if(!root)return;const head=root.querySelector('.cqaa2-head'),keep=[root.querySelector('.cqaa2-note'),root.querySelector('.cqaa2-filter'),root.querySelector('.cqaa2-grid')];
- const tabs=document.createElement('div');tabs.className='cqt-tabs';tabs.innerHTML='<button type="button" data-mode="tabel">📋 Pembagian Mapel <small>tabel per jenjang</small></button><button type="button" data-mode="guru">👤 Per Guru <small>wali kelas, partner, tahfizh, tugas tambahan</small></button>';head.after(tabs);
+ const tabs=document.createElement('div');tabs.className='cqt-tabs';tabs.innerHTML='<button type="button" data-mode="tabel">Pembagian Mapel</button><button type="button" data-mode="guru">Per Guru <small>walas, mapel, tahfizh, tugas tambahan</small></button>';head.after(tabs);
  const box=document.createElement('div');box.id='cqaa2-tabel';tabs.after(box);tabelBind(box);
  const apply=()=>{tabs.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));box.hidden=S.mode!=='tabel';keep.forEach(k=>{if(k)k.hidden=S.mode==='tabel'});if(S.mode==='tabel')drawTabel()};
  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===S.mode)return;if(S.mode==='tabel'&&tabelChanges().length&&!confirm('Ada perubahan tabel yang belum disimpan. Pindah dan buang perubahan?'))return;S.mode=b.dataset.mode;apply()});apply()}

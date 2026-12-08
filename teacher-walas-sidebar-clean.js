@@ -265,7 +265,7 @@
 (function(){
   if(document.querySelector('script[data-cq-walas-attendance-recap-current]')) return;
   const s=document.createElement('script');
-  s.src='attendance-recap-mode.js?v=20261026-clean1';
+  s.src='attendance-recap-mode.js?v=20261207-admin1';
   s.dataset.cqWalasAttendanceRecapCurrent='1';
   document.head.appendChild(s);
 })();

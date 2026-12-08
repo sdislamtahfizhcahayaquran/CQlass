@@ -165,7 +165,7 @@
     if(!el)return;css();opts=opts||{};
     const T={tab:'paste',boot:null,sem:+(opts.semester||0)||0};
     const done=(kind,j)=>{try{opts.onDone&&opts.onDone(kind,j)}catch(_){}};
-    const shell=()=>{el.innerHTML=`<div class="cqup"><div class="cqup-top"><div><div class="cqup-title">Alat Master TP</div><div class="cqup-sub">Tempel TP dari Excel/Word, upload file Excel (Indonesia & English), atur mapel tiap kelas, dan KKM. Untuk Admin dan Akademik.</div></div></div><div class="cqup-tabs">${TOOL_TABS.map(([k,l])=>`<button type="button" data-tt="${k}" aria-selected="${T.tab===k}">${l}</button>`).join('')}</div><div data-act="body"></div></div>`;
+    const shell=()=>{el.innerHTML=`<div class="cqup"><div class="cqup-top"><div><div class="cqup-title">Alat Master TP</div></div></div><div class="cqup-tabs">${TOOL_TABS.map(([k,l])=>`<button type="button" data-tt="${k}" aria-selected="${T.tab===k}">${l}</button>`).join('')}</div><div data-act="body"></div></div>`;
       el.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{T.tab=b.dataset.tt;shell()});
       const body=el.querySelector('[data-act=body]');({paste:renderPaste,excel:renderExcel,mapel:renderMapel,kkm:renderKkm,koku:renderKoku})[T.tab](body)};
 

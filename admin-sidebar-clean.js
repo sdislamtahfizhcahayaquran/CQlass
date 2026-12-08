@@ -7,7 +7,8 @@ function isAdmin(){return role()==='admin'}
 function style(){
   if(document.getElementById('cq-admin-side-css'))return;
   const el=document.createElement('style');el.id='cq-admin-side-css';
-  el.textContent=`.cq-admin-side{padding:16px 12px 24px;display:flex;flex-direction:column;gap:2px}.cq-admin-nav{width:100%;min-height:40px;height:auto;border:0;border-radius:11px;background:transparent;color:#2c4a48;padding:0 12px;display:flex;align-items:center;gap:11px;font:600 13.5px/1.2 'Plus Jakarta Sans',Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .12s,color .12s}.cq-admin-nav:hover{background:#eaf5f3;color:#0b5e5a}.cq-admin-nav.active{background:#0a6e6e;color:#fff;box-shadow:0 6px 14px rgba(10,110,110,.2)}.cq-admin-nav svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.cq-admin-nav span{flex:1;min-width:0;white-space:normal;line-height:1.25;padding:9px 0}.cq-admin-nav.home{min-height:44px;font-weight:700;margin-bottom:4px}.cq-admin-section{margin:14px 12px 4px;font-size:10px;font-weight:800;letter-spacing:.11em;color:#7a918f;text-transform:uppercase}.cq-admin-ext{font-size:10px;font-weight:700;color:#8aa09e;flex:none}.cq-admin-nav.active .cq-admin-ext{color:#cdeee8}.cq-admin-more{width:100%;margin:14px 0 2px;border:0;background:transparent;display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;text-align:left;font:inherit;color:#7a918f}.cq-admin-more span{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.cq-admin-more small{flex:1;font-size:10.5px;color:#9aaeac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cq-admin-more svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.cq-admin-more.open svg{transform:rotate(180deg)}.cq-admin-more:hover{color:#0a6e6e}.cq-admin-more-items[hidden]{display:none}body.cq-admin-ui #sidebar,body.cq-admin-ui .sidebar{background-image:linear-gradient(180deg,#ffffff 0%,#f1faf7 100%)!important;background-size:100% 100%!important}`;
+  el.textContent=`.cq-admin-side{padding:16px 12px 24px;display:flex;flex-direction:column;gap:2px}.cq-admin-nav{width:100%;min-height:40px;height:auto;border:0;border-radius:11px;background:transparent;color:#2c4a48;padding:0 12px;display:flex;align-items:center;gap:11px;font:600 13.5px/1.2 'Plus Jakarta Sans',Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background .12s,color .12s}.cq-admin-nav:hover{background:#eaf5f3;color:#0b5e5a}.cq-admin-nav.active{background:#0a6e6e;color:#fff;box-shadow:0 6px 14px rgba(10,110,110,.2)}.cq-admin-nav svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.cq-admin-nav span{flex:1;min-width:0;white-space:normal;line-height:1.25;padding:9px 0}.cq-admin-nav.home{min-height:44px;font-weight:700;margin-bottom:4px}.cq-admin-section{margin:14px 12px 4px;font-size:10px;font-weight:800;letter-spacing:.11em;color:#7a918f;text-transform:uppercase}.cq-admin-ext{font-size:10px;font-weight:700;color:#8aa09e;flex:none}.cq-admin-nav.active .cq-admin-ext{color:#cdeee8}.cq-admin-more{width:100%;margin:14px 0 2px;border:0;background:transparent;display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;text-align:left;font:inherit;color:#7a918f}.cq-admin-more span{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.cq-admin-more small{flex:1;font-size:10.5px;color:#9aaeac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cq-admin-more svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.cq-admin-more.open svg{transform:rotate(180deg)}.cq-admin-more:hover{color:#0a6e6e}.cq-admin-more-items[hidden]{display:none}#cq-admin-tabs{padding:0 0 14px}.cq-admin-tabs-in{max-width:1180px;margin:0 auto;display:flex;gap:6px;padding:5px;background:#fff;border:1px solid #dbe8e6;border-radius:14px;width:max-content;max-width:100%;overflow-x:auto}#cq-admin-tabs button{flex:none;border:0;background:transparent;border-radius:10px;padding:0 16px;min-height:38px;font:700 13px/1 'Plus Jakarta Sans',Inter,system-ui,sans-serif;color:#5f7775;cursor:pointer;white-space:nowrap}#cq-admin-tabs button:hover{color:#0a6e6e;background:#f1f8f7}#cq-admin-tabs button.on{background:#0a6e6e;color:#fff}
+body.cq-admin-ui #sidebar,body.cq-admin-ui .sidebar{background-image:linear-gradient(180deg,#ffffff 0%,#f1faf7 100%)!important;background-size:100% 100%!important}`;
   document.head.appendChild(el)
 }
 const I={
@@ -29,7 +30,27 @@ const I={
   star:'<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg>',
   report:'<svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6M9 19h4"/></svg>'
 };
-function button(id,l,i,oc,ext){const domId=id==='roles'?' id="cq-role-manager-menu"':'';return `<button${domId} class="cq-admin-nav${id==='dashboard'?' home':''}${window.__cqAdminActive===id?' active':''}" data-admin-nav="${id}" onclick="${oc}" title="${l}">${i}<span>${l}</span>${ext?'<small class="cq-admin-ext">↗</small>':''}</button>`}
+/* Menu gabungan: satu tombol di sidebar, beberapa tab di atas halaman. */
+const TABS={
+ 'academic-period':[['academic-period','Tahun Ajaran','openCleanAdminAcademicPeriod()'],['data-master','Kalender Akademik','openCleanAdminMaster()'],['report-period','Tanggal Rapor','openCleanAdminReportPeriod()']],
+ 'users':[['users','Guru & Pengguna','openCleanAdminUsers()'],['roles','Daftar Role','openCleanAdminRoles()']],
+ 'penugasan':[['penugasan','Penugasan Guru','openCleanAdminAssignments()'],['partner-kelas','Partner Kelas','openCleanAdminClassPartners()']],
+ 'rapor-readiness':[['rapor-readiness','Progres Rapor','openCleanAdminRaporReadiness()'],['rapor-detail','Nilai per Kelas','openCleanAdminRaporDetail()']],
+ 'ekskul':[['ekskul','Data Ekskul','openCleanAdminExtracurricular()'],['raw-ekskul','Impor Excel','cqAdminOpenRawEkskul()']]
+};
+window.cqAdminOpenRawEkskul=function(){if(typeof window.openCleanAdminRawEkskul==='function')window.openCleanAdminRawEkskul();set('raw-ekskul')};
+function navOf(id){for(const[k,list]of Object.entries(TABS))if(list.some(t=>t[0]===id))return k;return id}
+/* Bar tab ditaruh di dalam #content (bukan di sampingnya: .layout berupa flex baris).
+   Halaman menulis ulang #content, jadi observer memasangnya kembali di paling atas. */
+let tabEl=null,tabObs=null;
+function keepTabs(c){if(tabObs)return;tabObs=new MutationObserver(()=>{if(tabEl&&c.firstChild!==tabEl)c.insertBefore(tabEl,c.firstChild)});tabObs.observe(c,{childList:true})}
+function tabBar(id){const c=document.getElementById('content');let bar=tabEl;const key=navOf(id),list=TABS[key];
+ if(!list||!c||!isAdmin()){if(bar)bar.remove();tabEl=null;return}
+ if(!bar){bar=document.createElement('div');bar.id='cq-admin-tabs';bar.setAttribute('role','tablist')}
+ tabEl=bar;keepTabs(c);
+ if(c.firstChild!==bar)c.insertBefore(bar,c.firstChild);
+ bar.innerHTML=`<div class="cq-admin-tabs-in">${list.map(([t,l,oc])=>`<button type="button" role="tab" aria-selected="${t===id}" class="${t===id?'on':''}" onclick="${oc}">${l}</button>`).join('')}</div>`}
+function button(id,l,i,oc,ext){const domId=id==='roles'?' id="cq-role-manager-menu"':'';return `<button${domId} class="cq-admin-nav${id==='dashboard'?' home':''}${navOf(window.__cqAdminActive)===id?' active':''}" data-admin-nav="${id}" onclick="${oc}" title="${l}">${i}<span>${l}</span>${ext?'<small class="cq-admin-ext">↗</small>':''}</button>`}
 function moreOpen(){try{return localStorage.getItem('cq_admin_more')==='1'}catch(_){return false}}
 window.cqAdminToggleMore=function(){const open=!moreOpen();try{localStorage.setItem('cq_admin_more',open?'1':'0')}catch(_){}draw()};
 function draw(active){
@@ -37,32 +58,29 @@ function draw(active){
   if(!isAdmin())return false;style();
   if(active)window.__cqAdminActive=active;
   if(!window.__cqAdminActive)window.__cqAdminActive='dashboard';
+  tabBar(window.__cqAdminActive);
   const s=document.getElementById('sidebar');if(!s)return false;
   s.innerHTML=`<nav class="cq-admin-side" aria-label="Menu Admin">
     ${button('dashboard','Beranda',I.dashboard,'openCleanAdminDashboard()')}
     <div class="cq-admin-section">Periode</div>
-    ${button('academic-period','Tahun Ajaran',I.period,'openCleanAdminAcademicPeriod()')}
-    ${button('data-master','Kalender Akademik',I.cal,'openCleanAdminMaster()')}
-    ${button('input-access','Kunci Input Nilai',I.lock,'openCleanAdminInputAccess()')}
-    ${button('report-period','Pengaturan Rapor',I.report,'openCleanAdminReportPeriod()')}
-    <div class="cq-admin-section">Data Sekolah</div>
+    ${button('academic-period','Periode & Kalender',I.period,'openCleanAdminAcademicPeriod()')}
+    ${button('input-access','Kunci Input',I.lock,'openCleanAdminInputAccess()')}
+    <div class="cq-admin-section">Data</div>
     ${button('students','Data Siswa',I.students,'openCleanAdminStudents()')}
-    ${button('master-tp','Master TP',I.tp,'openCleanAdminMasterTP()')}
     ${button('users','Guru & Pengguna',I.users,'openCleanAdminUsers()')}
-    <div class="cq-admin-section">Penugasan & Jadwal</div>
+    ${button('master-tp','Master TP',I.tp,'openCleanAdminMasterTP()')}
+    <div class="cq-admin-section">Penugasan</div>
     ${button('penugasan','Penugasan Guru',I.task,'openCleanAdminAssignments()')}
     ${button('edit-jadwal','Jadwal Mengajar',I.schedule,'openCleanAdminSchedule()')}
     ${button('halaqah','Pembagian Halaqah',I.halaqah,'openCleanAdminHalaqahRoute()')}
-    ${button('partner-kelas','Partner Kelas',I.partner,'openCleanAdminClassPartners()')}
     <div class="cq-admin-section">Laporan</div>
-    ${button('rapor-readiness','Laporan Nilai Rapor',I.report,'openCleanAdminRaporReadiness()')}
+    ${button('rapor-readiness','Progres Rapor',I.report,'openCleanAdminRaporReadiness()')}
     ${button('ranking','Ranking Nilai',I.star,'openCleanAdminRanking()')}
-    ${button('laporan-cs','Rekap Laporan & Masukan',I.task,'openCleanAdminCsReports()')}
-    ${(()=>{const ids=['ekskul','raw-ekskul','uks','kegiatan-khusus','roles'];const open=moreOpen()||ids.includes(window.__cqAdminActive);return `<button type="button" class="cq-admin-more${open?' open':''}" onclick="cqAdminToggleMore()"><span>Lainnya</span><small>${open?'Tutup':'Ekskul, UKS, Kegiatan Khusus, Daftar Role'}</small><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="cq-admin-more-items"${open?'':' hidden'}>${button('ekskul','Data Ekskul',I.ball,'openCleanAdminExtracurricular()')}${typeof window.openCleanAdminRawEkskul==='function'?button('raw-ekskul','Raw Ekskul',I.students,'openCleanAdminRawEkskul()'):''}${button('uks','Jadwal UKS',I.uks,'openCleanAdminUks()')}${button('kegiatan-khusus','Kegiatan Khusus',I.star,'openCleanAdminSpecialActivity()')}${button('roles','Daftar Role',I.roles,'openCleanAdminRoles()')}</div>`})()}
-  </nav>`;
+    ${button('laporan-cs','Laporan & Masukan',I.task,'openCleanAdminCsReports()')}
+    ${(()=>{const ids=['ekskul','raw-ekskul','uks','kegiatan-khusus'];const open=moreOpen()||ids.includes(window.__cqAdminActive);return `<button type="button" class="cq-admin-more${open?' open':''}" onclick="cqAdminToggleMore()"><span>Lainnya</span><small>${open?'Tutup':'Ekskul, UKS, Kegiatan Khusus'}</small><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="cq-admin-more-items"${open?'':' hidden'}>${button('ekskul','Data Ekskul',I.ball,'openCleanAdminExtracurricular()')}${button('uks','Jadwal UKS',I.uks,'openCleanAdminUks()')}${button('kegiatan-khusus','Kegiatan Khusus',I.star,'openCleanAdminSpecialActivity()')}</div>`})()}  </nav>`;
   return true
 }
-function set(id){if(id==='penugasan-jadwal')id='penugasan';window.__cqAdminActive=id;const s=document.getElementById('sidebar');if(!s||!s.querySelector('.cq-admin-side')){draw(id);return}s.querySelectorAll('.cq-admin-nav').forEach(function(b){b.classList.toggle('active',b.dataset.adminNav===id)})}
+function set(id){if(id==='penugasan-jadwal')id='penugasan';try{if(id!=='rapor-readiness'&&activeModule==='rapor-progress')activeModule='admin-'+id}catch(_){}window.__cqAdminActive=id;tabBar(id);const s=document.getElementById('sidebar');if(!s||!s.querySelector('.cq-admin-side')){draw(id);return}const nav=navOf(id);s.querySelectorAll('.cq-admin-nav').forEach(function(b){b.classList.toggle('active',b.dataset.adminNav===nav)})}
 window.openCleanAdminPlanning=function(){if(!isAdmin())return;return window.openCleanAdminAssignments()};
 window.openCleanAdminExtracurricular=function(){
   if(!isAdmin())return;set('ekskul');
@@ -83,7 +101,7 @@ window.openCleanAdminDashboard=function(){
 window.openCleanAdminMaster=function(){if(!isAdmin())return;set('data-master');window.renderAdminMasterData?.(document.getElementById('content'))};
 window.openAdminDataMaster=window.openCleanAdminMaster;
 window.openCleanAdminMasterTP=function(){if(!isAdmin())return;set('master-tp');try{if(typeof activeModule!=='undefined')activeModule='master-tp'}catch(_){}const c=document.getElementById('content');if(!c)return;dsCss();
- c.innerHTML='<div class="cq-ds"><div class="cq-ds-head"><div class="cq-ds-title">Master TP</div><div class="cq-ds-sub">Tujuan Pembelajaran per mapel dan kelas: import awal lewat Excel, lalu tambah atau ubah TP tanpa memutus nilai siswa.</div></div><div id="cq-admin-tp-upload"></div><iframe class="cq-ds-frame tp" src="master-tp.html?embed=1&v=20261202" title="Master Tujuan Pembelajaran"></iframe></div>';
+ c.innerHTML='<div class="cq-ds"><div class="cq-ds-head"><div class="cq-ds-title">Master TP</div></div><div id="cq-admin-tp-upload"></div><iframe class="cq-ds-frame tp" src="master-tp.html?embed=1&v=20261202" title="Master Tujuan Pembelajaran"></iframe></div>';
  const f=c.querySelector('iframe');
  if(typeof window.cqTpUploadPanel==='function')window.cqTpUploadPanel(c.querySelector('#cq-admin-tp-upload'),{onDone:()=>{try{f.contentWindow.location.reload()}catch(_){}}});f.addEventListener('load',()=>{try{const d=f.contentDocument;const x=d.createElement('style');x.textContent='.top,a.back{display:none!important}body{background:#fff!important}.wrap{padding:14px}';d.head.appendChild(x)}catch(_){}})};
 window.openCleanAdminSchedule=function(){if(!isAdmin())return;set('edit-jadwal');window.renderAdminScheduleEditor?.(document.getElementById('content'))};
@@ -116,11 +134,12 @@ window.openCleanAdminReportPeriod=function(){
   if(open()!==false)return;
   if(c)c.innerHTML='<div class="card"><span class="spinner"></span> Memuat Pengaturan Rapor...</div>';
   if(!document.querySelector('script[data-cq-report-period-direct]')){
-    const s=document.createElement('script');s.src='report-period-control.js?v=20261025-period2';s.dataset.cqReportPeriodDirect='1';document.head.appendChild(s);
+    const s=document.createElement('script');s.src='report-period-control.js?v=20261207-admin1';s.dataset.cqReportPeriodDirect='1';document.head.appendChild(s);
   }
   let n=0;const t=setInterval(()=>{n++;if(open()!==false||n>=20){clearInterval(t);if(n>=20&&c)c.innerHTML='<div class="card">Pengaturan Rapor belum dapat dimuat. Silakan muat ulang halaman.</div>'}},100)
 };
-window.openCleanAdminRaporReadiness=function(){if(!isAdmin())return;set('rapor-readiness');const c=document.getElementById('content');if(typeof window.renderAdminRaporReadiness==='function')return window.renderAdminRaporReadiness(c);if(c)c.innerHTML='<div class="card">Memuat Laporan Nilai Rapor...</div>';setTimeout(()=>window.renderAdminRaporReadiness?.(c),200)};
+window.openCleanAdminRaporDetail=function(){if(!isAdmin())return;set('rapor-detail');const c=document.getElementById('content');if(typeof window.renderAdminRaporReadiness==='function')return window.renderAdminRaporReadiness(c);if(c)c.innerHTML='<div class="card">Memuat nilai per kelas...</div>';setTimeout(()=>window.renderAdminRaporReadiness?.(c),200)};
+window.openCleanAdminRaporReadiness=function(){if(!isAdmin())return;set('rapor-readiness');const c=document.getElementById('content');if(typeof window.renderAcademicRaporProgress==='function'){try{activeModule='rapor-progress'}catch(_){}return window.renderAcademicRaporProgress(c)}if(typeof window.renderAdminRaporReadiness==='function')return window.renderAdminRaporReadiness(c);if(c)c.innerHTML='<div class="card">Memuat Laporan Nilai Rapor...</div>';setTimeout(()=>window.renderAdminRaporReadiness?.(c),200)};
 window.openCleanAdminRanking=function(){if(!isAdmin())return;set('ranking');try{if(typeof activeModule!=='undefined')activeModule='academic-ranking-report'}catch(_){}const c=document.getElementById('content');if(!c)return;if(typeof window.renderAcademicRankingReport==='function')return window.renderAcademicRankingReport(c);c.innerHTML='<div class="card">Memuat Ranking Nilai...</div>';let n=0;const t=setInterval(()=>{n++;if(typeof window.renderAcademicRankingReport==='function'){clearInterval(t);window.renderAcademicRankingReport(c)}else if(n>=40){clearInterval(t);c.innerHTML='<div class="card">Modul Ranking belum dapat dimuat. Muat ulang halaman.</div>'}},150)};
 window.openCleanAdminCsReports=function(){if(!isAdmin())return;set('laporan-cs');try{if(typeof activeModule!=='undefined')activeModule='laporan-cs'}catch(_){}const c=document.getElementById('content');if(typeof window.renderCsReportRecap==='function')return window.renderCsReportRecap(c);if(c)c.innerHTML='<div class="card">Memuat Rekap Laporan & Masukan...</div>';setTimeout(()=>window.renderCsReportRecap?.(c),300)};
 window.openCleanAdminInputAccess=function(){if(!isAdmin())return;set('input-access');const c=document.getElementById('content');if(typeof window.renderInputAccessControlAdmin==='function')return window.renderInputAccessControlAdmin(c);if(c)c.innerHTML='<div class="card">Memuat Periode & Kunci Penginputan...</div>';setTimeout(()=>window.renderInputAccessControlAdmin?.(c),250)};
@@ -167,4 +186,4 @@ setTimeout(takeAdminOwnership,250);
 
 window.__cqAdminSidebarClean=true
 })();
-[['admin-assignments.js?v=20261202-sticky1','cq-admin-assignments'],['admin-uks-schedule.js?v=20260914-uksadmin1','cq-admin-uks'],['admin-schedule-editor.js?v=20261119-upload1','cq-admin-schedule'],['admin-halaqah.js?v=20260916-halaqah1','cq-admin-halaqah'],['input-access-control.js?v=20260921-access1','cq-input-access'],['input-access-layout-fix.js?v=20261117-layout2','cq-input-access-layout-fix'],['report-period-control.js?v=20261025-period2','cq-report-period-direct']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key}]`))return;const s=document.createElement('script');s.src=src;s.setAttribute(`data-${key}`,'1');document.head.appendChild(s)});
+[['admin-assignments.js?v=20261207-admin1','cq-admin-assignments'],['admin-uks-schedule.js?v=20261207-admin1','cq-admin-uks'],['admin-schedule-editor.js?v=20261207-admin1','cq-admin-schedule'],['admin-halaqah.js?v=20261207-admin1','cq-admin-halaqah'],['input-access-control.js?v=20261207-admin1','cq-input-access'],['input-access-layout-fix.js?v=20261117-layout2','cq-input-access-layout-fix'],['report-period-control.js?v=20261207-admin1','cq-report-period-direct']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key}]`))return;const s=document.createElement('script');s.src=src;s.setAttribute(`data-${key}`,'1');document.head.appendChild(s)});

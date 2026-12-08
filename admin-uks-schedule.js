@@ -75,7 +75,7 @@
 
   function renderBody(content){
     const total=state.schedule.filter(x=>x.is_active!==false).length;
-    content.innerHTML=`<div class="cq-auks"><div class="cq-auks-hero"><div class="cq-auks-kicker">Admin · Pengaturan UKS</div><h1>Jadwal Jaga UKS</h1><p>Atur guru piket dan jam shift langsung dari sini. Perubahan otomatis dipakai pada sidebar UKS guru.</p></div><div class="cq-auks-info"><span class="cq-auks-chip">2 shift per hari</span><span class="cq-auks-chip">${total} penugasan aktif</span><span class="cq-auks-chip">Foto laporan tetap realtime</span></div><div class="cq-auks-grid">${DAYS.flatMap(d=>[slotHtml(d,1),slotHtml(d,2)]).join('')}</div></div>`;
+    content.innerHTML=`<div class="cq-auks"><div class="cq-auks-hero"><div class="cq-auks-kicker">Admin · Pengaturan UKS</div><h1>Jadwal Jaga UKS</h1></div><div class="cq-auks-info"><span class="cq-auks-chip">${total} penugasan aktif</span></div><div class="cq-auks-grid">${DAYS.flatMap(d=>[slotHtml(d,1),slotHtml(d,2)]).join('')}</div></div>`;
   }
 
   async function load(content){

@@ -49,7 +49,7 @@ async function gather(){
   safe(call('admin-academic-period','admin_health')),
   safe(call('admin-users','summary')),
   safe(call('admin-academic-period/student-profiles','summary')),
-  safe(call('admin-users','list_photos'))
+  Promise.resolve({ok:false})
  ]);
  return {years,year,sem,next,dash:jobs[0],conf:jobs[1],ePTS:jobs[2],ePAS:jobs[3],rPTS:jobs[4],rPAS:jobs[5],ready:jobs[6],health:jobs[7],acct:jobs[8],bio:jobs[9],photos:jobs[10]};
 }
@@ -70,13 +70,18 @@ function tasks(d){
   if(h.tp_next_semester===0)add({level:'info',icon:'book',title:'TP Semester 2 belum diimpor',text:'Impor TP Semester 2 di Master TP sebelum semester baru dimulai.',go:"openCleanAdminMasterTP()",cta:'Buka Master TP'});
   if(!h.kaldik_days)add({level:'warn',icon:'calendar',title:`Kaldik Semester ${h.semester_no} belum diupload`,text:'Kaldik dipakai untuk hari efektif, presensi, dan timesheet guru.',go:"openCleanAdminMaster()",cta:'Upload Kaldik'});}
  if(d.conf.ok){const n=Number(d.conf.v.summary?.teacher_conflicts||0)+Number(d.conf.v.summary?.class_conflicts||0);add(n?{level:'bad',icon:'alert',title:`${n} bentrok jadwal mengajar`,text:'Ada guru atau kelas yang terjadwal dua kali pada jam yang sama.',go:"openCleanAdminSchedule()",cta:'Perbaiki jadwal'}:{level:'ok',icon:'grid',title:'Jadwal mengajar',text:'Tidak ada bentrok.'})}
+ if(d.bio?.ok){const b=d.bio.v,act=b.active_students||0,go=k=>"window.cqAspPreset&&cqAspPreset('"+k+"');openCleanAdminStudents()";
+  if(b.no_nisn)add({level:'warn',icon:'report',title:`${num(b.no_nisn)} siswa belum punya NISN`,text:'NISN wajib tercetak di rapor dan cover.',go:go('nisn'),cta:'Isi NISN'});
+  const noPhoto=act-(b.with_photo||0);if(noPhoto>0)add({level:'info',icon:'student',title:`${num(noPhoto)} siswa belum ada pas foto`,text:'Pas foto dipakai di Cover Rapor.',go:go('nophoto'),cta:'Lihat siswa'});
+  const inc=(b.incomplete_profiles||0)+(b.empty_profiles||0);if(inc>0)add({level:'info',icon:'student',title:`${num(inc)} siswa biodata cover belum lengkap`,text:'Kolom yang kurang terlihat di daftar Data Siswa.',go:go('incomplete'),cta:'Lihat siswa'});
+  else if(act)add({level:'ok',icon:'student',title:'Biodata siswa',text:'Semua isian Cover Rapor lengkap.'})}
  if(d.next){if(!d.next.year)add({level:'info',icon:'layers',title:`Tahun ajaran ${esc(d.next.name)} belum dibuat`,text:'Siapkan sebelum tahun ajaran baru dimulai.',go:"cqAdminGo('academic-period','baru')",cta:'Buat tahun ajaran'});
   else if(d.ready.ok){const c=d.ready.v.counts||{},sem=d.next.year.semesters?.find(x=>x.semester_no===d.next.no),parts=[!(sem?.start_date&&sem?.end_date)&&'tanggal',!c.students&&'anggota siswa',!c.mapel&&'penugasan mapel',!c.tahfizh&&'penugasan Tahfizh'].filter(Boolean);add(parts.length?{level:'info',icon:'layers',title:`Persiapan ${esc(d.next.year.name)} · Semester ${d.next.no}`,text:`Belum ada: ${parts.join(', ')}.`,go:"cqAdminGo('academic-period','ringkasan')",cta:'Lihat kesiapan'}:{level:'ok',icon:'layers',title:`${esc(d.next.year.name)} · Semester ${d.next.no}`,text:'Siap diaktifkan.'})}}
  const rank={bad:0,warn:1,info:2,ok:3};return out.sort((x,y)=>rank[x.level]-rank[y.level]);
 }
 const num=v=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('id-ID');
 function kpis(d){const m=d.dash.ok?d.dash.v.master_counts||{}:null;const a=d.acct?.ok?d.acct.v.summary||{}:null;const b=d.bio?.ok?d.bio.v:null;
- const k=[['student','Siswa aktif',m?.students,b&&b.with_photo!=null?`${num(b.with_photo)} punya pas foto`:'','openCleanAdminStudents()'],
+ const k=[['student','Siswa aktif',m?.students,'','openCleanAdminStudents()'],
   ['users','Guru',m?.teachers,'','openCleanAdminUsers()'],
   ['school','Kelas',m?.classes,'','openCleanAdminAssignments()'],
   ['book','Mapel',m?.subjects,'','openCleanAdminMasterTP()'],
@@ -88,23 +93,12 @@ const fmtDate=d=>{try{return new Intl.DateTimeFormat('id-ID',{day:'numeric',mont
 /* Kelengkapan data yang dikelola admin */
 function meters(d){const b=d.bio?.ok?d.bio.v:null,a=d.acct?.ok?d.acct.v.summary||{}:null,ph=d.photos?.ok?Object.keys(d.photos.v.photos||{}).length:null;const out=[];
  const add=(icon,label,val,total,go,note,soft)=>{if(val==null||!total)return;const p=Math.round(val/total*100);out.push({icon,label,val,total,p,go,note,soft})};
- if(b){const act=b.active_students;if(b.empty_profiles!=null)add('student','Biodata siswa terisi',b.profiles-b.empty_profiles,act,'openCleanAdminStudents()','Dari upload Excel master siswa');else add('student','Biodata siswa terisi',b.profiles,act,'openCleanAdminStudents()','Dari upload Excel master siswa');
-  if(b.no_nisn!=null)add('report','NISN siswa terisi',act-b.no_nisn,act,'openCleanAdminStudents()','Dibutuhkan untuk rapor');
-  add('student','Pas foto siswa (Cover Rapor)',b.with_photo,act,'openCleanAdminStudents()','Kolom FOTO SISWA RESMI di Excel')}
- if(ph!=null&&a)add('users','Foto profil guru & pengguna',ph,a.total,'openCleanAdminUsers()','Diunggah sendiri oleh tiap pengguna',true);
- if(a)add('key','Login hari ini',a.logged_today,a.active,'openCleanAdminUsers()',`${num(a.active)} akun aktif${a.inactive?` · ${num(a.inactive)} nonaktif`:''}${a.locked?` · ${num(a.locked)} terkunci`:''}`,true);
+ if(b){const act=b.active_students;add('student','Data siswa lengkap',Math.max(0,act-(b.empty_profiles||0)-(b.incomplete_profiles||0)),act,'openCleanAdminStudents()','Semua isian Cover Rapor terisi');
+  if(b.no_nisn!=null)add('report','NISN terisi',act-b.no_nisn,act,'openCleanAdminStudents()','');
+  add('student','Pas foto siswa',b.with_photo,act,'openCleanAdminStudents()','')}
  if(!out.length)return'';
  const tone=p=>p>=90?'ok':p>=60?'mid':'low';
- return `<section class="adh-card"><div class="adh-card-head"><div><div class="adh-card-title">Kelengkapan Data</div><div class="adh-card-sub">Klik untuk membuka menu terkait</div></div></div><div class="adh-meters">${out.map(m=>`<button type="button" class="adh-meter ${m.soft?'soft':tone(m.p)}" onclick="${m.go}"><span class="adh-meter-ic">${ic(m.icon,16)}</span><span class="adh-meter-body"><span class="adh-meter-top"><b>${esc(m.label)}</b><strong>${m.p}%</strong></span><span class="adh-bar"><i style="width:${m.p}%"></i></span><small>${num(m.val)} dari ${num(m.total)} · ${esc(m.note)}</small></span></button>`).join('')}</div></section>`}
-const LINKS=[
- ['users','Guru & Pengguna','Tambah guru, buat akun, atur role','openCleanAdminUsers()'],
- ['student','Data Siswa','Daftar siswa, kelas, dan biodata','openCleanAdminStudents()'],
- ['task','Penugasan Guru','Walas, mapel, Tahfizh, partner','openCleanAdminAssignments()'],
- ['grid','Jadwal Mengajar','Atur hari dan jam pelajaran','openCleanAdminSchedule()'],
- ['calendar','Kalender Akademik','Kaldik dan aktivitas non-mengajar','openCleanAdminMaster()'],
- ['lock','Kunci Input Nilai','Buka/tutup periode input guru','openCleanAdminInputAccess()'],
- ['report','Laporan Nilai Rapor','Pantau kelengkapan nilai','openCleanAdminRaporReadiness()']
-];
+ return `<section class="adh-card"><div class="adh-card-head"><div><div class="adh-card-title">Kelengkapan Data Siswa</div></div></div><div class="adh-meters">${out.map(m=>`<button type="button" class="adh-meter ${m.soft?'soft':tone(m.p)}" onclick="${m.go}"><span class="adh-meter-ic">${ic(m.icon,16)}</span><span class="adh-meter-body"><span class="adh-meter-top"><b>${esc(m.label)}</b><strong>${m.p}%</strong></span><span class="adh-bar"><i style="width:${m.p}%"></i></span><small>${num(m.val)} dari ${num(m.total)}${m.note?' · '+esc(m.note):''}</small></span></button>`).join('')}</div></section>`}
 function view(d){
  const ts=tasks(d),todo=ts.filter(t=>t.level!=='ok'),done=ts.filter(t=>t.level==='ok');
  const y=d.year,s=d.sem,pg=semProgress(s);
@@ -113,15 +107,11 @@ function view(d){
   ${pg?`<div class="adh-prog"><div class="adh-prog-top"><span>Hari ke-${num(pg.done)} dari ${num(pg.total)}</span><span>${pg.left?`${num(pg.left)} hari lagi · selesai ${esc(fmtDate(pg.end))}`:'Semester berakhir hari ini'}</span></div><div class="adh-prog-bar"><i style="width:${pg.pct}%"></i></div></div>`:''}</div>
   <div class="adh-hero-stat ${todo.length?'':'good'}"><b>${todo.length}</b><span>${todo.length?'perlu dikerjakan':'semua beres'}</span></div></section>
  ${kpis(d)}
- <div class="adh-grid">
-  <section class="adh-card adh-span"><div class="adh-card-head"><div><div class="adh-card-title">Perlu dikerjakan</div><div class="adh-card-sub">Diurutkan dari yang paling penting</div></div><button class="adh-icon-btn" onclick="renderAdminDashboard(document.getElementById('content'),true)" title="Muat ulang">${ic('refresh',16)}</button></div>
+ <div class="adh-grid" style="grid-template-columns:minmax(0,1fr)">
+  <section class="adh-card adh-span"><div class="adh-card-head"><div><div class="adh-card-title">Perlu dikerjakan</div></div><button class="adh-icon-btn" onclick="renderAdminDashboard(document.getElementById('content'),true)" title="Muat ulang">${ic('refresh',16)}</button></div>
    ${todo.length?`<div class="adh-tasks">${todo.map(t=>`<div class="adh-task ${t.level}"><span class="adh-task-ic">${ic(t.icon,17)}</span><div class="adh-task-body"><b>${t.title}</b><small>${t.text}</small></div>${t.go?`<button class="adh-btn" onclick="${t.go}">${esc(t.cta)} ${ic('arrow',15)}</button>`:''}</div>`).join('')}</div>`:`<div class="adh-allgood">${ic('check',22)}<div><b>Semua beres</b><small>Tidak ada pekerjaan admin yang tertunda.</small></div></div>`}
    ${done.length?`<details class="adh-done"><summary>${ic('check',15)} ${done.length} sudah beres</summary>${done.map(t=>`<div class="adh-done-row">${ic('check',14)}<span><b>${t.title}</b> — ${t.text}</span></div>`).join('')}</details>`:''}
   </section>
-  <div class="adh-side">
-  ${meters(d)}
-  <section class="adh-card"><div class="adh-card-head"><div><div class="adh-card-title">Pintasan</div><div class="adh-card-sub">Pekerjaan yang paling sering dilakukan</div></div></div><div class="adh-tiles">${LINKS.map(([i,t,s,go])=>`<button class="adh-tile" onclick="${go}" title="${esc(s)}"><span class="adh-link-ic">${ic(i,18)}</span><b>${t}</b></button>`).join('')}</div></section>
-  </div>
  </div></div>`;
 }
 window.cqAdminGo=function(page,tab){if(page==='academic-period'){window.__cqAYTab=tab||'ringkasan';return window.openCleanAdminAcademicPeriod?.()}};

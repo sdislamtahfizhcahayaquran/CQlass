@@ -316,7 +316,7 @@
   function renderRecap(content){
     if(!content)return;css();
     const now=new Date();if(!rec.start)rec.start=ymd(new Date(now.getFullYear(),now.getMonth(),1));if(!rec.end)rec.end=ymd(now);
-    content.innerHTML=`<div class="cq-csr"><div class="cq-csr-title">Rekap Laporan & Masukan</div><div class="cq-csr-sub">Semua laporan kerusakan/Sapras dan saran & masukan yang dikirim lewat tombol Salam CQ.</div>
+    content.innerHTML=`<div class="cq-csr"><div class="cq-csr-title">Rekap Laporan & Masukan</div>
       <div class="cq-csr-bar"><label>Dari<input type="date" id="csr-start" value="${rec.start}"></label><label>Sampai<input type="date" id="csr-end" value="${rec.end}"></label><button class="cq-csr-btn primary" id="csr-load">Tampilkan</button>
         <label>Jenis<select id="csr-type"><option value="">Semua</option><option value="SAPRAS">Sapras</option><option value="SARAN_MASUKAN">Saran & Masukan</option></select></label>
         <label>Status<select id="csr-status"><option value="">Semua</option><option value="DILAPORKAN">Menunggu</option><option value="DIPROSES">Diproses</option><option value="SELESAI">Selesai</option></select></label>

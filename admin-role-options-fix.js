@@ -51,11 +51,11 @@ function roleRow(r){const code=esc(r.role_code),active=!!r.is_active,lockAdmin=r
 async function renderRoleManager(){style();await loadRoles();const c=document.getElementById('content');if(!c)return;
  const on=roles.filter(r=>r.is_active),off=roles.filter(r=>!r.is_active);
  const table=(list)=>`<div class="crm-wrap"><table class="crm-table"><thead><tr><th>Nama Role</th><th>Kode</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody>${list.map(roleRow).join('')}</tbody></table></div>`;
- c.innerHTML=`<div class="crm"><div class="crm-h"><div><div class="av2title">Daftar Role</div><div class="av2sub">Atur jenis role akses yang tersedia. Role dibagikan ke akun lewat menu Guru &amp; Pengguna.</div></div><button type="button" class="crm-add" onclick="cqRoleNew()">+ Tambah Role</button></div>
+ c.innerHTML=`<div class="crm"><div class="crm-h"><div><div class="av2title">Daftar Role</div></div><button type="button" class="crm-add" onclick="cqRoleNew()">+ Tambah Role</button></div>
  <ul class="crm-info">
-  <li>Tugas mengajar dan kelas diatur di <b>Penugasan Guru</b>, bukan di sini. Partner dan Tahfizh juga termasuk tugas di sana.</li>
+
   <li>Menonaktifkan role mencabut role itu dari semua akun dan mengakhiri sesi mereka. Mengaktifkan kembali <b>tidak</b> memulihkan akses lama.</li>
-  <li>Role baru belum punya izin fitur apa pun. Pengabdian bertugas sebagai badal sesuai penugasan, tanpa akses pengelola.</li>
+
  </ul>
  <div id="cq-role-form" class="crm-card crm-form" style="display:none;margin-bottom:14px"><input type="hidden" id="cq-role-original"><div class="crm-sec" id="cq-role-form-title">Tambah Role</div><div class="crm-grid"><div class="crm-field"><label for="cq-role-name">Nama Role</label><input id="cq-role-name" class="crm-in" placeholder="Contoh: Koordinator Tahfizh"></div><div class="crm-field"><label for="cq-role-code">Kode Role</label><input id="cq-role-code" class="crm-in" placeholder="contoh: koord_tahfizh"><small>Tidak dapat diubah setelah disimpan.</small></div></div><div class="crm-field" style="margin-top:12px"><label for="cq-role-desc">Deskripsi</label><input id="cq-role-desc" class="crm-in" placeholder="Singkat: apa saja yang bisa dilakukan role ini"></div><div class="crm-actions"><button type="button" class="crm-btn" onclick="document.getElementById('cq-role-form').style.display='none'">Batal</button><button type="button" class="crm-btn save" onclick="cqRoleSave()">Simpan Role</button></div></div>
  <div class="crm-card"><div class="crm-sec">Role aktif (${on.length})</div>${on.length?table(on):'<div class="crm-desc">Belum ada role aktif.</div>'}</div>

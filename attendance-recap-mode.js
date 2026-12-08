@@ -17,7 +17,7 @@
   // removed. Do not re-add it.
   if(!document.querySelector('script[data-cq-raw-exkul]')){
     var s=document.createElement('script');
-    s.src='extracurricular-raw-ui.js?v=20260916-raw2';
+    s.src='extracurricular-raw-ui.js?v=20261207-admin1';
     s.dataset.cqRawEkskul='1';
     document.head.appendChild(s);
   }
