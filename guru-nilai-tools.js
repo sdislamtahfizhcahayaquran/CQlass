@@ -1,7 +1,7 @@
 /* CQlass — "Download & Cek Nilai" untuk guru mapel / bidang studi (juga walas yang mengajar mapel).
    1) Download legger mapel yang diampu, untuk semua kelas yang diajar (1 file, 1 sheet per kelas; format legger sekolah).
    2) Cek Deskripsi Rapor: narasi Rapor IKM yang akan tercetak per siswa + peringatan:
-      - nilai belum lengkap (huruf per TP dan narasi baru muncul setelah minimal 1 Tugas, semua TP, WWP, ASAS terisi);
+      - narasi memakai nilai TP saja (TP tertinggi dan terendah), muncul setelah semua TP terisi; nilai akhir tetap butuh Tugas, WWP, ASAS;
       - huruf TP terbaik = huruf TP terendah (harus ada minimal 1 TP terbaik dan 1 TP terendah dengan huruf berbeda, mis. A dan B).
    Data dari academic-scores (bootstrap = penugasan guru sendiri, load = nilai per penugasan). Rumus dari cq-scoring.js. */
 (function(){
@@ -26,13 +26,16 @@ function phrase(t){const I=window.__cqSemesterInternals;if(I&&I.tpPhrase)return 
 /* Cek satu siswa untuk satu mapel. objectives: [{description}] urut TP. */
 function checkStudent(st,objectives){const p=parts(st);const missing=missingOf(p);const scores=objectives.map((_,i)=>S().tpScore(p.tasks,p.tp[i],p.wwp,p.asas));const L=S().tpLetter;
  const raw=S().raw(p.tasks,p.tp,p.wwp,p.asas),rapor=S().rapor(raw);
- if(missing.length||!objectives.length)return{name:st.name,raw,rapor,status:'incomplete',missing,letters:scores.map(L),text:'',warn:objectives.length?`Nilai belum lengkap: ${missing.join(', ')}.`:'Belum ada TP aktif.'};
- let hi=null,lo=null;scores.forEach((v,i)=>{if(v==null)return;if(!hi||v>hi.v)hi={v,i};if(!lo||v<lo.v)lo={v,i}});
+ // Narasi IKM: nilai TP saja. Perlu semua TP terisi; Tugas/WWP/ASAS hanya untuk nilai akhir.
+ const tpOnly=objectives.map((_,i)=>S().num(p.tp[i]));const tpMissing=tpOnly.some(v=>v===null);
+ if(tpMissing||!objectives.length)return{name:st.name,raw,rapor,status:'incomplete',missing,letters:scores.map(L),text:'',warn:objectives.length?`Nilai belum lengkap: ${missing.join(', ')}.`:'Belum ada TP aktif.'};
+ const restWarn=missing.length?` Nilai akhir belum lengkap: ${missing.join(', ')}.`:'';
+ let hi=null,lo=null;tpOnly.forEach((v,i)=>{if(v==null)return;if(!hi||v>hi.v)hi={v,i};if(!lo||v<lo.v)lo={v,i}});
  const a=L(hi.v),b=L(lo.v),nm=String(st.name||'').trim();
  const text=hi.i===lo.i?`Ananda ${nm} ${WORD[a]} ${phrase(objectives[hi.i].description)}.`:`Ananda ${nm} ${WORD[a]} ${phrase(objectives[hi.i].description)} dan ${WORD[b]} ${phrase(objectives[lo.i].description)}.`;
  const same=a===b;
  return{name:st.name,raw,rapor,status:same?'same':'ok',missing:[],letters:scores.map(L),best:{tp:hi.i+1,letter:a,score:hi.v},worst:{tp:lo.i+1,letter:b,score:lo.v},text,
-  warn:same?(objectives.length<2?'Hanya 1 TP: tidak ada TP terbaik dan terendah yang berbeda.':`Huruf TP terbaik dan terendah sama (${a}). Harus ada minimal 1 TP terbaik dan 1 TP terendah dengan huruf berbeda (misalnya A dan B).`):''}}
+  warn:((same?(objectives.length<2?'Hanya 1 TP: tidak ada TP terbaik dan terendah yang berbeda.':`Huruf TP terbaik dan terendah sama (${a}). Harus ada minimal 1 TP terbaik dan 1 TP terendah dengan huruf berbeda (misalnya A dan B).`):'')+restWarn).trim()}}
 function checkLoad(load){const objectives=load?.components?.tp||[];return(load?.students||[]).map(st=>checkStudent(st,objectives))}
 // Legger: beberapa penugasan (mapel x kelas) -> satu sheet per kelas.
 function leggerModels(loads){const byClass=new Map();for(const l of loads){const a=l.assignment||{};const k=a.class_id||a.class_name;if(!byClass.has(k))byClass.set(k,{cls:a.class_name||'Kelas',items:[]});byClass.get(k).items.push(l)}

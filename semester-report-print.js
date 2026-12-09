@@ -332,8 +332,8 @@ function tpPhrase(text,lang){let s=String(text||'').trim().replace(/[.\s]+$/,'')
 function ikmEval(ctx,keys){const acad=ctx.academic||{};const subs=uniqueSubjects(ctx.subjects).filter(s=>keys.includes(classify(s).key)&&(s.objectives||[]).length);if(!subs.length)return null;
  // Nilai akhir = nilai rapor tiap mapel; gabungan (PAI, IPAS) dirata-rata lalu diberi aturan nilai rapor lagi.
  const finals=subs.map(s=>(acad[s.id]||{}).final);const final=finals.every(f=>f!=null)?SC.rapor(finals.reduce((a,b)=>a+b,0)/finals.length):null;
- // Narasi: TP dengan nilai per TP tertinggi dan terendah (Tugas 10% + TP 30% + WWP 20% + ASAS 40%).
- let hi=null,lo=null;for(const s of subs){const sc=tpScores(acad[s.id],(s.objectives||[]).length);(s.objectives||[]).forEach((o,i)=>{const v=sc[i];if(v==null)return;const d=(ctx.lang==='en'&&String(o.description_en||'').trim())||o.description;if(!hi||v>hi.v)hi={v,d};if(!lo||v<lo.v)lo={v,d}})}
+ // Narasi: TP dengan nilai TP tertinggi dan terendah. Hanya nilai TP (tanpa Tugas, WWP, ASAS); TP yang belum dinilai dilewati.
+ let hi=null,lo=null;for(const s of subs){const tp=(acad[s.id]||{}).tp||[];const sc=(s.objectives||[]).map((_,i)=>SC.num(tp[i]));(s.objectives||[]).forEach((o,i)=>{const v=sc[i];if(v==null)return;const d=(ctx.lang==='en'&&String(o.description_en||'').trim())||o.description;if(!hi||v>hi.v)hi={v,d};if(!lo||v<lo.v)lo={v,d}})}
  return{final,letter:ikmLetter(final),hi,lo}}
 function capaian(ctx,ev){const nm=String(ctx.student.name||'').trim(),W=IKM_WORD[ctx.lang];if(!ev||!ev.hi)return'';const a=SC.tpLetter(ev.hi.v),b=SC.tpLetter(ev.lo.v),same=ev.hi===ev.lo||ev.hi.d===ev.lo.d;
  if(ctx.lang==='en')return`${nm} shows ${W[a]} achievement in ${tpPhrase(ev.hi.d,'en')}`+(same?'.':` and ${W[b]} achievement in ${tpPhrase(ev.lo.d,'en')}.`);
