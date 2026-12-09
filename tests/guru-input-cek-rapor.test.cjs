@@ -12,34 +12,29 @@ const st=G.state();st.objectives=objectives;st.canEdit=true;st.students=JSON.par
 const row=id=>w.document.querySelector(`tr[data-student-id="${id}"]`),cell=(id,k)=>row(id).querySelector(`[data-calc="${k}"]`).textContent.trim();
 const heads=[...w.document.querySelectorAll('#academic-score-table thead th')].map(t=>t.textContent);
 assert(heads.includes('Nilai Murni')&&heads.includes('Nilai Rapor')&&heads.includes('Cek Rapor')&&!heads.includes('NA'));
-// Ani: murni 9+(83*.3=24.9)+18+36 = 87.9 -> rapor 88 (B); TP 96 -> A, TP 70 -> B: tidak ada peringatan.
-assert.equal(cell('s1','final'),'87.9');assert.equal(cell('s1','rapor'),'88');assert.equal(cell('s1','predicate'),'B');assert.equal(cell('s1','check'),'✓');
-// Budi: semua TP A -> peringatan.
-assert.match(cell('s2','check'),/Semua TP A/);assert.match(row('s2').querySelector('.ag-warn').title,/minimal 1 TP terbaik dan 1 TP terendah/);
-// Cici: WWP kosong -> belum ada nilai dan belum ada peringatan.
-assert.equal(cell('s3','final'),'—');assert.equal(cell('s3','check'),'—');
-assert.equal(w.document.getElementById('ag-check-count').textContent,'⚠ 1 siswa: TP terbaik = terendah');
-// Saat mengetik: TP2 Budi diturunkan -> peringatan hilang, hitungan ikut berubah, predikat tetap dari nilai rapor.
-G.setTP(st.students[1],'o2',60);G.refresh('s2');
-assert.equal(cell('s2','check'),'✓');assert.equal(w.document.getElementById('ag-check-count').hidden,true);
-G.setTP(st.students[0],'o2',62);G.refresh('s1');
+// Ani: murni 9+(83*.3=24.9)+18+36 = 87.9 -> rapor 88 (B); semua nilai terisi -> Lengkap.
+assert.equal(cell('s1','final'),'87.9');assert.equal(cell('s1','rapor'),'88');assert.equal(cell('s1','predicate'),'B');assert.equal(cell('s1','check'),'Lengkap');
+// Budi: semua TP A tetap Lengkap (Cek Rapor hanya kelengkapan nilai).
+assert.equal(cell('s2','check'),'Lengkap');
+// Cici: WWP kosong -> belum lengkap, sebut yang kosong.
+assert.equal(cell('s3','final'),'—');assert.match(cell('s3','check'),/Belum lengkap/);assert(cell('s3','check').includes('WWP (walas)'));
+assert.equal(w.document.getElementById('ag-check-count').textContent,'1 siswa belum lengkap');
+// Saat mengetik: TP2 Ani dikosongkan -> Belum lengkap: TP2; diisi lagi -> Lengkap.
+G.setTP(st.students[0],'o2',null);G.refresh('s1');assert.match(cell('s1','check'),/Belum lengkap.*TP2/);assert.equal(w.document.getElementById('ag-check-count').textContent,'2 siswa belum lengkap');
+G.setTP(st.students[0],'o2',62);G.refresh('s1');assert.equal(cell('s1','check'),'Lengkap');
 assert.equal(cell('s1','rapor'),w.CQ_SCORE.rapor(Number(cell('s1','final'))).toString());assert.equal(cell('s1','predicate'),w.CQ_SCORE.letter(Number(cell('s1','rapor'))),'predicate after typing uses nilai rapor');
-// Rambu warna TP terbaik/terendah di sel input + saran nilai.
+// Rambu warna TP terbaik/terendah: dari nilai TP saja (tanpa Tugas, WWP, ASAS), sama dengan narasi Rapor IKM.
 const tpCell=(id,o)=>row(id).querySelector(`.ag-score-input[data-objective-id="${o}"]`).closest('td');
-// Ani (sudah diubah TP2=62): TP1 terbaik hijau, TP2 terendah merah.
-assert(tpCell('s1','o1').classList.contains('ag-tp-best'));assert(tpCell('s1','o2').classList.contains('ag-tp-worst'));
-// Budi (TP2=60): huruf berbeda -> hijau/merah, tanpa saran.
-assert(tpCell('s2','o1').classList.contains('ag-tp-best')&&tpCell('s2','o2').classList.contains('ag-tp-worst'));
-// Budi kembali 95/92: semua A -> kedua sel oranye, saran TP2 turun ke <= 74 (B).
-G.setTP(st.students[1],'o2',92);G.refresh('s2');
-assert(tpCell('s2','o1').classList.contains('ag-tp-same')&&tpCell('s2','o2').classList.contains('ag-tp-same'));
-assert.equal(row('s2').querySelector('.ag-hint').textContent,'TP2 turun ke ≤ 74 (B)');assert.match(tpCell('s2','o2').title,/Saran: TP2 turun ke ≤ 74/);
-// Cici: WWP kosong -> tidak diwarnai.
-assert(!tpCell('s3','o1').className.match(/ag-tp-/));
-// Rank langsung: B,B -> hanya bisa turun; C,C dengan dasar rendah -> tidak bisa dibedakan.
-const mk=(v,a,b)=>({components:comp(v,v,v),tp:tp(a,b)});
-assert.equal(G.rank(mk(80,90,88),objectives).hint,'TP2 turun ke ≤ 86 (C)');
-assert.match(G.rank(mk(70,80,75),objectives).hint,/tidak bisa dibedakan/);
+// Ani: TP1 96 (A) terbaik hijau, TP2 62 (C) terendah merah.
+assert(tpCell('s1','o1').classList.contains('ag-tp-best'));assert(tpCell('s1','o2').classList.contains('ag-tp-worst'));assert(tpCell('s1','o2').title.includes('nilai TP 62 (C)'));
+// Budi 95/92: semua A -> oranye, saran TP2 turun ke <= 88 (B).
+assert(tpCell('s2','o1').classList.contains('ag-tp-same')&&tpCell('s2','o2').classList.contains('ag-tp-same'));assert(tpCell('s2','o2').title.includes('Saran: TP2 turun ke ≤ 88 (B)'),tpCell('s2','o2').title);
+// Cici: WWP kosong tetap diwarnai (TP saja): 80/80 -> sama C, TP1 naik ke >= 82.
+assert(tpCell('s3','o1').classList.contains('ag-tp-same'));assert(tpCell('s3','o1').title.includes('TP1 naik ke ≥ 82 (B)'),tpCell('s3','o1').title);
+// Tanpa ASAS: urutan murni dari TP.
+const mk=(v,a,b)=>({components:comp(v,v,null),tp:tp(a,b)});
+assert.equal(G.rank(mk(80,90,85),objectives).best.letter,'A');assert.equal(G.rank(mk(80,90,85),objectives).worst.letter,'B');
+assert.equal(G.rank(mk(80,90,85),objectives).same,false);
 assert.equal(G.rank(mk(70,null,75),objectives),null,'butuh minimal 2 TP terisi');
-console.log('PASS guru input: TP best/worst colours + saran, Nilai Murni + Nilai Rapor columns, live Cek Rapor warning and count, predikat from nilai rapor.');
+console.log('PASS guru input: TP best/worst colours from TP only + saran, Nilai Murni + Nilai Rapor columns, Cek Rapor = kelengkapan nilai + count, predikat from nilai rapor.');
 dom.window.close();
