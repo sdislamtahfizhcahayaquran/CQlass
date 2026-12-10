@@ -34,6 +34,24 @@
       }
     };
   }
+  function onlineExamItem(){
+    return {id:'ujian-online',label:'Ujian Online',roles:[...TEACHER_ROLES],built:true,render:async function(content){
+      content.innerHTML='<div class="card"><span class="spinner"></span> Memuat Ujian Online...</div>';
+      const mount=content.firstElementChild;
+      try{
+        if(typeof window.renderOnlineExamGuru!=='function'){
+          if(!window.__cqOnlineExamLoad)window.__cqOnlineExamLoad=new Promise(function(resolve,reject){
+            const script=document.createElement('script');script.src='ujian-online-guru.js?v=20261210-ujian1';
+            script.onload=function(){if(typeof window.renderOnlineExamGuru==='function')resolve();else reject(Error('Modul Ujian Online belum siap.'))};
+            script.onerror=function(){script.remove();reject(Error('Modul Ujian Online gagal dimuat. Periksa koneksi lalu klik menu kembali.'))};
+            document.head.appendChild(script);
+          }).catch(function(err){window.__cqOnlineExamLoad=null;throw err});
+          await window.__cqOnlineExamLoad;
+        }
+        if(content.firstElementChild===mount&&TEACHER_ROLES.includes(currentUser?.role))await window.renderOnlineExamGuru(content);
+      }catch(err){if(content.firstElementChild===mount)content.textContent=err.message||'Ujian Online gagal dimuat.'}
+    }};
+  }
   function findItem(id){
     if(typeof MODULE_GROUPS==='undefined') return null;
     for(const g of MODULE_GROUPS){
@@ -87,6 +105,7 @@
       }
       academic.roles=without(academic.roles,TEACHER_ROLES);
 
+      learningItems.push(onlineExamItem());
       removeGroup('pembelajaran-guru');
       const learningGroup={id:'pembelajaran-guru',label:'Pembelajaran',roles:[...TEACHER_ROLES],items:learningItems};
       const studentIndex=MODULE_GROUPS.findIndex(g=>g&&g.id==='kesiswaan');
