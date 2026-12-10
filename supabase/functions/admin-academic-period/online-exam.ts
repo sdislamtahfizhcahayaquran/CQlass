@@ -14,6 +14,7 @@ const LEFT=['nonaktif','inactive','disabled','blokir','blocked','keluar','lulus'
 const KINDS=new Set(['pg','bs','isian','uraian']);
 const GRACE_MS=90_000;
 const TOKEN_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LEVELS=['C1','C2','C3','C4','C5','C6'];
 
 async function sha(s:string){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(d)].map(n=>n.toString(16).padStart(2,'0')).join('')}
 function randomHex(n:number){const b=new Uint8Array(n);crypto.getRandomValues(b);return[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -26,13 +27,21 @@ async function activePeriod(){const year=await rows(db.from('academic_years').se
 
 // ---------- Penilaian ----------
 export function normalizeShort(v:unknown){return low(v).replace(/\s+/g,' ').replace(/(\d),(\d)/g,'$1.$2').replace(/[.!?;:]+$/,'').trim()}
+// Bilangan bulat, desimal (koma/titik), pecahan 3/4 atau [3/4], pecahan campuran 2 1/3 atau 2[1/3].
+export function parseNumber(v:unknown):number|null{
+ const s=low(v).replace(/[\[\]]/g,' ').replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' ').trim();if(!s)return null;
+ let m=s.match(/^(-?)(\d+) (\d+) ?\/ ?(\d+)$/);if(m){const d=+m[4];if(!d)return null;return(m[1]?-1:1)*(+m[2]+ +m[3]/d)}
+ m=s.match(/^(-?\d+(?:\.\d+)?) ?\/ ?(\d+(?:\.\d+)?)$/);if(m)return +m[2]?+m[1]/+m[2]:null;
+ if(/^-?\d+(?:\.\d+)?$/.test(s))return +s;return null;
+}
 export function autoScore(q:any,answer:unknown):number|null{
  const pts=Number(q.points)||0;
  if(q.kind==='uraian')return(answer===undefined||answer===null||text(answer)==='')?0:null;
  if(answer===undefined||answer===null||answer==='')return 0;
  if(q.kind==='pg')return Number(answer)===Number(q.answer_key)?pts:0;
  if(q.kind==='bs')return(answer===true||answer==='true')===(q.answer_key===true)?pts:0;
- if(q.kind==='isian'){const keys=(Array.isArray(q.answer_key)?q.answer_key:[q.answer_key]).map(normalizeShort).filter(Boolean);return keys.includes(normalizeShort(answer))?pts:0}
+ if(q.kind==='isian'){const raw=Array.isArray(q.answer_key)?q.answer_key:[q.answer_key];const keys=raw.map(normalizeShort).filter(Boolean);const a=normalizeShort(answer);if(keys.includes(a)||keys.includes(a.replace(/[\[\]]/g,'')))return pts;
+  if(q.settings?.equivalent){const n=parseNumber(answer);if(n!==null&&raw.some((k:unknown)=>{const kn=parseNumber(k);return kn!==null&&Math.abs(kn-n)<1e-9}))return pts}return 0}
  return 0;
 }
 export function scoreAttempt(questions:any[],answers:any,manual:any){
@@ -54,7 +63,9 @@ export function cleanQuestion(q:any,i:number){
  else if(kind==='bs'){if(q.answer_key!==true&&q.answer_key!==false)fail(`Soal ${n}: pilih kunci Benar atau Salah.`);answer_key=q.answer_key}
  else if(kind==='isian'){const keys=(Array.isArray(q.answer_key)?q.answer_key:String(q.answer_key??'').split('|')).map(text).filter(Boolean);if(!keys.length||keys.length>10)fail(`Soal ${n}: isi kunci jawaban (boleh lebih dari satu, pisahkan dengan |).`);if(keys.some((k:string)=>k.length>300))fail(`Soal ${n}: kunci jawaban terlalu panjang.`);answer_key=keys}
  else{const k=text(q.answer_key);if(k.length>5000)fail(`Soal ${n}: pedoman jawaban terlalu panjang.`);answer_key=k||null}
- const id=text(q?.id);return{id:/^[0-9a-f-]{36}$/i.test(id)?id:null,kind,prompt,image_url,options,answer_key,points:round2(points),position:n};
+ const lv=text(q?.cognitive_level).toUpperCase();if(lv&&!LEVELS.includes(lv))fail(`Soal ${n}: level kognitif harus C1–C6.`);
+ const settings=kind==='isian'&&q?.settings?.equivalent===true?{equivalent:true}:{};
+ const id=text(q?.id);return{id:/^[0-9a-f-]{36}$/i.test(id)?id:null,kind,prompt,image_url,options,answer_key,points:round2(points),position:n,cognitive_level:lv||null,settings};
 }
 function parseTime(v:unknown,label:string){const s=text(v);if(!s)return null;const d=new Date(s);if(!Number.isFinite(d.getTime()))fail(`${label} tidak valid.`);return d.toISOString()}
 
@@ -89,6 +100,12 @@ async function roster(exam:any){
  const byStudent=new Map((en||[]).map((e:any)=>[e.student_id,e.class_id]));const ids=[...byStudent.keys()];
  const st=ids.length?await rows(db.from('students').select('id,nis,full_name,status').in('id',ids)):[];
  return(st||[]).filter((s:any)=>!LEFT.includes(low(s.status))).map((s:any)=>({id:s.id,nis:text(s.nis),name:text(s.full_name),class_id:byStudent.get(s.id)}));
+}
+export function levelStats(qs:any[],atts:any[]){
+ const out:Record<string,{level:string,questions:number,max:number,got:number}>={};
+ for(const q of qs){const l=q.cognitive_level||'-';out[l]??={level:l,questions:0,max:0,got:0};out[l].questions++}
+ for(const a of atts)for(const q of qs){const l=q.cognitive_level||'-',pts=Number(q.points)||0,m=a.manual_scores?.[q.id],au=a.auto_scores?.[q.id];out[l].max+=pts;out[l].got+=Math.min(pts,Math.max(0,Number(m!==undefined&&m!==null?m:au)||0))}
+ const order=[...LEVELS,'-'];return Object.values(out).sort((x,y)=>order.indexOf(x.level)-order.indexOf(y.level)).map(x=>({...x,got:round2(x.got),pct:x.max?round2(x.got/x.max*100):null,hots:['C4','C5','C6'].includes(x.level)}));
 }
 function examView(e:any){const{token,...rest}=e;return{...rest,token}}
 
@@ -165,14 +182,15 @@ async function teacher(req:Request,b:any){
  }
  if(action==='monitor'){
   const exam=await ownExam(user,b.id);const qs=await examQuestions(exam.id);
-  let atts=await rows(db.from('online_exam_attempts').select('id,student_id,status,started_at,deadline_at,submitted_at,submit_reason,last_seen_at,answers,violation_count,violation_allowance,locked_reason,score,graded_complete').eq('exam_id',exam.id))||[];
+  let atts=await rows(db.from('online_exam_attempts').select('id,student_id,status,started_at,deadline_at,submitted_at,submit_reason,last_seen_at,answers,violation_count,violation_allowance,locked_reason,score,graded_complete,auto_scores,manual_scores').eq('exam_id',exam.id))||[];
   const now=Date.now();
   for(const a of atts)if(a.status!=='submitted'&&Date.parse(a.deadline_at)+GRACE_MS<now){const full=await rows(db.from('online_exam_attempts').select('*').eq('id',a.id).single());const f=await finalize(full,qs,'Waktu habis');Object.assign(a,{status:f.status,submitted_at:f.submitted_at,submit_reason:f.submit_reason,score:f.score,graded_complete:f.graded_complete})}
   const students=await roster(exam);const cl=exam.class_ids?.length?await rows(db.from('classes').select('id,name').in('id',exam.class_ids)):[];const cn=new Map(cl.map((c:any)=>[c.id,c.name]));
   const byS=new Map(atts.map((a:any)=>[a.student_id,a]));
   const list=students.map((s:any)=>{const a:any=byS.get(s.id);return{student_id:s.id,nis:s.nis,name:s.name,class_name:cn.get(s.class_id)||'',attempt:a?{id:a.id,status:a.status,started_at:a.started_at,deadline_at:a.deadline_at,submitted_at:a.submitted_at,submit_reason:a.submit_reason,last_seen_at:a.last_seen_at,answered:Object.values(a.answers||{}).filter((v:any)=>v!==null&&v!==''&&v!==undefined).length,violation_count:a.violation_count,violation_limit:exam.max_violations+a.violation_allowance,locked_reason:a.locked_reason,score:a.score,graded_complete:a.graded_complete}:null}})
    .sort((x:any,y:any)=>x.class_name.localeCompare(y.class_name,'id')||x.name.localeCompare(y.name,'id'));
-  return reply({success:true,exam:examView(exam),question_count:qs.length,has_manual:qs.some((q:any)=>q.kind==='uraian'||q.kind==='isian'),students:list,server_now:new Date().toISOString()});
+  const level_stats=levelStats(qs,atts.filter((a:any)=>a.status==='submitted'&&a.graded_complete&&byS.has(a.student_id)&&students.some((s:any)=>s.id===a.student_id)));
+  return reply({success:true,exam:examView(exam),level_stats,question_count:qs.length,has_manual:qs.some((q:any)=>q.kind==='uraian'||q.kind==='isian'),students:list,server_now:new Date().toISOString()});
  }
  if(['unlock','force_submit','reset','extend','events','attempt_detail','grade_save'].includes(action)){
   const att=await rows(db.from('online_exam_attempts').select('*').eq('id',text(b.attempt_id)).maybeSingle());if(!att)fail('Data peserta tidak ditemukan.',404);

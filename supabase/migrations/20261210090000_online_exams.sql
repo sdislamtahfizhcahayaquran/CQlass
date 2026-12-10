@@ -40,8 +40,13 @@ create table if not exists public.online_exam_questions (
   options jsonb not null default '[]'::jsonb,
   answer_key jsonb,
   points numeric(6,2) not null default 1 check (points > 0 and points <= 100),
+  cognitive_level text check (cognitive_level in ('C1','C2','C3','C4','C5','C6')),
+  settings jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+-- level kognitif (Taksonomi Bloom; C4–C6 = HOTS) dan pengaturan per soal (mis. isian menerima bentuk setara)
+alter table public.online_exam_questions add column if not exists cognitive_level text check (cognitive_level in ('C1','C2','C3','C4','C5','C6'));
+alter table public.online_exam_questions add column if not exists settings jsonb not null default '{}'::jsonb;
 create index if not exists online_exam_questions_exam on public.online_exam_questions (exam_id, position);
 
 create table if not exists public.online_exam_attempts (

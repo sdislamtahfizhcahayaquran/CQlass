@@ -175,3 +175,26 @@ test('penilaian isian toleran huruf besar, spasi, titik, dan koma desimal',async
  assert.equal(ctx.autoScore({kind:'uraian',points:4},'ada isi'),null);
  assert.equal(ctx.autoScore({kind:'pg',answer_key:2,points:1},null),0);
 });
+
+test('pecahan: bentuk setara hanya jika diizinkan per soal, level kognitif divalidasi, rekap per level',async()=>{
+ const{ctx,call}=await setup();
+ const q={kind:'isian',answer_key:['3/4'],points:2};
+ assert.equal(ctx.autoScore(q,'[3/4]'),2,'notasi kurung siku dianggap sama');
+ assert.equal(ctx.autoScore(q,'6/8'),0,'tanpa izin, 6/8 tidak sama dengan 3/4 (soal menyederhanakan)');
+ const eq={...q,settings:{equivalent:true}};
+ for(const v of['6/8','0,75','0.75',' 9 / 12 '])assert.equal(ctx.autoScore(eq,v),2,v);
+ assert.equal(ctx.autoScore(eq,'2/3'),0);
+ assert.equal(ctx.autoScore({kind:'isian',answer_key:['2[1/3]'],points:1,settings:{equivalent:true}},'7/3'),1,'pecahan campuran');
+ assert.equal(ctx.parseNumber('2 1/3').toFixed(4),'2.3333');assert.equal(ctx.parseNumber('-1/2'),-0.5);assert.equal(ctx.parseNumber('abc'),null);assert.equal(ctx.parseNumber('1/0'),null);
+ const bad=await call({action:'save',exam:EXAM,questions:[{...QUESTIONS[0],cognitive_level:'C9'}]});assert.equal(bad.status,400);assert.match(bad.body.error,/C1–C6/);
+ const qs=[{...QUESTIONS[0],cognitive_level:'c2'},{...QUESTIONS[3],cognitive_level:'C5'},{kind:'isian',prompt:'[1/2] + [1/4] = …',answer_key:'3/4',settings:{equivalent:true},points:1,cognitive_level:'C3'}];
+ const saved=await call({action:'save',exam:EXAM,questions:qs});assert.equal(saved.status,200,JSON.stringify(saved.body));
+ assert.deepEqual(saved.body.questions.map(q=>q.cognitive_level),['C2','C5','C3']);assert.deepEqual(saved.body.questions[2].settings,{equivalent:true});assert.deepEqual(saved.body.questions[0].settings,{},'pengaturan setara hanya untuk isian');
+ const id=saved.body.exam.id,token=(await call({action:'publish',id})).body.exam.token;
+ const st=await call({action:'s_start',nis:'262701',token},null);const sq=st.body.questions,by=k=>sq.find(q=>q.kind===k);
+ await call({action:'s_submit',session:st.body.session,answers:{[by('pg').id]:by('pg').options.find(o=>o.text==='Herbivora').i,[by('isian').id]:'0,75',[by('uraian').id]:'jawaban'}},null);
+ const mon=await call({action:'monitor',id});const att=mon.body.students.find(s=>s.name==='Budi').attempt;
+ await call({action:'grade_save',attempt_id:att.id,scores:{[by('uraian').id]:2}});
+ const ls=(await call({action:'monitor',id})).body.level_stats;
+ assert.deepEqual(ls.map(x=>[x.level,x.pct,x.hots]),[['C2',100,false],['C3',100,false],['C5',50,true]]);
+});

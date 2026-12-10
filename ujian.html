@@ -62,6 +62,11 @@ input.big:focus,textarea:focus,input.ans:focus{outline:none;border-color:var(--t
 input.ans,textarea.ans{width:100%;font:inherit;font-size:18px;border:2px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);background:#fff}
 textarea.ans{min-height:180px;resize:vertical;line-height:1.55}
 .count{font-size:12.5px;color:var(--muted);text-align:right;margin-top:4px}
+.m-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.15;margin:0 .12em}
+.m-frac>span{padding:0 .25em}.m-frac>span:first-child{border-bottom:2px solid currentColor}
+.m-sqrt>span{border-top:2px solid currentColor;padding:0 .12em;margin-left:1px}
+.prompt .m-frac{font-size:.95em}.opt .m-frac{font-size:.92em}
+.apreview{margin-top:8px;font-size:15px;color:var(--muted)}.apreview b{color:var(--ink);font-size:19px}
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);padding:10px 12px max(10px,env(safe-area-inset-bottom));box-shadow:0 -4px 16px #163d3912}
 .bottom .row{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:center}
 .bottom .btn{padding:12px 14px}.bottom .grow{flex:1}
@@ -95,7 +100,7 @@ textarea.ans{min-height:180px;resize:vertical;line-height:1.55}
  <form class="card" id="f-login" autocomplete="off">
   <h1>Masuk Ujian</h1><p class="sub">Tulis NIS kamu dan token ujian dari guru.</p>
   <label class="f" for="nis">NIS</label><input class="big" id="nis" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="contoh: 262701" required>
-  <label class="f" for="tok">Token ujian</label><input class="big" id="tok" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="contoh: K7M2QP" style="text-transform:uppercase;letter-spacing:.25em" required>
+  <label class="f" for="tok">Token ujian</label><input class="big" id="tok" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="K7M2QP" style="text-transform:uppercase;letter-spacing:.25em" required>
   <div id="login-err" class="err hide"></div>
   <button class="btn pri block" id="b-login" type="submit">Lanjut</button>
  </form>
@@ -150,6 +155,14 @@ const KEY='sb_publishable_3HyNVUYXakILMKo2SK-DJw_ka7-Yx93';
 const API=SUPABASE_URL+'/functions/v1/admin-academic-period/online-exam';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtMath(raw){let s=esc(raw);
+ s=s.replace(/√\(([^()]{1,60})\)/g,'<span class="m-sqrt">√<span>$1</span></span>');
+ s=s.replace(/\[([^\[\]\/]{1,40})\/([^\[\]\/]{1,40})\]/g,'<span class="m-frac"><span>$1</span><span>$2</span></span>');
+ s=s.replace(/\^\(([^()]{1,30})\)/g,'<sup>$1</sup>').replace(/\^(-?[0-9]+)/g,'<sup>$1</sup>');
+ s=s.replace(/_\(([^()]{1,30})\)/g,'<sub>$1</sub>').replace(/_([0-9]+)/g,'<sub>$1</sub>');
+ return s}
+// jawaban siswa "3/4" atau "2 1/3" ditampilkan bertumpuk sebagai pratinjau
+const fracPreview=v=>{const m=String(v||'').trim().match(/^(-?\d+\s+)?(\d+)\s*\/\s*(\d+)$/);return m?fmtMath((m[1]?m[1].trim():'')+'['+m[2]+'/'+m[3]+']'):''};
 const LETTER='ABCDEF',KIND={pg:'Pilihan ganda',bs:'Benar atau salah',isian:'Isian singkat',uraian:'Uraian'};
 const ICON={
  warn:'<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>',
@@ -237,14 +250,14 @@ function updateVio(){const s=E.state,el=$('e-vio');el.innerHTML=`<svg width="15"
 function answered(q){const v=E.ans[q.id];return!(v===undefined||v===null||v==='')}
 function render(){
  const q=E.qs[E.cur];if(!q)return;const v=E.ans[q.id];let body='';
- if(q.kind==='pg')body=q.options.map((o,j)=>`<button class="opt ${v===o.i?'on':''}" data-pg="${o.i}"><span class="l">${LETTER[j]}</span><span>${esc(o.text)}</span></button>`).join('');
+ if(q.kind==='pg')body=q.options.map((o,j)=>`<button class="opt ${v===o.i?'on':''}" data-pg="${o.i}"><span class="l">${LETTER[j]}</span><span>${fmtMath(o.text)}</span></button>`).join('');
  else if(q.kind==='bs')body=`<div class="bsrow"><button class="opt ${v===true?'on':''}" data-bs="1">Benar</button><button class="opt ${v===false?'on':''}" data-bs="0">Salah</button></div>`;
- else if(q.kind==='isian')body=`<input class="ans" id="a-in" type="text" maxlength="500" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tulis jawabanmu di sini" value="${esc(v||'')}">`;
+ else if(q.kind==='isian'){const pv=fracPreview(v);body=`<input class="ans" id="a-in" type="text" maxlength="500" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tulis jawabanmu di sini" value="${esc(v||'')}"><div class="apreview" id="a-prev">${pv?`Jawabanmu: <b>${pv}</b>`:/\[[^\]]*\/|\d\s*\/\s*\d/.test(q.prompt)?'Pecahan ditulis dengan garis miring, contoh 3/4 atau 2 1/3.':''}</div>`}
  else body=`<textarea class="ans" id="a-in" maxlength="10000" autocomplete="off" spellcheck="false" placeholder="Tulis jawabanmu di sini">${esc(v||'')}</textarea><div class="count" id="a-count">${String(v||'').length} huruf</div>`;
- $('q').innerHTML=`<div class="qhead"><span class="qno"><i>${E.cur+1}</i> dari ${E.qs.length}</span><span class="kind">${KIND[q.kind]}</span></div><div class="prompt">${esc(q.prompt)}</div>${q.image_url?`<img class="qimg" src="${esc(q.image_url)}" alt="Gambar soal" draggable="false">`:''}${body}`;
+ $('q').innerHTML=`<div class="qhead"><span class="qno"><i>${E.cur+1}</i> dari ${E.qs.length}</span><span class="kind">${KIND[q.kind]}</span></div><div class="prompt">${fmtMath(q.prompt)}</div>${q.image_url?`<img class="qimg" src="${esc(q.image_url)}" alt="Gambar soal" draggable="false">`:''}${body}`;
  $('q').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{setAns(q.id,Number(b.dataset.pg));render()});
  $('q').querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{setAns(q.id,b.dataset.bs==='1');render()});
- const inp=$('a-in');if(inp){inp.oninput=()=>{setAns(q.id,inp.value);const c=$('a-count');if(c)c.textContent=inp.value.length+' huruf'}}
+ const inp=$('a-in');if(inp){inp.oninput=()=>{setAns(q.id,inp.value);const c=$('a-count');if(c)c.textContent=inp.value.length+' huruf';const p=$('a-prev'),pv=fracPreview(inp.value);if(p&&pv)p.innerHTML='Jawabanmu: <b>'+pv+'</b>'}}
  $('b-prev').disabled=E.cur===0;
  const last=E.cur===E.qs.length-1;$('b-next').innerHTML=last?'Selesai':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
  $('b-ragu').classList.toggle('on',E.ragu.has(q.id));

@@ -9,6 +9,18 @@ const ROLES=['guru','walas'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KIND={pg:'Pilihan Ganda',bs:'Benar / Salah',isian:'Isian Singkat',uraian:'Uraian'};
 const LETTER='ABCDEF';
+const LEVELS=['C1','C2','C3','C4','C5','C6'];
+const LEVEL_NAME={C1:'Mengingat',C2:'Memahami',C3:'Menerapkan',C4:'Menganalisis',C5:'Mengevaluasi',C6:'Mencipta'};
+const isHots=l=>['C4','C5','C6'].includes(l);
+// Notasi soal: [3/4] pecahan bertumpuk, 2[1/3] campuran, 5^2 / x^(n+1) pangkat, H_2O / x_(n) indeks bawah, √(…) akar.
+function fmtMath(raw){let s=esc(raw);
+ s=s.replace(/√\(([^()]{1,60})\)/g,'<span class="m-sqrt">√<span>$1</span></span>');
+ s=s.replace(/\[([^\[\]\/]{1,40})\/([^\[\]\/]{1,40})\]/g,'<span class="m-frac"><span>$1</span><span>$2</span></span>');
+ s=s.replace(/\^\(([^()]{1,30})\)/g,'<sup>$1</sup>').replace(/\^(-?[0-9]+)/g,'<sup>$1</sup>');
+ s=s.replace(/_\(([^()]{1,30})\)/g,'<sub>$1</sub>').replace(/_([0-9]+)/g,'<sub>$1</sub>');
+ return s}
+const hasMath=v=>/\[[^\]]*\/[^\]]*\]|\^|_\(|_[0-9]|√\(/.test(String(v||''));
+const SYMBOLS=[['frac','Pecahan','[□/□]'],['mixed','Pecahan campuran','1[□/□]'],['pow','Pangkat','x²'],['sub','Indeks bawah','x₂'],['sqrt','Akar','√'],['×','Kali'],['÷','Bagi'],['±','Plus minus'],['≤','Kurang dari sama dengan'],['≥','Lebih dari sama dengan'],['≠','Tidak sama dengan'],['≈','Kira-kira'],['π','Pi'],['°','Derajat'],['∠','Sudut'],['→','Panah'],['…','Titik-titik']];
 const P={
  plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m14.5 7.5 3 3"/>',
  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -122,13 +134,29 @@ const CSS=`
 #cq-ujian .u-ev{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #eef3f2;font-size:14px}#cq-ujian .u-ev time{color:var(--u-muted);min-width:70px}
 #cq-ujian .u-note{display:flex;gap:10px;background:#fff8e6;border:1px solid #f3dfa8;color:#7a5600;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;align-items:flex-start}
 #cq-ujian .u-note.info{background:var(--u-soft);border-color:#cde6e1;color:#245458}
+#cq-ujian .m-frac,.cqm .m-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.15;margin:0 .12em}
+#cq-ujian .m-frac>span,.cqm .m-frac>span{padding:0 .22em}#cq-ujian .m-frac>span:first-child,.cqm .m-frac>span:first-child{border-bottom:1.6px solid currentColor}
+#cq-ujian .m-sqrt>span{border-top:1.6px solid currentColor;padding:0 .12em;margin-left:1px}
+#cq-ujian .u-tools{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;padding:6px;background:#f4faf9;border:1px solid var(--u-line);border-radius:10px}
+#cq-ujian .u-tools button{min-width:34px;height:32px;border:1px solid var(--u-line);background:#fff;border-radius:8px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:var(--u-ink);padding:0 8px}
+#cq-ujian .u-tools button:hover{background:var(--u-soft);border-color:var(--u-teal2)}
+#cq-ujian .u-prev{margin-top:10px;border:1px dashed #b9dcd6;background:#fbfefd;border-radius:12px;padding:10px 14px;font-size:16px;line-height:1.7}
+#cq-ujian .u-prev small{display:block;font-size:11.5px;color:var(--u-muted);font-weight:700;letter-spacing:.03em;margin-bottom:2px}
+#cq-ujian .u-prev .o{display:block}
+#cq-ujian .u-lv{display:inline-flex;align-items:center;gap:4px}#cq-ujian .u-lv select{padding:6px 8px!important;font-size:13.5px!important}
+#cq-ujian .u-hots{font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 6px}#cq-ujian .u-hots.h{background:#fde9d9;color:#a24b07}#cq-ujian .u-hots.l{background:#e8f1ff;color:#2563a8}
+#cq-ujian .u-lvbars{display:grid;gap:8px}#cq-ujian .u-lvrow{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:14px}
+#cq-ujian .u-lvtrack{height:14px;background:#edf3f2;border-radius:7px;overflow:hidden}#cq-ujian .u-lvtrack i{display:block;height:100%;background:var(--u-teal2);border-radius:7px}#cq-ujian .u-lvtrack i.h{background:#e07b24}
+#cq-ujian .u-ai textarea[data-paste],#cq-ujian .u-ai textarea[data-ptext]{min-height:180px;font-family:ui-monospace,Consolas,monospace;font-size:13px}#cq-ujian .u-ai textarea[data-a=materi]{min-height:90px}
+#cq-ujian .u-lvgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#cq-ujian .u-lvgrid label{font-size:12px}
+@media(max-width:600px){#cq-ujian .u-lvgrid{grid-template-columns:repeat(3,1fr)}#cq-ujian .u-lvrow{grid-template-columns:110px 1fr 56px}}
 @media(max-width:820px){#cq-ujian .u-form{grid-template-columns:1fr 1fr}#cq-ujian .s2{grid-column:1/-1}#cq-ujian .u-stats{grid-template-columns:repeat(3,1fr)}#cq-ujian .u-grade{grid-template-columns:1fr}#cq-ujian .u-plist{max-height:none;display:flex;overflow-x:auto}#cq-ujian .u-pitem{white-space:nowrap}#cq-ujian .u-tokenbox .big{font-size:36px}}
 @media(max-width:520px){#cq-ujian .u-form{grid-template-columns:1fr}#cq-ujian .u-stats{grid-template-columns:repeat(2,1fr)}#cq-ujian .u-grid{grid-template-columns:1fr}}
 `;
 
 function statusBadge(s){return s==='published'?`<span class="u-badge b-live">${ic('send',13)} Dibuka</span>`:s==='closed'?`<span class="u-badge b-closed">${ic('check',13)} Ditutup</span>`:`<span class="u-badge b-draft">${ic('edit',13)} Draf</span>`}
 function attemptBadge(a){if(!a)return`<span class="u-badge b-none">Belum mulai</span>`;if(a.status==='locked')return`<span class="u-badge b-lock">${ic('lock',13)} Terkunci</span>`;if(a.status==='in_progress')return`<span class="u-badge b-work">${ic('clock',13)} Mengerjakan</span>`;return`<span class="u-badge b-done">${ic('check',13)} Selesai</span>`}
-function blankQuestion(kind){return kind==='pg'?{kind,prompt:'',options:['','','',''],answer_key:null,points:1,image_url:''}:kind==='bs'?{kind,prompt:'',answer_key:null,points:1,image_url:''}:kind==='isian'?{kind,prompt:'',answer_key:[],points:1,image_url:''}:{kind,prompt:'',answer_key:'',points:5,image_url:''}}
+function blankQuestion(kind){const b={cognitive_level:null,settings:{},image_url:''};return kind==='pg'?{...b,kind,prompt:'',options:['','','',''],answer_key:null,points:1}:kind==='bs'?{...b,kind,prompt:'',answer_key:null,points:1}:kind==='isian'?{...b,kind,prompt:'',answer_key:[],points:1}:{...b,kind,prompt:'',answer_key:'',points:5}}
 
 window.renderOnlineExamGuru=async function(content){
  if(typeof currentUser==='undefined'||!ROLES.includes(currentUser?.role)){content.textContent='Menu Ujian Online khusus guru.';return}
@@ -182,22 +210,27 @@ window.renderOnlineExamGuru=async function(content){
  function qHtml(q,i){
   const err=S.errors.has(i)?' err':'';
   let body='';
-  if(q.kind==='pg')body=q.options.map((o,j)=>`<div class="u-opt${q.answer_key===j?' key':''}"><button type="button" class="u-let" data-key="${i}:${j}" title="Jadikan kunci jawaban">${LETTER[j]}</button><input type="text" data-opt="${i}:${j}" value="${esc(o)}" placeholder="Pilihan ${LETTER[j]}">${q.options.length>2?`<button type="button" class="u-btn sm ghost" data-optdel="${i}:${j}" title="Hapus pilihan">${ic('trash',14)}</button>`:''}</div>`).join('')+`<div class="u-row" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px"><span class="u-hint">Klik huruf untuk menandai kunci jawaban${q.answer_key===null||q.answer_key===undefined?' — <b style="color:#c0392b">kunci belum dipilih</b>':''}.</span>${q.options.length<6?`<button type="button" class="u-btn sm" data-optadd="${i}">${ic('plus',14)} Tambah pilihan</button>`:''}</div>`;
+  if(q.kind==='pg')body=q.options.map((o,j)=>`<div class="u-opt${q.answer_key===j?' key':''}"><button type="button" class="u-let" data-key="${i}:${j}" title="Jadikan kunci jawaban">${LETTER[j]}</button><input type="text" data-opt="${i}:${j}" data-mf="${i}" value="${esc(o)}" placeholder="Pilihan ${LETTER[j]}">${q.options.length>2?`<button type="button" class="u-btn sm ghost" data-optdel="${i}:${j}" title="Hapus pilihan">${ic('trash',14)}</button>`:''}</div>`).join('')+`<div class="u-row" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px"><span class="u-hint">Klik huruf untuk menandai kunci jawaban${q.answer_key===null||q.answer_key===undefined?' — <b style="color:#c0392b">kunci belum dipilih</b>':''}.</span>${q.options.length<6?`<button type="button" class="u-btn sm" data-optadd="${i}">${ic('plus',14)} Tambah pilihan</button>`:''}</div>`;
   else if(q.kind==='bs')body=`<div class="u-bs"><label class="u-chip"><input type="radio" name="bs${i}" data-bs="${i}" value="true" ${q.answer_key===true?'checked':''}> Benar</label><label class="u-chip"><input type="radio" name="bs${i}" data-bs="${i}" value="false" ${q.answer_key===false?'checked':''}> Salah</label></div><div class="u-hint">Pilih kunci jawaban.</div>`;
-  else if(q.kind==='isian')body=`<label class="u-f" style="margin-top:4px">Kunci jawaban<input type="text" data-isian="${i}" value="${esc((q.answer_key||[]).join(' | '))}" placeholder="contoh: Jakarta | DKI Jakarta"></label><div class="u-hint">Jika ada beberapa jawaban yang benar, pisahkan dengan tanda | . Huruf besar/kecil, spasi berlebih, dan titik di akhir diabaikan. Guru tetap bisa mengubah skornya saat koreksi.</div>`;
+  else if(q.kind==='isian')body=`<label class="u-f" style="margin-top:4px">Kunci jawaban<input type="text" data-isian="${i}" data-mf="${i}" value="${esc((q.answer_key||[]).join(' | '))}" placeholder="contoh: Jakarta | DKI Jakarta  ·  pecahan: 3/4"></label><div class="u-hint">Jika ada beberapa jawaban yang benar, pisahkan dengan tanda | . Huruf besar/kecil, spasi berlebih, dan titik di akhir diabaikan. Guru tetap bisa mengubah skornya saat koreksi.</div><label class="u-switch" style="margin-top:8px;font-size:13.5px"><input type="checkbox" data-equiv="${i}" ${q.settings?.equivalent?'checked':''}> Terima bentuk setara untuk angka/pecahan (3/4 = 6/8 = 0,75). Matikan untuk soal menyederhanakan pecahan.</label>`;
   else body=`<label class="u-f" style="margin-top:4px">Pedoman / contoh jawaban (hanya dilihat guru)<textarea data-rubric="${i}" placeholder="Tulis poin-poin jawaban yang diharapkan">${esc(q.answer_key||'')}</textarea></label><div class="u-hint">Soal uraian dikoreksi manual oleh guru di tab Koreksi.</div>`;
   return`<div class="u-q${err}" data-q="${i}"><div class="u-q-head"><span class="u-qno">${i+1}</span><select data-kind="${i}" aria-label="Jenis soal">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${q.kind===k?'selected':''}>${v}</option>`).join('')}</select>
    <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--u-muted)">Skor <input class="u-pts" type="number" min="0.5" max="100" step="0.5" data-pts="${i}" value="${esc(q.points)}"></label>
+   <label class="u-lv" title="Level kognitif (Taksonomi Bloom)"><select data-lv="${i}" aria-label="Level kognitif"><option value="">Level —</option>${LEVELS.map(l=>`<option value="${l}" ${q.cognitive_level===l?'selected':''}>${l} ${LEVEL_NAME[l]}</option>`).join('')}</select>${q.cognitive_level?`<span class="u-hots ${isHots(q.cognitive_level)?'h':'l'}">${isHots(q.cognitive_level)?'HOTS':'LOTS'}</span>`:''}</label>
    <div class="u-q-tools"><button type="button" class="u-btn sm ghost" data-mv="${i}:-1" title="Naikkan" ${i===0?'disabled':''}>${ic('up',15)}</button><button type="button" class="u-btn sm ghost" data-mv="${i}:1" title="Turunkan" ${i===S.questions.length-1?'disabled':''}>${ic('down',15)}</button><button type="button" class="u-btn sm ghost" data-qdup="${i}" title="Gandakan soal">${ic('copy',15)}</button><button type="button" class="u-btn sm ghost danger" data-qdel="${i}" title="Hapus soal">${ic('trash',15)}</button></div></div>
-   <textarea data-prompt="${i}" placeholder="Tulis pertanyaan…">${esc(q.prompt)}</textarea>
+   <div class="u-tools" data-tools="${i}">${SYMBOLS.map(([k,t,lbl])=>`<button type="button" data-sym="${k}" title="${t}">${lbl||k}</button>`).join('')}</div>
+   <textarea data-prompt="${i}" data-mf="${i}" placeholder="Tulis pertanyaan…">${esc(q.prompt)}</textarea>
    <details ${q.image_url?'open':''} style="margin-top:8px"><summary class="u-hint" style="cursor:pointer">${ic('link',13)} Tambah gambar (link)</summary><input type="url" data-img="${i}" value="${esc(q.image_url)}" placeholder="https://… (link gambar yang bisa dibuka publik)" style="margin-top:6px">${q.image_url?`<img src="${esc(q.image_url)}" alt="" style="max-width:240px;max-height:160px;border-radius:10px;margin-top:8px;display:block" onerror="this.style.display='none'">`:''}</details>
-   ${body}</div>`;
+   ${body}<div class="u-prev" data-prev="${i}" ${previewHtml(q)?'':'hidden'}>${previewHtml(q)}</div></div>`;
  }
+ function previewHtml(q){const parts=[q.prompt,...(q.kind==='pg'?q.options:[]),...(q.kind==='isian'?(q.answer_key||[]):[])];if(!parts.some(hasMath))return'';
+  return`<small>TAMPILAN DI HP SISWA</small><div>${fmtMath(q.prompt)}</div>${q.kind==='pg'?q.options.map((o,j)=>`<span class="o">${LETTER[j]}. ${fmtMath(o)}</span>`).join(''):''}${q.kind==='isian'&&(q.answer_key||[]).length?`<span class="o" style="color:var(--u-muted);font-size:14px">Kunci: ${(q.answer_key||[]).map(fmtMath).join(' / ')}</span>`:''}`}
+ function refreshPreview(i){const box=root()?.querySelector(`[data-prev="${i}"]`);if(!box)return;const h=previewHtml(S.questions[i]);box.innerHTML=h;box.hidden=!h}
  function drawEditor(){
   const e=S.exam,subj=subjects(),cls=classOptions(e.subject_id),total=S.questions.reduce((n,q)=>n+num(q.points),0);
-  const counts=Object.keys(KIND).map(k=>[k,S.questions.filter(q=>q.kind===k).length]).filter(x=>x[1]);
+  const counts=Object.keys(KIND).map(k=>[k,S.questions.filter(q=>q.kind===k).length]).filter(x=>x[1]);const hots=S.questions.filter(q=>isHots(q.cognitive_level)).length,lots=S.questions.filter(q=>q.cognitive_level&&!isHots(q.cognitive_level)).length,nolv=S.questions.length-hots-lots;
   frame(`<div class="u-head"><div><button class="u-btn sm ghost" data-back>${ic('back',15)} Kembali</button><h2 style="margin-top:6px">${e.id?'Edit Ujian':'Ujian Baru'}</h2><div class="u-sub">${e.id?statusBadge(e.status):''}</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="u-btn" data-tpl>${ic('download',16)} Template Excel</button><label class="u-btn" style="cursor:pointer">${ic('upload',16)} Impor Soal dari Excel<input type="file" accept=".xlsx,.xls,.csv" data-import hidden></label></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="u-btn pri" data-ai>${ic('star',16)} Buat Soal dengan AI</button><button class="u-btn" data-tpl>${ic('download',16)} Template Excel</button><label class="u-btn" style="cursor:pointer">${ic('upload',16)} Impor Soal dari Excel<input type="file" accept=".xlsx,.xls,.csv" data-import hidden></label></div></div>
    ${S.attemptCount?`<div class="u-note">${ic('warn')}<div>Ujian ini sudah dikerjakan <b>${S.attemptCount} siswa</b>. Jika kunci jawaban atau skor diubah, nilai semua siswa dihitung ulang otomatis. Menghapus soal juga menghapus jawabannya.</div></div>`:''}
    <section class="u-card"><h3>${ic('edit')} Pengaturan Ujian</h3><div class="u-form">
     <label class="u-f s2">Judul ujian<input type="text" data-f="title" maxlength="200" value="${esc(e.title)}" placeholder="contoh: PTS IPAS Bab 1–3"></label>
@@ -219,7 +252,7 @@ window.renderOnlineExamGuru=async function(content){
     <div data-qs>${S.questions.map(qHtml).join('')}</div>
     <div class="u-add"><span class="u-hint" style="margin:0 6px 0 0">Tambah soal:</span>${Object.entries(KIND).map(([k,v])=>`<button type="button" class="u-btn sm" data-addq="${k}">${ic('plus',14)} ${v}</button>`).join('')}</div>
    </section>
-   <div class="u-bar"><div class="u-sum"><b>${S.questions.length}</b> soal · total skor <b>${fmtScore(total)}</b>${counts.length?' · '+counts.map(([k,n])=>`${n} ${KIND[k]}`).join(', '):''}${S.dirty?' · <span style="color:#b9770e;font-weight:700">belum disimpan</span>':''}</div>
+   <div class="u-bar"><div class="u-sum"><b>${S.questions.length}</b> soal · total skor <b>${fmtScore(total)}</b>${counts.length?' · '+counts.map(([k,n])=>`${n} ${KIND[k]}`).join(', '):''} · <span class="u-hots l">${lots} LOTS</span> <span class="u-hots h">${hots} HOTS</span>${nolv?` <span style="font-size:12.5px">(${nolv} tanpa level)</span>`:''}${S.dirty?' · <span style="color:#b9770e;font-weight:700">belum disimpan</span>':''}</div>
     <button class="u-btn" data-save>${ic('check',16)} Simpan Draf</button><button class="u-btn pri" data-savepub>${ic('send',16)} ${e.status==='published'?'Simpan Perubahan':'Simpan & Buka Ujian'}</button></div>`);
   bindEditor();
  }
@@ -235,23 +268,34 @@ window.renderOnlineExamGuru=async function(content){
   r.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',mark));
   r.querySelector('[data-f="subject_id"]').onchange=()=>{readSettings();S.exam.class_ids=[];mark();redraw()};
   r.querySelectorAll('[data-cls]').forEach(el=>el.onchange=mark);
-  r.querySelectorAll('[data-prompt]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.prompt].prompt=el.value;mark()});
+  r.querySelectorAll('[data-prompt]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.prompt].prompt=el.value;mark();refreshPreview(+el.dataset.prompt)});
   r.querySelectorAll('[data-img]').forEach(el=>el.onchange=()=>{S.questions[+el.dataset.img].image_url=el.value.trim();mark();redraw()});
   r.querySelectorAll('[data-pts]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.pts].points=el.value;mark()});
   r.querySelectorAll('[data-pts]').forEach(el=>el.onchange=()=>redraw());
-  r.querySelectorAll('[data-opt]').forEach(el=>el.oninput=()=>{const[i,j]=idx(el.dataset.opt);S.questions[i].options[j]=el.value;mark()});
+  r.querySelectorAll('[data-opt]').forEach(el=>el.oninput=()=>{const[i,j]=idx(el.dataset.opt);S.questions[i].options[j]=el.value;mark();refreshPreview(i)});
   r.querySelectorAll('[data-key]').forEach(el=>el.onclick=()=>{const[i,j]=idx(el.dataset.key);S.questions[i].answer_key=j;S.errors.delete(i);mark();redraw()});
   r.querySelectorAll('[data-optadd]').forEach(el=>el.onclick=()=>{S.questions[+el.dataset.optadd].options.push('');mark();redraw()});
   r.querySelectorAll('[data-optdel]').forEach(el=>el.onclick=()=>{const[i,j]=idx(el.dataset.optdel),q=S.questions[i];q.options.splice(j,1);if(q.answer_key===j)q.answer_key=null;else if(q.answer_key>j)q.answer_key--;mark();redraw()});
   r.querySelectorAll('[data-bs]').forEach(el=>el.onchange=()=>{S.questions[+el.dataset.bs].answer_key=el.value==='true';S.errors.delete(+el.dataset.bs);mark()});
-  r.querySelectorAll('[data-isian]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.isian].answer_key=el.value.split('|').map(s=>s.trim()).filter(Boolean);mark()});
+  r.querySelectorAll('[data-isian]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.isian].answer_key=el.value.split('|').map(s=>s.trim()).filter(Boolean);mark();refreshPreview(+el.dataset.isian)});
+  r.querySelectorAll('[data-equiv]').forEach(el=>el.onchange=()=>{S.questions[+el.dataset.equiv].settings={...(S.questions[+el.dataset.equiv].settings||{}),equivalent:el.checked};mark()});
+  r.querySelectorAll('[data-lv]').forEach(el=>el.onchange=()=>{S.questions[+el.dataset.lv].cognitive_level=el.value||null;mark();redraw()});
+  // Toolbar simbol: menyisip ke kotak terakhir yang difokus pada kartu soal yang sama.
+  const lastField={};r.querySelectorAll('[data-mf]').forEach(el=>el.addEventListener('focus',()=>{lastField[el.dataset.mf]=el}));
+  r.querySelectorAll('[data-tools] button').forEach(b=>{b.addEventListener('mousedown',e=>e.preventDefault());b.onclick=()=>{
+   const i=b.closest('[data-tools]').dataset.tools,el=lastField[i]&&lastField[i].isConnected?lastField[i]:r.querySelector(`[data-prompt="${i}"]`);
+   const k=b.dataset.sym,st=el.selectionStart??el.value.length,en=el.selectionEnd??st,sel=el.value.slice(st,en);
+   const T={frac:['[',sel||'','/',']'],mixed:['1[','','/',']'],pow:['^(',sel||'',')',''],sub:['_(',sel||'',')',''],sqrt:['√(',sel||'',')','']}[k];
+   let ins,caret;if(T){ins=T.join('');caret=st+T[0].length+T[1].length}else{ins=k;caret=st+k.length}
+   el.focus();el.setRangeText(ins,st,en,'end');el.setSelectionRange(caret,caret);el.dispatchEvent(new Event('input',{bubbles:true}))}});
   r.querySelectorAll('[data-rubric]').forEach(el=>el.oninput=()=>{S.questions[+el.dataset.rubric].answer_key=el.value;mark()});
-  r.querySelectorAll('[data-kind]').forEach(el=>el.onchange=()=>{const i=+el.dataset.kind,old=S.questions[i],q=blankQuestion(el.value);q.prompt=old.prompt;q.image_url=old.image_url;q.points=old.points;if(old.id)q.id=old.id;S.questions[i]=q;mark();redraw()});
+  r.querySelectorAll('[data-kind]').forEach(el=>el.onchange=()=>{const i=+el.dataset.kind,old=S.questions[i],q=blankQuestion(el.value);q.prompt=old.prompt;q.image_url=old.image_url;q.points=old.points;q.cognitive_level=old.cognitive_level;if(old.id)q.id=old.id;S.questions[i]=q;mark();redraw()});
   r.querySelectorAll('[data-mv]').forEach(el=>el.onclick=()=>{const[i,d]=idx(el.dataset.mv),j=i+d;if(j<0||j>=S.questions.length)return;[S.questions[i],S.questions[j]]=[S.questions[j],S.questions[i]];S.errors.clear();mark();redraw()});
   r.querySelectorAll('[data-qdup]').forEach(el=>el.onclick=()=>{const i=+el.dataset.qdup,{id,...c}=JSON.parse(JSON.stringify(S.questions[i]));S.questions.splice(i+1,0,c);S.errors.clear();mark();redraw()});
   r.querySelectorAll('[data-qdel]').forEach(el=>el.onclick=()=>{const i=+el.dataset.qdel;if(S.questions[i].prompt&&!confirm(`Hapus soal nomor ${i+1}?`))return;S.questions.splice(i,1);S.errors.clear();mark();redraw()});
   r.querySelectorAll('[data-addq]').forEach(el=>el.onclick=()=>{S.questions.push(blankQuestion(el.dataset.addq));mark();redraw();setTimeout(()=>{const last=root()?.querySelector(`[data-prompt="${S.questions.length-1}"]`);last?.scrollIntoView({behavior:'smooth',block:'center'});last?.focus()},50)});
   r.querySelector('[data-tpl]').onclick=downloadTemplate;
+  r.querySelector('[data-ai]').onclick=openAiHelper;
   r.querySelector('[data-import]').onchange=ev=>importExcel(ev.target);
   r.querySelector('[data-save]').onclick=()=>save(false);
   r.querySelector('[data-savepub]').onclick=()=>save(true);
@@ -269,21 +313,113 @@ window.renderOnlineExamGuru=async function(content){
   if(errs.length){drawEditor();toast(errs[0],true);const first=root()?.querySelector('.u-q.err');first?.scrollIntoView({behavior:'smooth',block:'center'});return}
   const btns=root().querySelectorAll('.u-bar .u-btn');btns.forEach(b=>b.disabled=true);
   try{
-   const payload=S.questions.map(q=>({id:q.id,kind:q.kind,prompt:q.prompt,image_url:q.image_url,options:q.kind==='pg'?q.options:[],answer_key:q.answer_key,points:num(q.points)}));
+   const payload=S.questions.map(q=>({id:q.id,kind:q.kind,prompt:q.prompt,image_url:q.image_url,options:q.kind==='pg'?q.options:[],answer_key:q.answer_key,points:num(q.points),cognitive_level:q.cognitive_level||null,settings:q.settings||{}}));
    const r=await api('save',{exam:S.exam,questions:payload});if(!alive())return;
    S.exam=r.exam;S.questions=r.questions.map(q=>({...q,image_url:q.image_url||''}));S.dirty=false;
    if(publish&&S.exam.status!=='published'){const p=await api('publish',{id:S.exam.id});if(!alive())return;S.exam=p.exam;toast('Ujian dibuka. Bagikan token kepada siswa.');return openDetail(S.exam.id)}
    toast('Ujian tersimpan.');drawEditor();
   }catch(e){toast(e.message,true);btns.forEach(b=>b.disabled=false)}
  }
+ // Satu pemetaan untuk Excel dan hasil AI: jenis/pertanyaan/pilihan/kunci/skor/level/gambar -> soal editor.
+ function toQuestion(r){
+  const jenis=String(r.jenis||'').trim().toLowerCase(),prompt=String(r.pertanyaan||'').trim();
+  const kind=jenis.startsWith('pg')||jenis.includes('pilihan')?'pg':jenis.startsWith('bs')||jenis.includes('benar')?'bs':jenis.startsWith('isi')?'isian':jenis.startsWith('ura')||jenis.includes('esai')||jenis.includes('essay')?'uraian':'';
+  if(!kind||!prompt)return null;
+  const lv=String(r.level||'').trim().toUpperCase().replace(/^([1-6])$/,'C$1');
+  const q={...blankQuestion(kind),prompt,points:num(r.skor)||(kind==='uraian'?4:kind==='isian'?2:1),image_url:String(r.gambar||'').trim(),cognitive_level:LEVELS.includes(lv)?lv:null};
+  const kunci=Array.isArray(r.kunci)?r.kunci.join(' | '):String(r.kunci??'').trim();
+  if(kind==='pg'){q.options=(r.pilihan||[]).map(x=>String(x??'').trim().replace(/^[A-Fa-f][.)]\s+/,'')).filter(Boolean).slice(0,6);let k=LETTER.indexOf(kunci.toUpperCase().charAt(0));if(kunci.length>2||k<0){const t=q.options.findIndex(o=>o.toLowerCase()===kunci.toLowerCase());if(t>=0)k=t}q.answer_key=k>=0&&k<q.options.length?k:null}
+  else if(kind==='bs'){const k=kunci.toLowerCase();q.answer_key=['benar','b','true','ya'].includes(k)?true:['salah','s','false','tidak'].includes(k)?false:null}
+  else if(kind==='isian'){q.answer_key=kunci.split('|').map(x=>x.trim()).filter(Boolean);if(q.answer_key.some(k=>/^-?\d+([.,]\d+)?$|\//.test(k.replace(/[\[\]\s]/g,''))))q.settings={equivalent:!/sederhana/i.test(prompt)}}
+  else q.answer_key=kunci;
+  return q;
+ }
+ function addQuestions(out,replace,source,bad){
+  readSettings();const empty=S.questions.length===1&&!S.questions[0].prompt.trim();
+  S.questions=empty||replace?out:[...S.questions,...out];S.dirty=true;drawEditor();localCheck();if(S.errors.size)drawEditor();
+  toast(`${out.length} soal dari ${source} masuk${bad.length?`; ${bad.length} baris dilewati`:''}.${S.errors.size?' Periksa soal yang ditandai merah.':' Periksa lalu simpan.'}`,!!(bad.length||S.errors.size));
+ }
+ // ---------- Asisten Prompt AI (tanpa biaya API: guru menyalin prompt ke Claude/ChatGPT lalu menempel hasilnya) ----------
+ function spread(n){const w=[.2,.2,.2,.2,.15,.05],c=w.map(x=>Math.floor(x*n));let left=n-c.reduce((a,b)=>a+b,0);const order=[2,1,3,0,4,5];for(let i=0;left>0;i=(i+1)%6,left--)c[order[i]]++;return c}
+ function buildPrompt(f){
+  const lv=LEVELS.map((l,i)=>`${l} ${LEVEL_NAME[l]}: ${f.levels[i]} soal`).filter((_,i)=>f.levels[i]>0).join(', ');
+  const kinds=[[f.pg,'pilihan ganda (4 pilihan A–D)'],[f.bs,'benar-salah'],[f.isian,'isian singkat'],[f.uraian,'uraian']].filter(x=>x[0]>0).map(x=>`${x[0]} ${x[1]}`).join(', ');
+  return `Kamu adalah guru SD berpengalaman yang ahli menyusun soal Kurikulum Merdeka dan soal HOTS.
+
+Buatkan ${f.total} soal ${f.subject} untuk siswa ${f.grade} SD.
+Materi / tujuan pembelajaran:
+${f.materi}
+
+Jenis soal: ${kinds}.
+Sebaran level kognitif (Taksonomi Bloom revisi): ${lv}.
+C1–C3 = LOTS, C4–C6 = HOTS. Soal HOTS wajib memakai stimulus atau konteks nyata (cerita pendek, tabel, data, gambar yang dideskripsikan, atau kasus sehari-hari) dan menuntut siswa menganalisis, menilai, atau mencipta, bukan sekadar mengingat.
+${f.catatan?`Catatan guru: ${f.catatan}\n`:''}
+Aturan penulisan:
+- Bahasa Indonesia baku yang mudah dipahami anak SD, kalimat singkat dan tidak ambigu, konteks islami/sekolah boleh dipakai.
+- Pilihan ganda: tepat satu jawaban benar, pengecoh masuk akal, panjang pilihan seimbang, hindari "semua benar".
+- Tulis pecahan dengan format [pembilang/penyebut], contoh [3/4]; pecahan campuran 2[1/3]; pangkat 5^2 atau x^(n+1); indeks bawah H_2O; akar √(16); gunakan simbol × dan ÷.
+- Isian: kunci jawaban singkat; jika ada beberapa jawaban benar, pisahkan dengan |.
+- Uraian: kunci berisi pedoman penskoran singkat (poin-poin jawaban yang diharapkan).
+- Skor: pilihan ganda dan benar-salah 1, isian 2, uraian 4.
+- Jangan mengulang soal yang mirip.
+
+Keluarkan HANYA JSON yang valid tanpa penjelasan apa pun, berupa array dengan format:
+[
+ {"jenis":"PG","level":"C2","pertanyaan":"...","pilihan":["...","...","...","..."],"kunci":"B","skor":1},
+ {"jenis":"BS","level":"C1","pertanyaan":"...","kunci":"Benar","skor":1},
+ {"jenis":"Isian","level":"C3","pertanyaan":"...","kunci":"...","skor":2},
+ {"jenis":"Uraian","level":"C5","pertanyaan":"...","kunci":"pedoman penskoran","skor":4}
+]`;
+ }
+ function parseAi(text){
+  let t=String(text||'').replace(/```(?:json)?/gi,'').trim();const tries=[t,t.slice(t.indexOf('[{')),t.slice(t.indexOf('['),t.lastIndexOf(']')+1)];
+  for(const c of tries){if(!c)continue;let x=c;const end=x.lastIndexOf(']');if(end>0)x=x.slice(0,end+1);
+   try{const v=JSON.parse(x.replace(/,\s*([\]}])/g,'$1'));const arr=Array.isArray(v)?v:Array.isArray(v?.soal)?v.soal:null;if(arr)return arr}catch{}}
+  throw Error('Hasil AI tidak terbaca. Pastikan menyalin seluruh jawaban AI (dimulai dari tanda [ sampai ]).');
+ }
+ function openAiHelper(){
+  readSettings();const e=S.exam,subj=(subjects().find(x=>x[0]===e.subject_id)||[])[1]||'';
+  const grades=[...new Set(S.boot.assignments.filter(a=>(e.class_ids||[]).includes(a.class_id)).map(a=>a.grade_level))].sort();
+  const f=S.ai||{materi:'',grade:grades.length?'kelas '+grades.join(' dan '):'',pg:10,bs:3,isian:4,uraian:3,catatan:''};f.subject=subj;if(!f.grade&&grades.length)f.grade='kelas '+grades.join(' dan ');
+  const total=()=>num(f.pg)+num(f.bs)+num(f.isian)+num(f.uraian);if(!f.levels)f.levels=spread(total());S.ai=f;
+  const box=document.createElement('div');box.className='u-modal u-ai';
+  const draw=()=>{const t=total(),ls=f.levels.reduce((a,b)=>a+num(b),0),lots=f.levels.slice(0,3).reduce((a,b)=>a+num(b),0),hots=ls-lots;
+   box.innerHTML=`<div style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ic('star')} Buat Soal dengan AI</h3><button class="u-btn sm ghost" data-x>Tutup</button></div>
+    <p class="u-hint" style="font-size:14px">Langkah 1: isi data di bawah lalu <b>Salin Prompt</b>. Langkah 2: tempel di Claude atau ChatGPT. Langkah 3: salin seluruh jawabannya dan tempel di kotak paling bawah. Tanpa biaya tambahan.</p>
+    <div class="u-form" style="margin-top:12px">
+     <label class="u-f s4">Materi / tujuan pembelajaran<textarea data-a="materi" placeholder="contoh: Pecahan senilai dan penjumlahan pecahan berpenyebut sama; siswa dapat menyelesaikan masalah sehari-hari tentang pecahan">${esc(f.materi)}</textarea></label>
+     <label class="u-f s2">Mapel<input type="text" value="${esc(subj)}" disabled></label>
+     <label class="u-f s2">Kelas<input type="text" data-a="grade" value="${esc(f.grade)}" placeholder="contoh: kelas 4"></label>
+     ${[['pg','Pilihan ganda'],['bs','Benar-salah'],['isian','Isian'],['uraian','Uraian']].map(([k,l])=>`<label class="u-f">${l}<input type="number" min="0" max="60" data-a="${k}" value="${num(f[k])}"></label>`).join('')}
+     <div class="u-f s4"><span style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Sebaran level kognitif (jumlah soal) <button type="button" class="u-btn sm" data-spread>Isi otomatis: 60% LOTS · 40% HOTS</button></span>
+      <div class="u-lvgrid">${LEVELS.map((l,i)=>`<label class="u-f">${l} ${LEVEL_NAME[l]}<input type="number" min="0" max="60" data-lvn="${i}" value="${num(f.levels[i])}"></label>`).join('')}</div>
+      <span style="font-weight:600">Total ${t} soal · level ${ls} soal (<span class="u-hots l">${lots} LOTS</span> <span class="u-hots h">${hots} HOTS</span>)${ls!==t?` <b style="color:#c0392b">— jumlah level belum sama dengan total soal</b>`:''}</span></div>
+     <label class="u-f s4">Catatan tambahan (opsional)<input type="text" data-a="catatan" value="${esc(f.catatan)}" placeholder="contoh: gunakan konteks kantin sekolah dan kegiatan pesantren kilat"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><button class="u-btn pri" data-copyp>${ic('copy',16)} Salin Prompt</button><span class="u-hint" data-copied style="align-self:center"></span></div>
+    <details data-show><summary class="u-hint" style="cursor:pointer">Lihat isi prompt</summary><textarea readonly data-ptext style="margin-top:8px;min-height:160px">${esc(t?buildPrompt({...f,total:t}):'')}</textarea></details>
+    <label class="u-f" style="margin-top:16px">Tempel jawaban AI di sini<textarea data-paste placeholder='[{"jenis":"PG","level":"C2", ...}]'>${esc(f.pasted||'')}</textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end"><button class="u-btn" data-apply="add">${ic('plus',16)} Tambahkan ke soal</button><button class="u-btn pri" data-apply="replace">${ic('check',16)} Ganti semua soal</button></div></div>`;
+   box.querySelector('[data-x]').onclick=()=>box.remove();
+   box.querySelectorAll('[data-a]').forEach(el=>el.oninput=()=>{const k=el.dataset.a;f[k]=el.type==='number'?num(el.value):el.value;if(el.type==='number'){draw();const n=box.querySelector(`[data-a="${k}"]`);n.focus();n.setSelectionRange?.(9,9)}else{const pt=box.querySelector('[data-ptext]');if(pt)pt.value=buildPrompt({...f,total:total()})}});
+   box.querySelectorAll('[data-lvn]').forEach(el=>el.oninput=()=>{f.levels[+el.dataset.lvn]=num(el.value);draw();const n=box.querySelector(`[data-lvn="${el.dataset.lvn}"]`);n.focus()});
+   box.querySelector('[data-spread]').onclick=()=>{f.levels=spread(total());draw()};
+   box.querySelector('[data-paste]').oninput=ev=>{f.pasted=ev.target.value};
+   box.querySelector('[data-copyp]').onclick=async()=>{if(!f.materi.trim())return toast('Isi materi / tujuan pembelajaran dulu.',true);if(!total())return toast('Isi jumlah soal.',true);
+    const text=buildPrompt({...f,total:total()});const msg=box.querySelector('[data-copied]');
+    try{await navigator.clipboard.writeText(text);msg.textContent='Prompt tersalin. Tempel di Claude atau ChatGPT.'}catch{box.querySelector('[data-show]').open=true;const ta=box.querySelector('[data-ptext]');ta.focus();ta.select();msg.textContent='Salin manual dari kotak di bawah (sudah diblok).'}};
+   box.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{try{const arr=parseAi(box.querySelector('[data-paste]').value);const out=[],bad=[];arr.forEach((r,i)=>{const q=toQuestion(r||{});q?out.push(q):bad.push(i+1)});if(!out.length)throw Error('Tidak ada soal yang bisa dibaca dari jawaban AI.');f.pasted='';box.remove();addQuestions(out,b.dataset.apply==='replace','AI',bad)}catch(err){toast(err.message,true)}});
+  };
+  draw();root().appendChild(box);
+ }
  async function downloadTemplate(){
-  try{await loadXlsx();const rows=[['No','Jenis','Pertanyaan','A','B','C','D','E','Kunci','Skor','Link Gambar'],
-   [1,'PG','Hewan pemakan tumbuhan disebut …','Karnivora','Herbivora','Omnivora','Insektivora','','B',1,''],
-   [2,'BS','Matahari terbit dari timur.','','','','','','Benar',1,''],
-   [3,'Isian','Ibu kota Indonesia adalah …','','','','','','Jakarta | DKI Jakarta',1,''],
-   [4,'Uraian','Jelaskan proses fotosintesis!','','','','','','Tumbuhan membuat makanan dengan bantuan cahaya matahari, air, dan karbon dioksida.',5,'']];
-   const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:8},{wch:50},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:30},{wch:6},{wch:30}];
-   const help=XLSX.utils.aoa_to_sheet([['Petunjuk pengisian'],['Jenis: PG (pilihan ganda), BS (benar-salah), Isian, Uraian'],['PG: isi pilihan di kolom A–E (minimal 2), Kunci diisi huruf pilihan yang benar (A/B/C/D/E)'],['BS: Kunci diisi Benar atau Salah'],['Isian: Kunci boleh lebih dari satu, pisahkan dengan |'],['Uraian: Kunci diisi pedoman jawaban (boleh dikosongkan); dikoreksi manual'],['Skor: bobot soal, kosong = 1']]);help['!cols']=[{wch:90}];
+  try{await loadXlsx();const rows=[['No','Jenis','Level','Pertanyaan','A','B','C','D','E','Kunci','Skor','Link Gambar'],
+   [1,'PG','C1','Hewan pemakan tumbuhan disebut …','Karnivora','Herbivora','Omnivora','Insektivora','','B',1,''],
+   [2,'BS','C2','Matahari terbit dari timur.','','','','','','Benar',1,''],
+   [3,'Isian','C3','[1/2] + [1/4] = …','','','','','','3/4',2,''],
+   [4,'Uraian','C5','Rani memotong kue menjadi 8 bagian dan memakan 3 bagian. Dina berkata sisa kuenya [3/8]. Apakah Dina benar? Jelaskan!','','','','','','Tidak benar; sisa 5 bagian = [5/8]. Skor penuh jika menunjukkan 8 − 3 = 5.',4,'']];
+   const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:8},{wch:7},{wch:55},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:30},{wch:6},{wch:30}];
+   const help=XLSX.utils.aoa_to_sheet([['Petunjuk pengisian'],['Jenis: PG (pilihan ganda), BS (benar-salah), Isian, Uraian'],['Level: C1 Mengingat, C2 Memahami, C3 Menerapkan (LOTS) · C4 Menganalisis, C5 Mengevaluasi, C6 Mencipta (HOTS)'],['PG: isi pilihan di kolom A–E (minimal 2), Kunci diisi huruf pilihan yang benar (A/B/C/D/E)'],['BS: Kunci diisi Benar atau Salah'],['Isian: Kunci boleh lebih dari satu, pisahkan dengan |'],['Uraian: Kunci diisi pedoman jawaban (boleh dikosongkan); dikoreksi manual'],['Skor: bobot soal, kosong = 1'],['Simbol: pecahan [3/4], pecahan campuran 2[1/3], pangkat 5^2 atau x^(n+1), indeks H_2O, akar √(16)']]);help['!cols']=[{wch:100}];
    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Soal');XLSX.utils.book_append_sheet(wb,help,'Petunjuk');XLSX.writeFile(wb,'Template Soal Ujian CQlass.xlsx')}catch(e){toast(e.message,true)}
  }
  async function importExcel(input){
@@ -292,14 +428,9 @@ window.renderOnlineExamGuru=async function(content){
    const head=(rows[0]||[]).map(h=>String(h).trim().toLowerCase());const col=n=>head.indexOf(n);
    if(col('jenis')<0||col('pertanyaan')<0)throw Error('Format tidak dikenali. Gunakan Template Excel dari tombol di atas.');
    const out=[],bad=[];
-   rows.slice(1).forEach((row,ri)=>{const g=n=>String(row[col(n)]??'').trim();const jenis=g('jenis').toLowerCase(),prompt=g('pertanyaan');if(!jenis&&!prompt)return;
-    const kind=jenis.startsWith('pg')||jenis.includes('pilihan')?'pg':jenis.startsWith('bs')||jenis.includes('benar')?'bs':jenis.startsWith('isi')?'isian':jenis.startsWith('ura')||jenis.includes('esai')||jenis.includes('essay')?'uraian':'';
-    const pts=num(g('skor'))||( kind==='uraian'?5:1);const q={kind,prompt,points:pts,image_url:g('link gambar')};const kunci=g('kunci');
-    if(kind==='pg'){q.options=['a','b','c','d','e'].map(g).filter(Boolean);const k=LETTER.indexOf(kunci.toUpperCase().charAt(0));q.answer_key=k>=0&&k<q.options.length?k:null}
-    else if(kind==='bs'){const k=kunci.toLowerCase();q.answer_key=['benar','b','true','ya'].includes(k)?true:['salah','s','false','tidak'].includes(k)?false:null}
-    else if(kind==='isian')q.answer_key=kunci.split('|').map(s=>s.trim()).filter(Boolean);
-    else if(kind==='uraian')q.answer_key=kunci;
-    if(!kind||!prompt)bad.push(ri+2);else out.push(q)});
+   rows.slice(1).forEach((row,ri)=>{const g=n=>col(n)<0?'':String(row[col(n)]??'').trim();if(!g('jenis')&&!g('pertanyaan'))return;
+    const q=toQuestion({jenis:g('jenis'),pertanyaan:g('pertanyaan'),pilihan:['a','b','c','d','e'].map(g),kunci:g('kunci'),skor:g('skor'),level:g('level'),gambar:g('link gambar')});
+    if(!q)bad.push(ri+2);else out.push(q)});
    if(!out.length)throw Error('Tidak ada soal yang terbaca dari file.');
    const empty=S.questions.length===1&&!S.questions[0].prompt.trim();
    const replace=!empty&&S.questions.length&&confirm(`${out.length} soal terbaca. Klik OK untuk MENGGANTI semua soal yang ada, atau Batal untuk MENAMBAHKAN di bagian akhir.`);
@@ -361,7 +492,14 @@ window.renderOnlineExamGuru=async function(content){
   const avg=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null;
   body.innerHTML=`<div class="u-stats"><div class="u-stat"><b>${done.length}/${list.length}</b><span>Sudah bernilai</span></div><div class="u-stat"><b>${fmtScore(avg)}</b><span>Rata-rata</span></div><div class="u-stat"><b>${scores.length?fmtScore(Math.max(...scores)):'—'}</b><span>Tertinggi</span></div><div class="u-stat"><b>${scores.length?fmtScore(Math.min(...scores)):'—'}</b><span>Terendah</span></div><div class="u-stat" style="display:flex;align-items:center;justify-content:center"><button class="u-btn pri" data-xls>${ic('download',16)} Unduh Excel</button></div></div>
    <div class="u-tablewrap"><table class="u-t"><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Pelanggaran</th><th>Nilai</th></tr></thead><tbody>${list.map((s,i)=>{const a=s.attempt;return`<tr><td>${i+1}</td><td>${esc(s.nis)}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.class_name)}</td><td>${attemptBadge(a)}</td><td>${a?a.violation_count:'—'}</td><td>${a?.status==='submitted'?(a.graded_complete?`<b>${fmtScore(a.score)}</b>`:'<span class="u-badge b-work">Perlu koreksi</span>'):'—'}</td></tr>`}).join('')}</tbody></table></div>
-   <div class="u-hint">Nilai = jumlah skor yang diperoleh ÷ total skor × 100.</div>`;
+   <div class="u-hint">Nilai = jumlah skor yang diperoleh ÷ total skor × 100.</div>${levelCard()}`;
+ }
+ function levelCard(){
+  const ls=(S.monitor.level_stats||[]).filter(x=>x.level!=='-'||x.max);if(!ls.length||!ls.some(x=>x.level!=='-'))return'';
+  const graded=ls.some(x=>x.max>0);const sum=k=>ls.filter(x=>x.level!=='-'&&(k==='h'?x.hots:!x.hots)).reduce((a,x)=>({max:a.max+x.max,got:a.got+x.got}),{max:0,got:0});const L=sum('l'),H=sum('h');const pct=o=>o.max?fmtScore(o.got/o.max*100)+'%':'—';
+  return`<section class="u-card" style="margin-top:16px"><h3>${ic('star')} Capaian per Level Kognitif</h3>${graded?`<div class="u-meta" style="margin-bottom:12px;font-size:14px"><span><span class="u-hots l">LOTS</span> rata-rata <b>${pct(L)}</b></span><span><span class="u-hots h">HOTS</span> rata-rata <b>${pct(H)}</b></span></div>`:''}
+   <div class="u-lvbars">${ls.map(x=>`<div class="u-lvrow"><span><b>${x.level==='-'?'Tanpa level':x.level}</b> ${x.level==='-'?'':LEVEL_NAME[x.level]}<br><small style="color:var(--u-muted)">${x.questions} soal</small></span><div class="u-lvtrack"><i class="${x.hots?'h':''}" style="width:${x.pct??0}%"></i></div><b style="text-align:right">${x.pct===null?'—':fmtScore(x.pct)+'%'}</b></div>`).join('')}</div>
+   <div class="u-hint">Persentase skor yang diperoleh semua siswa yang sudah bernilai pada soal di level tersebut${S.classFilter?' (semua kelas)':''}. Level yang rendah menunjukkan kemampuan yang perlu diperkuat.</div></section>`;
  }
  function bindRekap(){const b=root().querySelector('[data-xls]');if(!b)return;b.onclick=async()=>{try{await loadXlsx();const m=S.monitor,e=m.exam,list=m.students.filter(s=>!S.classFilter||s.class_name===S.classFilter);
   const rows=[[e.title],[`Mapel: ${(S.exams.find(x=>x.id===e.id)||{}).subject_name||''} · Diunduh ${new Date().toLocaleString('id-ID')}`],[],['No','NIS','Nama','Kelas','Status','Dijawab','Pelanggaran','Nilai']];
@@ -379,8 +517,8 @@ window.renderOnlineExamGuru=async function(content){
  async function loadDetail(){
   const id=S.gradeId;try{if(!S.detail||S.detail.attempt.id!==id){const r=await api('attempt_detail',{attempt_id:id});if(!alive()||S.gradeId!==id)return;S.detail=r}drawAnswers()}catch(e){const box=root()?.querySelector('[data-gd]');if(box)box.innerHTML=`<div class="u-card">${esc(e.message)}</div>`}
  }
- function answerText(q,v){if(v===undefined||v===null||v==='')return'<i style="color:#8a9a9c">Tidak dijawab</i>';if(q.kind==='pg')return`${LETTER[v]||'?'}. ${esc(q.options[v])}`;if(q.kind==='bs')return v===true?'Benar':'Salah';return esc(v)}
- function keyText(q){if(q.kind==='pg')return`Kunci: ${LETTER[q.answer_key]}. ${esc(q.options[q.answer_key])}`;if(q.kind==='bs')return`Kunci: ${q.answer_key?'Benar':'Salah'}`;if(q.kind==='isian')return`Kunci: ${esc((q.answer_key||[]).join(' / '))}`;return q.answer_key?`Pedoman: ${esc(q.answer_key)}`:''}
+ function answerText(q,v){if(v===undefined||v===null||v==='')return'<i style="color:#8a9a9c">Tidak dijawab</i>';if(q.kind==='pg')return`${LETTER[v]||'?'}. ${fmtMath(q.options[v])}`;if(q.kind==='bs')return v===true?'Benar':'Salah';return q.kind==='isian'?fmtMath(v):esc(v)}
+ function keyText(q){if(q.kind==='pg')return`Kunci: ${LETTER[q.answer_key]}. ${fmtMath(q.options[q.answer_key])}`;if(q.kind==='bs')return`Kunci: ${q.answer_key?'Benar':'Salah'}`;if(q.kind==='isian')return`Kunci: ${(q.answer_key||[]).map(fmtMath).join(' / ')}${q.settings?.equivalent?' (bentuk setara diterima)':''}`;return q.answer_key?`Pedoman: ${fmtMath(q.answer_key)}`:''}
  function drawAnswers(){
   const box=root()?.querySelector('[data-gd]');if(!box||!S.detail)return;const d=S.detail,a=d.attempt;
   const manualNeeded=d.questions.filter(q=>q.kind==='uraian'&&a.auto_scores[q.id]===null&&(a.manual_scores[q.id]===undefined)).length;
@@ -388,7 +526,7 @@ window.renderOnlineExamGuru=async function(content){
    ${manualNeeded?`<div class="u-note">${ic('edit')}<div>${manualNeeded} soal uraian perlu diberi skor.</div></div>`:''}
    ${d.questions.map(q=>{const v=a.answers[q.id],auto=a.auto_scores[q.id],man=a.manual_scores[q.id],editable=q.kind==='uraian'||q.kind==='isian';const cur=man!==undefined?man:auto;
     const verdict=q.kind==='uraian'?'':auto===Number(q.points)?'<span class="ok">Benar</span>':'<span class="no">Salah</span>';
-    return`<div class="u-ans"><div class="u-hint" style="margin:0 0 4px">No. ${q.position} · ${KIND[q.kind]} · skor maks ${fmtScore(q.points)}</div><div class="u-prompt">${esc(q.prompt)}</div>${q.image_url?`<img src="${esc(q.image_url)}" alt="" style="max-width:220px;max-height:140px;border-radius:8px;margin-bottom:8px">`:''}<div class="u-given">${answerText(q,v)}</div><div class="u-key">${keyText(q)}</div>
+    return`<div class="u-ans"><div class="u-hint" style="margin:0 0 4px">No. ${q.position} · ${KIND[q.kind]}${q.cognitive_level?` · ${q.cognitive_level} <span class="u-hots ${isHots(q.cognitive_level)?'h':'l'}">${isHots(q.cognitive_level)?'HOTS':'LOTS'}</span>`:''} · skor maks ${fmtScore(q.points)}</div><div class="u-prompt">${fmtMath(q.prompt)}</div>${q.image_url?`<img src="${esc(q.image_url)}" alt="" style="max-width:220px;max-height:140px;border-radius:8px;margin-bottom:8px">`:''}<div class="u-given">${answerText(q,v)}</div><div class="u-key">${keyText(q)}</div>
      <div class="u-row"><span>${verdict}${man!==undefined&&q.kind==='isian'?' <span class="u-hint">(diubah guru)</span>':''}</span>${editable?`<label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px">Skor <input class="u-scorein" type="number" min="0" max="${q.points}" step="0.5" data-score="${q.id}" value="${cur===null||cur===undefined?'':cur}" placeholder="0–${fmtScore(q.points)}"> / ${fmtScore(q.points)}</label>`:`<b>${fmtScore(auto)} / ${fmtScore(q.points)}</b>`}</div></div>`}).join('')}
    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px"><button class="u-btn pri" data-gsave>${ic('check',16)} Simpan Nilai</button><button class="u-btn" data-gnext>Simpan & Berikutnya ${ic('down',16)}</button></div></div>`;
   box.querySelector('[data-gsave]').onclick=()=>saveGrade(false);box.querySelector('[data-gnext]').onclick=()=>saveGrade(true);
