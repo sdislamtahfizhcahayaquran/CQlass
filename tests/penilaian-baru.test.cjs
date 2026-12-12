@@ -49,14 +49,14 @@ assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Ke
  const id=one('id','PENILAIAN KOKURIKULER'),en=one('en','CO-CURRICULAR ASSESSMENT');
  assert.deepEqual([...id.matchAll(/data-star="(\w+)"/g)].map(m=>m[1]),['tahfizh','academic','character'],'only earned stars');
  assert(id.includes('Bintang Akademik')&&!id.includes('Belum ada bintang'));
- assert(id.includes('src="rapor-bintang-tahfizh.jpg"')&&id.includes('meraih <b>3 Bintang Prestasi</b>'),'gambar bintang + narasi pembuka');
- assert(id.includes('termasuk 10 siswa dengan nilai akademik tertinggi'),'narasi per bintang');
- assert(en.includes('src="rapor-bintang-academic-en.jpg"')&&!en.includes('rapor-bintang-academic.jpg'),'gambar bintang English');
+ assert(id.includes('<img src="rapor-bintang-tahfizh.png" alt="Bintang Tahfizh">')&&!id.includes('<svg'),'gambar bintang baru');
+ assert(en.includes('<img src="rapor-bintang-academic.png" alt="Academic Star">'),'gambar yang sama untuk rapor English');
+ assert(id.includes('<b>Bintang Tahfizh</b><i>10 besar angkatan</i>'),'label Bintang Tahfizh 10 besar angkatan');
  assert(en.includes('ACHIEVEMENT STARS')&&en.includes('Academic Star')&&en.includes('across the whole grade (Grade 4)'),'English stars');}
 // Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, hanya 10 terbaik satu angkatan (top10 dari server) yang dapat bintang.
 {const kok=(t,lang='id')=>pw.cqSemesterPagesHtml({...report,achievement_stars:{tahfizh:false},semester_print:{...report.semester_print,student:{...report.semester_print.student,tahfizh_month:t}}},{lang}).split('<section').filter(s=>/PENILAIAN KOKURIKULER|CO-CURRICULAR ASSESSMENT/.test(s)).join('');
- const on=kok({month_no:11,persen:3.12,rank:4,top10:true});assert(on.includes('data-star="tahfizh"')&&on.includes('termasuk 10 siswa dengan capaian hafalan tertinggi di seluruh Kelas 4, mencapai 312% dari target (data November).'),'bintang tahfizh 10 terbaik angkatan');
- assert(kok({month_no:11,persen:3.12,rank:4,top10:true},'en').includes('among the 10 students with the highest memorization progress in the whole of Grade 4, reaching 312% of the target (November data).'));
+ const on=kok({month_no:11,persen:3.12,rank:4,top10:true});assert(on.includes('data-star="tahfizh"')&&on.includes('10 besar angkatan'),'bintang tahfizh 10 terbaik angkatan');
+ assert(kok({month_no:11,persen:3.12,rank:4,top10:true},'en').includes('<b>Tahfizh Star</b><i>Top 10 of the grade</i>'));
  assert(on.includes('Bintang Akademik dan Bintang Tahfizh diberikan kepada 10 siswa terbaik'),'catatan aturan');
  assert(!kok({month_no:11,persen:1.9,rank:11,top10:false}).includes('data-star="tahfizh"'),'190% tapi peringkat 11: tidak dapat bintang');
  assert(!kok({month_no:11,persen:1.284}).includes('data-star="tahfizh"'),'tanpa peringkat: tidak dapat bintang');
