@@ -113,7 +113,7 @@ assert.equal((await call(ikmData({kesehatan:{gigi:'Baik'}}))).status,400,'health
  assert.deepEqual(mt.slice(-2),['NILAI RAPOR','NILAI RAPOR'],'long subject list splits Nilai into 2 pages, both with header');
  assert.equal(titles.filter(t=>t==='NILAI RAPOR').length,1,'short subject list keeps Nilai on 1 page');
  assert(id.includes('Halaman 7 | Budi'),'footer shows page number and student name');assert(id.includes('Halaman 7')&&id.includes('rapor-semester-logo.png')&&id.includes('rapor-semester-footer.jpg'),'page number, logo and footer present');
- assert.equal((id.match(/srp-box on/g)||[]).length,2+1+1,'checked boxes: 2 MTK TP + 1 sikap + 1 kokurikuler; Arab TP stays empty until WWP/ASAS are filled');
+ assert.equal((id.match(/srp-box on/g)||[]).length,2+1+1+1,'checked boxes: 2 MTK TP + 1 Arab TP (huruf dari nilai TP saja, tanpa menunggu WWP/ASAS) + 1 sikap + 1 kokurikuler');
  const en=win.cqSemesterPagesHtml(report,{lang:'en',printDate:'2026-12-19',hijri:''});
  for(const s of ['SEMESTER REPORT CARD','Mathematics','Arabic Language','Local Content Subjects','Language Week','GENERAL COMMENTS','Homeroom Teacher','Principal','19 December 2026 CE','Incomplete scores'])assert(en.includes(s),'EN page contains '+s);
  assert(!en.includes('Matematika'),'EN uses English subject names');
@@ -132,8 +132,8 @@ assert.equal((await call(ikmData({kesehatan:{gigi:'Baik'}}))).status,400,'health
  assert(ik.length>0,'IKM pages exist');assert(id.lastIndexOf('data-part="ikm"')>id.lastIndexOf('LAPORAN PENILAIAN HASIL BELAJAR SISWA</div>\n<table class="srp-t"><colgroup><col style="width:7%">'),'IKM comes after Nilai');
  for(const s of ['A. Intrakurikuler','CAPAIAN KOMPETENSI','<span>Fase</span><span>:</span><span class="v">B</span>','B. Kokurikuler','Belum dinilai.','C. Ekstrakurikuler','D. Tinggi dan Berat Badan','125.5 cm','30 kg','E. Kondisi Kesehatan','A = Sangat baik;  B = Baik;  C = Cukup;  D = Kurang baik','F. Prestasi','Juara 1 Tahfizh','Tingkat kota','G. Ketidakhadiran','2 hari','H. Karakter dan Kedisiplinan','Total Poin Pelanggaran: 10 Poin','Total Poin Akhir: 15 Poin','Klub Tirta'])assert(ik.includes(s),'IKM contains '+s);
  const mtkFinal=budi.academic['s-mtk'].final;assert(ik.includes(`<td class="c">${mtkFinal}</td><td class="c">${I.ikmLetter(mtkFinal)}</td>`),'Matematika final score and grade');assert.equal(I.ikmLetter(89),'A');assert.equal(I.ikmLetter(88),'B');assert.equal(I.ikmLetter(82),'B');assert.equal(I.ikmLetter(81),'C');assert.equal(I.ikmLetter(75),'C');assert.equal(I.ikmLetter(74),'D');
- // Nilai per TP: TP1 90 -> 8+27+16+36=87 (B), TP2 70 -> 8+21+16+36=81 (C).
- assert(ik.includes('Ananda Budi baik dalam bilangan cacah dan cukup baik dalam pecahan.'),'capaian uses highest and lowest per-TP score');
+ // Narasi dari nilai TP saja: TP1 90 (A), TP2 70 (C).
+ assert(ik.includes('Ananda Budi sangat baik dalam bilangan cacah dan cukup baik dalam pecahan.'),'capaian uses highest and lowest TP score');
  assert(ik.indexOf('>Pramuka<')<ik.indexOf('>Robotic<'),'Pramuka listed first');assert(!ik.includes('Keputusan:'),'no promotion decision in semester 1');
  assert.equal(I.tpPhrase('Peserta didik mampu memahami teks.','id'),'memahami teks');assert.equal(I.tpPhrase('Students are able to read.','en'),'read');
  const s2=ikmOf(win.cqSemesterPagesHtml({...ikmReport,semester_no:2,semester_print:{...ikmReport.semester_print,student:{...ikmReport.semester_print.student,kesehatan_s1:{tb:'120',bb:'28'}}}},{lang:'id'}));

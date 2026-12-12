@@ -337,7 +337,8 @@ function ikmEval(ctx,keys){const acad=ctx.academic||{};const subs=uniqueSubjects
  // Narasi: TP dengan nilai TP tertinggi dan terendah. Hanya nilai TP (tanpa Tugas, WWP, ASAS); TP yang belum dinilai dilewati.
  let hi=null,lo=null;for(const s of subs){const tp=(acad[s.id]||{}).tp||[];const sc=(s.objectives||[]).map((_,i)=>SC.num(tp[i]));(s.objectives||[]).forEach((o,i)=>{const v=sc[i];if(v==null)return;const d=(ctx.lang==='en'&&String(o.description_en||'').trim())||o.description;if(!hi||v>hi.v)hi={v,d};if(!lo||v<lo.v)lo={v,d}})}
  return{final,letter:ikmLetter(final),hi,lo}}
-function capaian(ctx,ev){const nm=String(ctx.student.name||'').trim(),W=IKM_WORD[ctx.lang];if(!ev||!ev.hi)return'';const a=SC.tpLetter(ev.hi.v),b=SC.tpLetter(ev.lo.v),same=ev.hi===ev.lo||ev.hi.d===ev.lo.d;
+// Capaian Kompetensi memakai nama panggilan (Data Siswa); bila kosong, nama lengkap.
+function capaian(ctx,ev){const nm=String(ctx.nickname||ctx.student.name||'').trim(),W=IKM_WORD[ctx.lang];if(!ev||!ev.hi)return'';const a=SC.tpLetter(ev.hi.v),b=SC.tpLetter(ev.lo.v),same=ev.hi===ev.lo||ev.hi.d===ev.lo.d;
  if(ctx.lang==='en')return`${nm} shows ${W[a]} achievement in ${tpPhrase(ev.hi.d,'en')}`+(same?'.':` and ${W[b]} achievement in ${tpPhrase(ev.lo.d,'en')}.`);
  return`Ananda ${nm} ${W[a]} ${tpPhrase(ev.hi.d,'id')}`+(same?'.':` dan ${W[b]} ${tpPhrase(ev.lo.d,'id')}.`)}
 const ROMAN=['','I','II','III','IV','V','VI','VII'];
@@ -444,7 +445,7 @@ function ikmPages(ctx){const L=T[ctx.lang],K=IKM_T[ctx.lang],st=ctx.student,en=c
 function pagesHtml(report,opts){
  injectStyles();const sp=report?.semester_print;if(!sp)throw new Error('Data Rapor Semester belum dimuat.');
  const lang=opts?.lang==='en'?'en':'id';
- const ctx={lang,student:report.student||{},className:report.class?.name||sp.class?.name||'',semester:report.semester_no||sp.semester_no,year:report.academic_year||sp.academic_year,teachers:report.teachers||{},attendance:report.attendance||{},subjects:sp.subjects||[],academic:sp.student?.academic||{},entry:sp.student?.entry?.data||{},printDate:opts?.printDate||'',hijri:opts?.hijri||'',
+ const ctx={lang,student:report.student||{},nickname:String(sp.student?.nickname||'').trim(),className:report.class?.name||sp.class?.name||'',semester:report.semester_no||sp.semester_no,year:report.academic_year||sp.academic_year,teachers:report.teachers||{},attendance:report.attendance||{},subjects:sp.subjects||[],academic:sp.student?.academic||{},entry:sp.student?.entry?.data||{},printDate:opts?.printDate||'',hijri:opts?.hijri||'',
   points:report.points||{},ekskul:sp.student?.ekskul||[],kesehatanS1:sp.student?.kesehatan_s1||{},gradeLevel:sp.class?.grade_level||report.class?.grade_level||null,kkm:Number.isFinite(Number(sp.kkm))&&sp.kkm!==null&&sp.kkm!==''?Number(sp.kkm):IKM_KKM,partner:sp.partner||null,kokuRubric:sp.kokurikuler_rubric||null,ptsAcademic:Array.isArray(report.academic)?report.academic:[],stars:report.achievement_stars||{}};
  const L=T[lang];
  // Urutan cetak sekolah: 1 Komentar, 2-3 Sikap/Adab, 4-6 Tahfizh (dicetak terpisah), Intrakurikuler mulai hal. 7, Kokurikuler, Nilai, lalu IKM.

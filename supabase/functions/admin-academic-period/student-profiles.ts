@@ -126,20 +126,31 @@ async function studentAdd(b:any){const u=await unit(),p=await period(u);const ni
   const e=await sb.from("student_enrollments").insert({student_id:ins.data.id,class_id:classId,academic_year_id:p.year.id,semester_no:p.semester_no,is_active:true,start_date:T(b.entry_date)||today,source_system:"CQlass",updated_at:now});if(e.error){await sb.from("students").delete().eq("id",ins.data.id);throw e.error}
   return J({success:true,student_id:ins.data.id})}
 
-/* ---- Walas: hanya lihat, hanya kelasnya, isian terbatas ---- */
-async function walasClass(user:any){const u=await unit(),p=await period(u);if(!user.teacher_id)return J({success:true,classes:[]});
-  const asg=await rows(sb.from("report_class_assignments").select("class_id").eq("homeroom_teacher_id",user.teacher_id).eq("academic_year_id",p.year.id).eq("semester_no",p.semester_no));const ids=[...new Set(asg.map((x:any)=>T(x.class_id)).filter(Boolean))];if(!ids.length)return J({success:true,classes:[]});
+/* Walas: lihat NIS, NISN, nama, nama panggilan, TTL, orang tua, telepon siswa kelasnya; hanya nama panggilan yang boleh diubah. */
+async function walasClassIds(user:any,p:any){if(!user.teacher_id)return[];const asg=await rows(sb.from("report_class_assignments").select("class_id").eq("homeroom_teacher_id",user.teacher_id).eq("academic_year_id",p.year.id).eq("semester_no",p.semester_no));return[...new Set(asg.map((x:any)=>T(x.class_id)).filter(Boolean))] as string[]}
+async function walasClass(user:any){const u=await unit(),p=await period(u);const ids=await walasClassIds(user,p);if(!ids.length)return J({success:true,academic_year:p.year.name,semester_no:p.semester_no,classes:[]});
   const cls=await rows(sb.from("classes").select("id,name").in("id",ids).order("name"));const out:any[]=[];
   for(const c of cls){const en=await rows(sb.from("student_enrollments").select("student_id").eq("class_id",c.id).eq("academic_year_id",p.year.id).eq("semester_no",p.semester_no).eq("is_active",true));const sids=[...new Set(en.map((e:any)=>e.student_id))];let list:any[]=[];
     if(sids.length){const[st,pr]=await Promise.all([rows(sb.from("students").select("id,nis,nisn,full_name").in("id",sids)),rows(sb.from("student_profiles").select("student_id,data").in("student_id",sids))]);const pm=new Map(pr.map((x:any)=>[x.student_id,x.data||{}]));
-      list=st.map((x:any)=>{const d:any=pm.get(x.id)||{},s=d.siswa||{};const addr=[alamat(s),T(s.kota_kabupaten)].filter(Boolean).join(", ");return{nis:T(x.nis),nisn:normNis(s.nisn)||normNis(x.nisn)||"",nama:T(x.full_name),ayah:T(d.ayah?.nama),ibu:T(d.ibu?.nama),alamat:addr,telp_ayah:T(d.ayah?.no_hp),telp_ibu:T(d.ibu?.no_hp),telp_rumah:T(s.no_telepon)}}).sort((a:any,b:any)=>a.nama.localeCompare(b.nama,"id"))}
+      list=st.map((x:any)=>{const d:any=pm.get(x.id)||{},s=d.siswa||{};return{id:T(x.id),nis:T(x.nis),nisn:normNis(s.nisn)||normNis(x.nisn)||"",nama:T(x.full_name),panggilan:T(s.nama_panggilan),ttl:ttl(s.tempat_lahir,s.tanggal_lahir),ayah:T(d.ayah?.nama),ibu:T(d.ibu?.nama),telp_ayah:T(d.ayah?.no_hp),telp_ibu:T(d.ibu?.no_hp),telp_rumah:T(s.no_telepon)}}).sort((a:any,b:any)=>a.nama.localeCompare(b.nama,"id"))}
     out.push({id:c.id,name:c.name,students:list})}
   return J({success:true,academic_year:p.year.name,semester_no:p.semester_no,classes:out})}
+
+async function walasNicknameSave(user:any,b:any){const u=await unit(),p=await period(u);const id=T(b.student_id),v=T(b.nama_panggilan).replace(/\s+/g," ");
+  if(!id)return J({success:false,error:"Siswa belum dipilih."},400);if(v.length>40)return J({success:false,error:"Nama panggilan maksimal 40 huruf."},400);if(v&&!/^[\p{L}\p{M}' .-]+$/u.test(v))return J({success:false,error:"Nama panggilan hanya boleh berisi huruf, spasi, titik, tanda kutip atau tanda hubung."},400);
+  const ids=await walasClassIds(user,p);if(!ids.length)return J({success:false,error:"forbidden"},403);
+  const en=await rows(sb.from("student_enrollments").select("student_id").eq("student_id",id).in("class_id",ids).eq("academic_year_id",p.year.id).eq("semester_no",p.semester_no).eq("is_active",true).limit(1));if(!en.length)return J({success:false,error:"Siswa ini bukan anggota kelas Anda."},403);
+  const pf=await rows(sb.from("student_profiles").select("data").eq("student_id",id).maybeSingle());const data:any=pf?.data&&typeof pf.data==="object"?structuredClone(pf.data):{};const edits:any=data._edits&&typeof data._edits==="object"?data._edits:{};
+  const path="siswa.nama_panggilan",old=T(data?.siswa?.nama_panggilan);if(old===v)return J({success:true,nama_panggilan:v,unchanged:true});
+  const fileVal=edits[path]?edits[path].file:old;data.siswa=data.siswa&&typeof data.siswa==="object"?data.siswa:{};if(v)data.siswa.nama_panggilan=v;else delete data.siswa.nama_panggilan;
+  if(T(fileVal)===v)delete edits[path];else edits[path]={file:T(fileVal),value:v,at:new Date().toISOString(),by:"walas"};if(Object.keys(edits).length)data._edits=edits;else delete data._edits;
+  const{error}=await sb.from("student_profiles").upsert({student_id:id,data,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"student_id"});if(error)throw error;
+  return J({success:true,nama_panggilan:v})}
 
 export async function handleStudentProfiles(req:Request){if(req.method==="OPTIONS")return new Response("ok",{headers:H});if(req.method!=="POST")return J({success:false,error:"method_not_allowed"},405);
   try{const user=await auth(req);if(!user)return J({success:false,error:"unauthorized"},401);const b=await req.json().catch(()=>({})),a=L(b.action);
     if(["cover_bootstrap","cover_class","cover_signature_save","cover_signature_delete"].includes(a)){if(!user.is_admin&&!user.is_kesiswaan)return J({success:false,error:"forbidden"},403);if(a==="cover_signature_save")return await coverSignatureSave(user,b);if(a==="cover_signature_delete")return await coverSignatureDelete(b);return a==="cover_bootstrap"?await coverBootstrap():await coverClass(b)}
-    if(a==="walas_class")return await walasClass(user);
+    if(a==="walas_class")return await walasClass(user);if(a==="walas_nickname_save")return await walasNicknameSave(user,b);
     if(!user.is_admin&&!user.is_operator)return J({success:false,error:"forbidden"},403);
     if(a==="sync_apply"&&!user.is_admin)b.move=false;
     if(a==="nisn_bulk")return await nisnBulk(user,b);if(a==="student_add")return await studentAdd(b);

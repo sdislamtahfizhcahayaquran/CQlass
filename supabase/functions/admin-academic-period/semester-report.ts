@@ -122,14 +122,16 @@ export async function handleSemesterReport(req:Request){if(req.method==='OPTIONS
   if(!READ_ALL.some(x=>r.has(x))&&!(await homeroomClassIds(user,p.year.id,p.semester_no)).includes(classId))return reply({success:false,error:'Kelas di luar akses akun ini.'},403);
   const cls=await rows(db.from('classes').select('id,name,grade_level').eq('id',classId).eq('academic_year_id',p.year.id).maybeSingle());if(!cls)return reply({success:false,error:'Kelas tidak ditemukan.'},404);
   const students=await roster(cls.id,p);const ids=students.map((s:any)=>s.id);
-  const [acad,entries,eks,prev]=await Promise.all([academic(cls,p,ids),ids.length?rows(db.from('semester_report_entries').select('student_id,data,version,updated_at').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('student_id',ids)):Promise.resolve([]),ekskulByStudent(p,ids),
+  const [acad,entries,eks,nicks,prev]=await Promise.all([academic(cls,p,ids),ids.length?rows(db.from('semester_report_entries').select('student_id,data,version,updated_at').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('student_id',ids)):Promise.resolve([]),ekskulByStudent(p,ids),
+   // Nama panggilan dari Data Siswa (isian siswa.nama_panggilan) untuk narasi Capaian Kompetensi.
+   ids.length?rows(db.from('student_profiles').select('student_id,nick:data->siswa->>nama_panggilan').in('student_id',ids)):Promise.resolve([]),
    // Semester 2 rapor IKM also shows the semester 1 height/weight.
    p.semester_no===2&&ids.length?rows(db.from('semester_report_entries').select('student_id,data').eq('academic_year_id',p.year.id).eq('semester_no',1).in('student_id',ids)):Promise.resolve([])]);
-  const em=new Map((entries||[]).map((e:any)=>[text(e.student_id),e]));const pm=new Map((prev||[]).map((e:any)=>[text(e.student_id),e.data?.kesehatan||{}]));
+  const em=new Map((entries||[]).map((e:any)=>[text(e.student_id),e]));const nm=new Map((nicks||[]).map((e:any)=>[text(e.student_id),text(e.nick)]));const pm=new Map((prev||[]).map((e:any)=>[text(e.student_id),e.data?.kesehatan||{}]));
   // KKM satuan pendidikan diatur Akademik per tahun ajaran; 70 bila belum diatur.
   const kk=await db.from('academic_year_settings').select('kkm').eq('academic_year_id',p.year.id).maybeSingle();const kkm=!kk.error&&kk.data&&Number.isFinite(Number(kk.data.kkm))?Number(kk.data.kkm):70;
   const [partner,kokurikuler_rubric]=await Promise.all([partnerOf(cls.id,p),kokuRubricFor(p,Number(cls.grade_level)||0)]);
-  return reply({success:true,academic_year:p.year.name,semester_no:p.semester_no,kkm,partner,kokurikuler_rubric,class:{id:text(cls.id),name:text(cls.name),grade_level:Number(cls.grade_level)||null},subjects:acad.subjects,students:students.map((s:any)=>({...s,entry:em.get(s.id)||null,academic:acad.byStudent.get(s.id)||{},ekskul:eks.get(s.id)||[],kesehatan_s1:pm.get(s.id)||null}))});
+  return reply({success:true,academic_year:p.year.name,semester_no:p.semester_no,kkm,partner,kokurikuler_rubric,class:{id:text(cls.id),name:text(cls.name),grade_level:Number(cls.grade_level)||null},subjects:acad.subjects,students:students.map((s:any)=>({...s,nickname:nm.get(s.id)||'',entry:em.get(s.id)||null,academic:acad.byStudent.get(s.id)||{},ekskul:eks.get(s.id)||[],kesehatan_s1:pm.get(s.id)||null}))});
  }
  // Input walas: hanya semester aktif dan kelas walas sendiri.
  const p=await activePeriod();const ids=await homeroomClassIds(user,p.year.id,p.semester_no);

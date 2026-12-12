@@ -22,5 +22,12 @@ assert(intraTxt.includes('Mampu memahami pecahan')&&!intraTxt.includes('pecahan.
 const eksRow=[...d.querySelectorAll('tr')].find(tr=>tr.textContent.includes('Sepak Bola'));
 assert(eksRow.innerHTML.includes('<i>dribbling</i>'),'kata asing miring');assert.match(eksRow.textContent,/Sangat baik, menguasai teknik dasar dribbling dan passing serta mampu bekerja sama dalam tim\. \(luar sekolah: SSB Depok\)/);
 assert.match([...d.querySelectorAll('tr')].find(tr=>/^\s*1\s*Pramuka/.test(tr.textContent)).textContent,/Baik, aktif mengikuti kegiatan kepramukaan/);
-console.log('PASS rapor kognitif tanpa titik TP + ekskul bernarasi (predikat + kemampuan, catatan pembina, nama gabungan, EN, miring).');
+// Capaian Kompetensi memakai nama panggilan; bila kosong, nama lengkap.
+const cap=html=>{d.getElementById('x').innerHTML=html;return [...d.querySelectorAll('*')].map(e=>e.childElementCount?'':e.textContent).find(t=>/^Ananda /.test(t))||''};
+r.semester_print.subjects=[{id:'m',name:'Matematika',objectives:[{description:'Mampu memahami pecahan.'},{description:'Mampu mengukur sudut.'}]}];
+assert.match(cap(w.cqSemesterPagesHtml(r,{lang:'id'})),/^Ananda Budi /,'tanpa panggilan: nama lengkap');
+r.semester_print.student.nickname='Ubay';r.student.name='Muhammad Zubair';
+const c2=cap(w.cqSemesterPagesHtml(r,{lang:'id'}));assert.match(c2,/^Ananda Ubay /,c2);
+r.semester_print.student.nickname='';assert.match(cap(w.cqSemesterPagesHtml(r,{lang:'id'})),/^Ananda Muhammad Zubair /);
+console.log('PASS rapor kognitif tanpa titik TP + ekskul bernarasi + capaian pakai nama panggilan (predikat + kemampuan, catatan pembina, nama gabungan, EN, miring).');
 dom.window.close();
