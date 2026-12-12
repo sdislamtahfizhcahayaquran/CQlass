@@ -69,7 +69,19 @@ const T0=fctx.window.cqTahfizhUpload,J=v=>JSON.parse(JSON.stringify(v));const T=
  assert.match(sr,/tahfizh_monthly_uploads/);assert.match(sr,/tahfizh_month:tm\.get\(s\.id\)\|\|null/);
  const pr=fs.readFileSync('semester-report-print.js','utf8');
  assert.match(pr,/tahfizhMonth:sp\.student\?\.tahfizh_month\|\|null/);
- assert.match(pr,/ctx\.stars=\{\.\.\.ctx\.stars,tahfizh:Number\(tm\.persen\)>1\}/);
+ assert.match(pr,/ctx\.stars=\{\.\.\.ctx\.stars,tahfizh:tm\.top10===true\}/);
+ // Peringkat 10 terbaik satu angkatan (tahfizhRank di semester-report.ts).
+ {const fn=sr.match(/function tahfizhRank[\s\S]*?\n return tm\}/)[0].replace(/:any\[\]|:any|:number|<string,any>/g,'');
+  const rank=new Function('text',fn+';return tahfizhRank')(v=>String(v??''));
+  const rows=[];for(let i=0;i<14;i++)rows.push({student_id:'s'+i,month_no:11,persen:3-i*0.15});
+  rows.push({student_id:'t9',month_no:11,persen:3-9*0.15});           // kembar dengan peringkat 10
+  rows.push({student_id:'old',month_no:10,persen:9});                 // hanya data Oktober: tidak ikut peringkat
+  rows.push({student_id:'s0',month_no:10,persen:0.5});                // bulan lama siswa s0 diabaikan
+  const tm=rank(rows),top=[...tm].filter(([,v])=>v.top10).map(([k])=>k).sort();
+  assert.deepEqual(top,['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','t9'].sort(),'10 terbaik + kembar di batas');
+  assert.equal(tm.get('s10').rank,12);assert.equal(tm.get('old').top10,false);assert.equal(tm.get('s0').persen,3);assert.equal(tm.get('s0').grade_size,15);
+  const low=rank([{student_id:'a',month_no:11,persen:0.9},{student_id:'b',month_no:11,persen:1}]);
+  assert.equal(low.get('a').top10,false);assert.equal(low.get('b').top10,false,'peringkat atas tapi tidak lebih dari 100%');}
  const idx=fs.readFileSync('index.html','utf8');assert.match(idx,/tahfizh-upload\.js\?v=/);
  console.log('tahfizh-upload tests passed');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -305,21 +305,21 @@ const starImg=(k,lang)=>`rapor-bintang-${k}${lang==='en'?'-en':''}.jpg`;
 const STAR_T={id:{title:'BINTANG PRESTASI',none:'Belum ada bintang prestasi yang diraih semester ini. Tetap semangat, setiap usaha baik akan berbuah manis.',
   lead:(n,c)=>`Masya Allah, Ananda <b>${n}</b> meraih <b>${c} Bintang Prestasi</b> pada semester ini. Semoga menjadi penyemangat untuk terus berprestasi dan istiqamah dalam kebaikan.`,
   name:{tahfizh:'Bintang Tahfizh',academic:'Bintang Akademik',attendance:'Bintang Kehadiran',activity:'Bintang Kegiatan',character:'Bintang Karakter'},
-  say:{tahfizh:(n,x)=>x.pct?`Capaian hafalan ${n} mencapai ${x.pct}% dari target${x.month?` (data ${x.month})`:''}, melampaui target yang ditetapkan.`:`Hafalan ${n} melampaui target semester yang ditetapkan.`,
+  say:{tahfizh:(n,x)=>x.pct?`${n} termasuk 10 siswa dengan capaian hafalan tertinggi di seluruh Kelas ${x.g||''}, mencapai ${x.pct}% dari target${x.month?` (data ${x.month})`:''}.`.replace(' Kelas ,',','):`Hafalan ${n} melampaui target semester yang ditetapkan.`,
    academic:(n,x)=>`${n} termasuk 10 siswa dengan nilai akademik tertinggi di seluruh Kelas ${x.g||''}.`.replace(' Kelas .','.'),
    attendance:n=>`${n} hadir penuh (100%) sepanjang semester, rajin dan tepat waktu.`,
    activity:n=>`${n} aktif dan berprestasi dalam kegiatan sekolah dengan nilai A.`,
    character:(n,x)=>x.pts?`${n} mengumpulkan ${x.pts} poin kebaikan tanpa satu pun pelanggaran.`:`${n} menunjukkan sikap positif dan disiplin tanpa satu pun pelanggaran.`},
-  note:g=>`Bintang Akademik diberikan kepada 10 siswa dengan nilai tertinggi dari seluruh siswa satu angkatan${g?` (Kelas ${g})`:''}, bukan per kelas.`},
+  note:g=>`Bintang Akademik dan Bintang Tahfizh diberikan kepada 10 siswa terbaik dari seluruh siswa satu angkatan${g?` (Kelas ${g})`:''}, bukan per kelas.`},
  en:{title:'ACHIEVEMENT STARS',none:'No achievement stars earned this semester yet. Keep going, every good effort pays off.',
   lead:(n,c)=>`Masha Allah, <b>${n}</b> earned <b>${c} Achievement Star${c>1?'s':''}</b> this semester. May it inspire continued excellence and steadfastness in goodness.`,
   name:{tahfizh:'Tahfizh Star',academic:'Academic Star',attendance:'Attendance Star',activity:'Activity Star',character:'Character Star'},
-  say:{tahfizh:(n,x)=>x.pct?`${n} reached ${x.pct}% of the memorization target${x.month?` (${x.month} data)`:''}, going beyond the set goal.`:`${n} went beyond the semester memorization target.`,
+  say:{tahfizh:(n,x)=>x.pct?`${n} is among the 10 students with the highest memorization progress in the whole of Grade ${x.g||''}, reaching ${x.pct}% of the target${x.month?` (${x.month} data)`:''}.`.replace(' Grade ,',','):`${n} went beyond the semester memorization target.`,
    academic:(n,x)=>`${n} is among the 10 students with the highest academic scores in the whole of Grade ${x.g||''}.`.replace(' Grade .','.'),
    attendance:n=>`${n} attended every school day (100%) this semester, diligent and on time.`,
    activity:n=>`${n} was active and accomplished in school activities, earning an A.`,
    character:(n,x)=>x.pts?`${n} collected ${x.pts} good-deed points with no violations at all.`:`${n} showed a positive, disciplined attitude with no violations at all.`},
-  note:g=>`The Academic Star is awarded to the 10 students with the highest scores across the whole grade${g?` (Grade ${g})`:''}, not per class.`}};
+  note:g=>`The Academic Star and the Tahfizh Star are awarded to the top 10 students across the whole grade${g?` (Grade ${g})`:''}, not per class.`}};
 const BULAN={id:['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
 function starFacts(ctx){const tm=ctx.tahfizhMonth,mp=tm&&Number.isFinite(Number(tm.persen))?Number(tm.persen)*100:null;const p=mp!==null?mp:Number(String(ctx.tahfizh?.percentage??'').replace('%','').replace(',','.').trim()),r=Number(ctx.points?.reward_total);return{pct:Number.isFinite(p)&&p>0?Math.round(p):null,month:tm&&tm.month_no?BULAN[ctx.lang][Number(tm.month_no)-1]||'':'',pts:Number.isFinite(r)&&r>0?r:null,g:ctx.gradeLevel}}
 function starBlock(ctx){const a=ctx.stars||{},S=STAR_T[ctx.lang],list=STARS.filter(x=>a[x[0]]===true),n=ctx.nickname||ctx.student?.name||'',x=starFacts(ctx);
@@ -464,7 +464,7 @@ function pagesHtml(report,opts){
  const ctx={lang,student:report.student||{},nickname:String(sp.student?.nickname||'').trim(),className:report.class?.name||sp.class?.name||'',semester:report.semester_no||sp.semester_no,year:report.academic_year||sp.academic_year,teachers:report.teachers||{},attendance:report.attendance||{},subjects:sp.subjects||[],academic:sp.student?.academic||{},entry:sp.student?.entry?.data||{},printDate:opts?.printDate||'',hijri:opts?.hijri||'',
   points:report.points||{},ekskul:sp.student?.ekskul||[],kesehatanS1:sp.student?.kesehatan_s1||{},gradeLevel:sp.class?.grade_level||report.class?.grade_level||null,kkm:Number.isFinite(Number(sp.kkm))&&sp.kkm!==null&&sp.kkm!==''?Number(sp.kkm):IKM_KKM,partner:sp.partner||null,kokuRubric:sp.kokurikuler_rubric||null,ptsAcademic:Array.isArray(report.academic)?report.academic:[],stars:report.achievement_stars||{},tahfizh:report.tahfizh||{},tahfizhMonth:sp.student?.tahfizh_month||null};
  // Bintang Tahfizh Rapor Semester: % bulan terakhir dari Upload Data Tahfizh (persen = rasio; >1 berarti di atas 100% target LP).
- {const tm=ctx.tahfizhMonth;if(tm&&tm.persen!==null&&tm.persen!==undefined&&Number.isFinite(Number(tm.persen)))ctx.stars={...ctx.stars,tahfizh:Number(tm.persen)>1}}
+ {const tm=ctx.tahfizhMonth;if(tm&&tm.persen!==null&&tm.persen!==undefined&&Number.isFinite(Number(tm.persen)))ctx.stars={...ctx.stars,tahfizh:tm.top10===true}}
  const L=T[lang];
  // Urutan cetak sekolah: 1 Komentar, 2-3 Sikap/Adab, 4-6 Tahfizh (dicetak terpisah), Intrakurikuler mulai hal. 7, Kokurikuler, Nilai, lalu IKM.
  // Sikap: lembar 1 = kategori A-C, lembar 2 = D-E.

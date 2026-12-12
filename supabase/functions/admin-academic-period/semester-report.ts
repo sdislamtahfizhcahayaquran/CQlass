@@ -37,6 +37,17 @@ export function cleanPrestasi(v:any){if(v==null)return[];if(!Array.isArray(v)||v
 export function cleanKoku(v:any){if(v==null)return{};if(typeof v!=='object'||Array.isArray(v))fail('Format kokurikuler tidak valid.');const out:Record<string,number>={};for(const k of ['a','b']){const s=text(v[k]);if(!s)continue;const n=Number(s);if(!Number.isInteger(n)||n<1||n>4)fail('Skor kokurikuler hanya 1, 2, 3, atau 4.');out[k]=n}return out}
 export function cleanEntry(d:any){if(!d||typeof d!=='object'||Array.isArray(d))fail('Format isian tidak valid.');const komentar=typeof d.komentar==='string'||d.komentar==null?text(d.komentar):fail('Komentar harus berupa teks.');if(komentar.length>1500)fail('Komentar maksimal 1500 karakter.');const keputusan=text(d.keputusan);if(keputusan&&!['naik','tinggal'].includes(keputusan))fail('Keputusan hanya naik atau tinggal.');const wwp=wwpScore(d.wwp);return{kepribadian:gradeMap(d.kepribadian,'kepribadian',10),sikap:gradeMap(d.sikap,'sikap',80),psikomotor:gradeMap(d.psikomotor,'psikomotorik',80),komentar,kesehatan:cleanKesehatan(d.kesehatan),prestasi:cleanPrestasi(d.prestasi),kokurikuler:cleanKoku(d.kokurikuler),...(keputusan?{keputusan}:{}),...(wwp!==''?{wwp}:{})}}
 
+// Bintang Tahfizh = 10 siswa dengan % capaian tertinggi satu angkatan (bukan per kelas) pada bulan terakhir yang
+// sudah diupload semester ini, dan harus di atas 100% target. Nilai kembar di batas ikut mendapat bintang.
+async function tahfizhGrade(cls:any,p:any){try{const g=Number(cls.grade_level)||0;let cids=[text(cls.id)];
+ if(g){const c=await db.from('classes').select('id').eq('academic_year_id',p.year.id).eq('grade_level',g);if(!c.error&&c.data?.length)cids=c.data.map((x:any)=>text(x.id))}
+ const r=await db.from('tahfizh_monthly_uploads').select('student_id,month_no,persen,musyrif,surah,total_capaian,juz').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('class_id',cids);return r.error?[]:(r.data||[])}catch(_){return[]}}
+function tahfizhRank(rows:any[]){const mo=(m:number)=>m>=7?m-7:m+5,tm=new Map<string,any>();if(!rows.length)return tm;
+ const last=rows.reduce((a:number,r:any)=>Math.max(a,mo(Number(r.month_no))),-1);
+ for(const r of rows){const k=text(r.student_id),o=tm.get(k);if(!o||mo(Number(r.month_no))>mo(Number(o.month_no)))tm.set(k,{month_no:Number(r.month_no),persen:r.persen===null?null:Number(r.persen),musyrif:text(r.musyrif),surah:text(r.surah),total_capaian:r.total_capaian===null?null:Number(r.total_capaian),juz:text(r.juz)})}
+ const pool=[...tm.values()].filter((v:any)=>mo(v.month_no)===last&&Number.isFinite(v.persen)).map((v:any)=>v.persen);
+ for(const v of tm.values()){const ok=mo(v.month_no)===last&&Number.isFinite(v.persen);v.rank=ok?1+pool.filter((x:number)=>x>v.persen).length:null;v.grade_size=pool.length;v.top10=ok&&v.rank<=10&&v.persen>1}
+ return tm}
 // Rubrik kokurikuler hasil upload Akademik untuk periode & jenjang; null = pakai rubrik bawaan di tampilan.
 async function kokuRubricFor(p:any,grade:number){if(!grade)return null;try{const r=await db.from('kokurikuler_rubrics').select('data').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).eq('grade_level',grade).maybeSingle();return r.error?null:(r.data?.data||null)}catch(_){return null}}
 // Guru Partner utama kelas (tanda tangan halaman Komentar). Gagal membaca tidak boleh menggagalkan cetak.
@@ -127,11 +138,10 @@ export async function handleSemesterReport(req:Request){if(req.method==='OPTIONS
    ids.length?rows(db.from('student_profiles').select('student_id,nick:data->siswa->>nama_panggilan').in('student_id',ids)):Promise.resolve([]),
    // Semester 2 rapor IKM also shows the semester 1 height/weight.
    p.semester_no===2&&ids.length?rows(db.from('semester_report_entries').select('student_id,data').eq('academic_year_id',p.year.id).eq('semester_no',1).in('student_id',ids)):Promise.resolve([]),
-   // Bintang Tahfizh: capaian bulan terakhir semester ini dari menu Upload Data Tahfizh. Gagal baca = tanpa data.
-   ids.length?db.from('tahfizh_monthly_uploads').select('student_id,month_no,persen,musyrif,surah,total_capaian,juz').eq('academic_year_id',p.year.id).eq('semester_no',p.semester_no).in('student_id',ids).then((r:any)=>r.error?[]:(r.data||[])):Promise.resolve([])]);
+   // Bintang Tahfizh: data Upload Data Tahfizh seluruh angkatan (untuk peringkat 10 terbaik). Gagal baca = tanpa data.
+   ids.length?tahfizhGrade(cls,p):Promise.resolve([])]);
   const em=new Map((entries||[]).map((e:any)=>[text(e.student_id),e]));const nm=new Map((nicks||[]).map((e:any)=>[text(e.student_id),text(e.nick)]));const pm=new Map((prev||[]).map((e:any)=>[text(e.student_id),e.data?.kesehatan||{}]));
-  // Bulan terakhir per siswa (Jul..Des / Jan..Jun).
-  const mo=(m:number)=>m>=7?m-7:m+5,tm=new Map<string,any>();for(const r of thf||[]){const k=text(r.student_id),o=tm.get(k);if(!o||mo(Number(r.month_no))>mo(Number(o.month_no)))tm.set(k,{month_no:Number(r.month_no),persen:r.persen===null?null:Number(r.persen),musyrif:text(r.musyrif),surah:text(r.surah),total_capaian:r.total_capaian===null?null:Number(r.total_capaian),juz:text(r.juz)})}
+  const tm=tahfizhRank(thf||[]);
   // KKM satuan pendidikan diatur Akademik per tahun ajaran; 70 bila belum diatur.
   const kk=await db.from('academic_year_settings').select('kkm').eq('academic_year_id',p.year.id).maybeSingle();const kkm=!kk.error&&kk.data&&Number.isFinite(Number(kk.data.kkm))?Number(kk.data.kkm):70;
   const [partner,kokurikuler_rubric]=await Promise.all([partnerOf(cls.id,p),kokuRubricFor(p,Number(cls.grade_level)||0)]);
