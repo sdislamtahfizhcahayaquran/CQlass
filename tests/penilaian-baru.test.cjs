@@ -49,7 +49,17 @@ assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Ke
  const id=one('id','PENILAIAN KOKURIKULER'),en=one('en','CO-CURRICULAR ASSESSMENT');
  assert.deepEqual([...id.matchAll(/data-star="(\w+)"/g)].map(m=>m[1]),['tahfizh','academic','character'],'only earned stars');
  assert(id.includes('Bintang Akademik')&&!id.includes('Belum ada bintang'));
+ assert(id.includes('src="rapor-bintang-tahfizh.jpg"')&&id.includes('meraih <b>3 Bintang Prestasi</b>'),'gambar bintang + narasi pembuka');
+ assert(id.includes('termasuk 10 siswa dengan nilai akademik tertinggi'),'narasi per bintang');
+ assert(en.includes('src="rapor-bintang-academic-en.jpg"')&&!en.includes('rapor-bintang-academic.jpg'),'gambar bintang English');
  assert(en.includes('ACHIEVEMENT STARS')&&en.includes('Academic Star')&&en.includes('across the whole grade (Grade 4)'),'English stars');}
+// Bintang Tahfizh Rapor Semester: % bulan terakhir dari Upload Data Tahfizh menimpa nilai lama (rasio > 1 = dapat bintang).
+{const kok=(t,lang='id')=>pw.cqSemesterPagesHtml({...report,achievement_stars:{tahfizh:false},semester_print:{...report.semester_print,student:{...report.semester_print.student,tahfizh_month:t}}},{lang}).split('<section').filter(s=>/PENILAIAN KOKURIKULER|CO-CURRICULAR ASSESSMENT/.test(s)).join('');
+ const on=kok({month_no:11,persen:1.284});assert(on.includes('data-star="tahfizh"')&&on.includes('mencapai 128% dari target (data November)'),'bintang tahfizh dari upload');
+ assert(kok({month_no:11,persen:1.284},'en').includes('reached 128% of the memorization target (November data)'));
+ assert(!kok({month_no:11,persen:0.97}).includes('data-star="tahfizh"'),'97% tidak dapat bintang');
+ assert(!kok({month_no:11,persen:1}).includes('data-star="tahfizh"'),'tepat 100% tidak dapat bintang');
+ assert(!kok(null).includes('data-star="tahfizh"'),'tanpa upload: pakai nilai lama');}
 // Intrakurikuler: Diniyah dulu (Akidah, Arab), lalu Umum, nomor bersambung; huruf per TP dari rumus per TP; PKN kosong tidak tampil.
 const intra=page('PENILAIAN INTRAKURIKULER');const order=[...intra.matchAll(/<th class="code">(\d+)<\/th><th class="title">([^<]+)<\/th>/g)].map(m=>m[1]+' '+m[2]);
 assert.deepEqual(order,['01 AKIDAH','02 BAHASA ARAB','03 MATEMATIKA','04 PENDIDIKAN PANCASILA'],'diniyah first, numbering continues, duplicate empty PKN hidden');

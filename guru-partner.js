@@ -25,7 +25,9 @@
   }
 
   async function detectPartner(){
-    if(!currentUser||currentUser.role!=='guru')return;
+    // Sejak auth-user memberi role dari penugasan (06-10-2026), guru partner login sebagai 'guru_partner'
+    // dan guru tahfizh sebagai 'tahfizh'. Keduanya tetap harus mendapat menu Tahfizh (Nilai PTS) halaqahnya.
+    if(!currentUser||!['guru','guru_partner','tahfizh'].includes(String(currentUser.role||'').toLowerCase()))return;
     try{
       boot=await req('bootstrap');
       if(!boot||boot.role!=='partner')return;
