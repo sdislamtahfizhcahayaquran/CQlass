@@ -18,6 +18,7 @@ const r={student:{id:'s',name:'Budi'},class:{name:'4A',grade_level:4},semester_n
  semester_print:{subjects:subs,class:{grade_level:4},student:{academic:{m:{final:88,tp:[92,70],tasks:[90],wwp:90,asas:90}},entry:{data:{}},ekskul:[{name:'Pramuka',rating:'B'},{name:'Sepak Bola',rating:'A',external:true,institution:'SSB Depok'}]}}};
 d.getElementById('x').innerHTML=w.cqSemesterPagesHtml(r,{lang:'id'});
 const intraTxt=[...d.querySelectorAll('.srp-page[data-rsec="intra"]')].map(p=>p.textContent).join(' ');
+assert(fs.readFileSync('semester-report-print.js','utf8').includes('.srp-page[data-rsec="intra"] .srp-t tbody td:nth-child(2){text-align:justify'),'TP kognitif rata kanan-kiri');
 assert(intraTxt.includes('Mampu memahami pecahan')&&!intraTxt.includes('pecahan.')&&!intraTxt.includes('sudut.'),'TP tanpa titik');
 const eksRow=[...d.querySelectorAll('tr')].find(tr=>tr.textContent.includes('Sepak Bola'));
 assert(eksRow.innerHTML.includes('<i>dribbling</i>'),'kata asing miring');assert.match(eksRow.textContent,/Sangat baik, menguasai teknik dasar dribbling dan passing serta mampu bekerja sama dalam tim\. \(luar sekolah: SSB Depok\)/);
@@ -29,5 +30,5 @@ assert.match(cap(w.cqSemesterPagesHtml(r,{lang:'id'})),/^Ananda Budi /,'tanpa pa
 r.semester_print.student.nickname='Ubay';r.student.name='Muhammad Zubair';
 const c2=cap(w.cqSemesterPagesHtml(r,{lang:'id'}));assert.match(c2,/^Ananda Ubay /,c2);
 r.semester_print.student.nickname='';assert.match(cap(w.cqSemesterPagesHtml(r,{lang:'id'})),/^Ananda Muhammad Zubair /);
-console.log('PASS rapor kognitif tanpa titik TP + ekskul bernarasi + capaian pakai nama panggilan (predikat + kemampuan, catatan pembina, nama gabungan, EN, miring).');
+console.log('PASS rapor kognitif rata kanan-kiri, tanpa titik TP + ekskul bernarasi + capaian pakai nama panggilan (predikat + kemampuan, catatan pembina, nama gabungan, EN, miring).');
 dom.window.close();

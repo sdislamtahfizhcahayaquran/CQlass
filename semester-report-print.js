@@ -225,6 +225,7 @@ const RAPOR_CSS=`
 .srp-sign .name{margin-top:auto;text-decoration:underline;white-space:nowrap;font-size:8pt}.srp-sign .line{margin-top:auto;width:70%;border-bottom:1px solid #111;height:1px}
 .srp-sign img{position:absolute;top:5mm;left:0;right:0;margin:0 auto;transform:none;max-width:44mm;max-height:20mm;object-fit:contain}
 .srp-comment{border:1.6px solid #000}.srp-comment .band{height:6.5mm;background:#ffffcc}.srp-comment .body{min-height:82mm;padding:4mm 5mm;border-top:1.6px solid #000;border-bottom:1.6px solid #000;font-size:9.5pt;line-height:1.6;white-space:pre-wrap;text-align:justify!important;text-justify:inter-word}
+.srp-page[data-rsec="intra"] .srp-t tbody td:nth-child(2){text-align:justify;text-justify:inter-word;hyphens:manual}
 .srp-page[data-rsec="kom"] .srp-comment{flex:1 1 auto;display:flex;flex-direction:column;margin-top:2mm}
 .srp-page[data-rsec="kom"] .srp-comment .body{flex:1 1 auto;min-height:0;padding:6mm 7mm;font-size:11pt;line-height:1.75}
 .srp-page[data-rsec="kom"] .srp-comment .band{flex:0 0 auto;height:7mm}
