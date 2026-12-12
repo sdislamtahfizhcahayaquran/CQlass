@@ -10,8 +10,8 @@ const obj=[{description:'Peserta didik mampu membaca bilangan cacah.'},{descript
 const T5=v=>[v,v,v,v,v];
 // Huruf berbeda (A dan C): siap, narasi dua bagian.
 let r=G.checkStudent(st('Ani',T5(90),[95,70,85],90,90),obj);
-// TP1 95 -> 9+28.5+18+36=91.5 (A); TP2 70 -> 84 (B); TP3 85 -> 88.5 (B).
- assert.equal(r.status,'ok');assert.deepEqual(plain(r.letters),['A','B','B']);
+// Huruf per TP = nilai TP saja: TP1 95 (A); TP2 70 (D -> minimal C); TP3 85 (B).
+ assert.equal(r.status,'ok');assert.deepEqual(plain(r.letters),['A','C','B']);
 // Narasi IKM: nilai TP saja (95 -> A, 70 -> C), bukan gabungan Tugas/WWP/ASAS.
 assert.equal(r.text,'Ananda Ani sangat baik dalam membaca bilangan cacah dan cukup baik dalam menulis pecahan.');assert.equal(r.warn,'');
 // Semua TP huruf sama: peringatan.
@@ -20,7 +20,7 @@ assert.equal(r.status,'same');assert.match(r.warn,/Huruf TP terbaik dan terendah
 assert.match(r.text,/^Ananda Budi sangat baik dalam membaca bilangan cacah dan sangat baik dalam menulis pecahan\.$/,'narration still shown so the teacher sees it');
 // Nilai belum lengkap: tanpa narasi, sebut komponen yang kosong.
 r=G.checkStudent(st('Cici',[90,90,null,90,90],[90,null,80],null,90),obj);
-assert.equal(r.status,'incomplete');assert.equal(r.warn,'Nilai belum lengkap: 1 TP, WWP.','one empty Tugas is fine now (minimum 1 Tugas)');assert.equal(r.text,'');assert.deepEqual(plain(r.letters),['','','']);
+assert.equal(r.status,'incomplete');assert.equal(r.warn,'Nilai belum lengkap: 1 TP, WWP.','one empty Tugas is fine now (minimum 1 Tugas)');assert.equal(r.text,'');assert.deepEqual(plain(r.letters),['A','','C'],'huruf TP muncul begitu nilai TP terisi');
 // Satu TP saja.
 r=G.checkStudent(st('Dodi',T5(80),[80],80,80),[obj[0]]);assert.equal(r.status,'same');assert.match(r.warn,/Hanya 1 TP/);assert.equal(r.text,'Ananda Dodi cukup baik dalam membaca bilangan cacah.','8+24+16+32=80 -> C');
 // Semua TP terisi tapi Tugas kosong: narasi tetap muncul (TP saja), nilai akhir belum lengkap.

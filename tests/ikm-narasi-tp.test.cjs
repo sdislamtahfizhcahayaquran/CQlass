@@ -17,15 +17,15 @@ assert(text.includes('dan cukup baik dalam mengukur sudut'),text);
 const part={m:{tp:[88,null,95],tasks:[],wwp:null,asas:null,final:null}};
 const ev2=I.ikmEval({...ctx,academic:part},['mtk']);
 assert.equal(ev2.hi.v,95);assert.equal(ev2.lo.v,88);
-// Halaman Intrakurikuler (huruf per TP) tetap memakai nilai gabungan: TP1 = C.
+// Halaman Intrakurikuler (rapor kognitif): huruf per TP juga dari nilai TP saja: TP1 = A, tanpa titik di akhir TP.
 d.getElementById('x').innerHTML=w.cqSemesterPagesHtml(r,{lang:'id'});
 const intra=[...d.querySelectorAll('.srp-page[data-rsec="intra"] tr')].find(tr=>tr.textContent.includes('Mampu memahami pecahan'));
 const on=[...intra.querySelectorAll('td.c')].findIndex(td=>td.querySelector('.srp-box.on'));
-assert.equal(['A','B','C','D'][on],'C','intrakurikuler letter stays combined');
+assert.equal(['A','B','C','D'][on],'A','intrakurikuler letter from TP only');assert(!/\.\s*$/.test(intra.querySelector('td:nth-child(2)')?.textContent||intra.textContent.split('\n')[0]),'TP tanpa titik');
 // Halaman IKM memuat narasi TP saja.
 assert(d.querySelector('.srp-page[data-rsec="ikm"]').textContent.includes('Ananda Budi sangat baik dalam memahami pecahan'));
 // Cek Deskripsi Rapor (guru) memakai aturan yang sama.
 const g=fs.readFileSync('guru-nilai-tools.js','utf8');
 assert(g.includes("tpOnly.forEach((v,i)=>{if(v==null)return;if(!hi||v>hi.v)hi={v,i};if(!lo||v<lo.v)lo={v,i}});"));
 dom.window.close();
-console.log('PASS IKM narasi: TP tertinggi/terendah dan hurufnya dari nilai TP saja; Intrakurikuler tetap gabungan; Cek Deskripsi Rapor sama.');
+console.log('PASS IKM narasi: TP tertinggi/terendah dan hurufnya dari nilai TP saja; Intrakurikuler juga dari nilai TP; Cek Deskripsi Rapor sama.');

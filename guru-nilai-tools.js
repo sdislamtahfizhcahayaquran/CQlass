@@ -24,7 +24,7 @@ function missingOf(p){const m=[];const n=v=>S().num(v)===null;if(p.tasks.every(n
 const WORD={A:'sangat baik dalam',B:'baik dalam',C:'cukup baik dalam',D:'kurang baik dalam'};
 function phrase(t){const I=window.__cqSemesterInternals;if(I&&I.tpPhrase)return I.tpPhrase(t,'id');let s=String(t||'').trim().replace(/[.\s]+$/,'').replace(/^peserta\s+didik\s+/i,'').replace(/^(mampu|dapat)\s+/i,'');return s?s.charAt(0).toLowerCase()+s.slice(1):s}
 /* Cek satu siswa untuk satu mapel. objectives: [{description}] urut TP. */
-function checkStudent(st,objectives){const p=parts(st);const missing=missingOf(p);const scores=objectives.map((_,i)=>S().tpScore(p.tasks,p.tp[i],p.wwp,p.asas));const L=S().tpLetter;
+function checkStudent(st,objectives){const p=parts(st);const missing=missingOf(p);const scores=objectives.map((_,i)=>S().num(p.tp[i]));const L=S().tpLetter;
  const raw=S().raw(p.tasks,p.tp,p.wwp,p.asas),rapor=S().rapor(raw);
  // Narasi IKM: nilai TP saja. Perlu semua TP terisi; Tugas/WWP/ASAS hanya untuk nilai akhir.
  const tpOnly=objectives.map((_,i)=>S().num(p.tp[i]));const tpMissing=tpOnly.some(v=>v===null);

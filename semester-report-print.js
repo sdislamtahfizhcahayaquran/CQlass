@@ -144,7 +144,9 @@ const SC=(typeof window!=='undefined'&&window.CQ_SCORE)||(()=>{const num=v=>{if(
   letter:x=>{const n=num(x);if(n===null)return'';return n>=89?'A':n>=82?'B':n>=75?'C':'D'},
   tpLetter:x=>{const n=num(x);if(n===null)return'';return n>=89?'A':n>=82?'B':'C'}}})();
 // Nilai per TP (Penilaian Intrakurikuler & narasi IKM): Tugas 10% + TP itu 30% + WWP 20% + ASAS 40%; kosong bila komponen belum lengkap.
-function tpScores(a,n){a=a||{};return Array.from({length:n},(_,i)=>SC.tpScore(a.tasks,(a.tp||[])[i],a.wwp,a.asas))}
+// Huruf per TP di rapor kognitif: murni dari nilai TP (tanpa Tugas, WWP, ASAS), huruf minimal C.
+function tpScores(a,n){a=a||{};return Array.from({length:n},(_,i)=>SC.num((a.tp||[])[i]))}
+function noDot(t){return String(t||'').trim().replace(/[.\s]+$/,'')}
 // KKTP = rentang KKTP rapor PTS: nilai dari server rapor PTS bila ada, kalau tidak pakai tabel KKTP PTS.
 const PTS_KKTP={akidah:'78 - 81',fikih:'79 - 82',adab:'79 - 82',hadits:'82 - 85',pkn:'79 - 82',indo:'77 - 80',mtk:'76 - 79',ipa:'75 - 78',ips:'76 - 79',ipas:'75 - 79',sbdp:'78 - 81',pjok:'78 - 81',arab:'77 - 80',inggris:'77 - 80',sunda:'76 - 79',siroh:'78 - 81',tajwid:'77 - 80'};
 function kktpFor(subject,ptsRows){const k=classify(subject).key;const row=(ptsRows||[]).find(r=>k&&classify(r).key===k);const v=String(row?.kktp??'').trim();if(v&&v!=='-'&&!/^0(?:[.,]0+)?$/.test(v))return v;return PTS_KKTP[k]||'-'}
@@ -289,7 +291,7 @@ function paginate(blocks,budget){const pages=[];let cur=[],used=0;for(const b of
 // Calibrated in Chrome on A4 (Tahoma 10.5px, ~118mm label column): one line ≈ 5.6mm, each extra line ≈ +3.9mm.
 const rowH=text=>1.7+3.9*Math.max(1,Math.ceil(String(text||'').length/80));
 function gradeBlocks(groups,ctx){return groups.map(g=>({h:7.5+g.rows.reduce((n,r)=>n+rowH(r.label)+(r.subhead?5.6:0),0)+3.5,html:`<table class="srp-t"><colgroup><col style="width:6.5%"><col><col style="width:7.5%"><col style="width:7.5%"><col style="width:7.5%"><col style="width:7.5%"></colgroup><thead><tr class="hd"><th class="code">${esc(g.code)}</th><th class="title">${esc(g.title)}</th>${GRADES.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${g.rows.length?g.rows.map(r=>`${r.subhead?`<tr class="sh"><td></td><td colspan="5">${esc(upPjbl(r.subhead))}</td></tr>`:''}<tr${r.grade?'':' class="srp-miss"'}><td class="ck">✔</td><td>${esc(r.label)}</td>${boxes(r.grade)}</tr>`).join(''):`<tr><td></td><td colspan="5" class="muted">${esc(T[ctx.lang].noTp)}</td></tr>`}</tbody></table><div class="srp-gap"></div>`}))}
-function intraGroups(ctx){const acad=ctx.academic||{};const list=uniqueSubjects(ctx.subjects.filter(s=>!s.virtual_from));const ordered=[...list.filter(s=>classify(s).kind==='diniyah'),...list.filter(s=>classify(s).kind!=='diniyah')];return ordered.map((s,idx)=>{const n=(s.objectives||[]).length,sc=tpScores(acad[s.id],n);return{code:String(idx+1).padStart(2,'0'),title:subjectName(s,ctx.lang).toUpperCase(),rows:(s.objectives||[]).map((o,i)=>({label:(ctx.lang==='en'&&String(o.description_en||'').trim())||o.description||`TP ${i+1}`,grade:SC.tpLetter(sc[i])}))}})}
+function intraGroups(ctx){const acad=ctx.academic||{};const list=uniqueSubjects(ctx.subjects.filter(s=>!s.virtual_from));const ordered=[...list.filter(s=>classify(s).kind==='diniyah'),...list.filter(s=>classify(s).kind!=='diniyah')];return ordered.map((s,idx)=>{const n=(s.objectives||[]).length,sc=tpScores(acad[s.id],n);return{code:String(idx+1).padStart(2,'0'),title:subjectName(s,ctx.lang).toUpperCase(),rows:(s.objectives||[]).map((o,i)=>({label:noDot((ctx.lang==='en'&&String(o.description_en||'').trim())||o.description)||`TP ${i+1}`,grade:SC.tpLetter(sc[i])}))}})}
 function sikapGroups(ctx){const v=ctx.entry?.sikap||{};return SIKAP.map(c=>({code:c.code,title:c[ctx.lang].toUpperCase(),rows:c.items.map(([k,id,en])=>({label:ctx.lang==='en'?en:id,grade:v[k]||''}))}))}
 const upPjbl=t=>String(t).toUpperCase().replace(/PJBL/g,'PjBL');
 function psikGroups(ctx){const v=ctx.entry?.psikomotor||{};return PSIKOMOTOR.map(c=>({code:c.code,title:upPjbl(c[ctx.lang]),rows:c.groups.flatMap(g=>g.items.map(([k,id,en],i)=>({subhead:i===0?g[ctx.lang]:'',label:ctx.lang==='en'?en:id,grade:v[k]||''})))}))}
@@ -341,6 +343,42 @@ function capaian(ctx,ev){const nm=String(ctx.student.name||'').trim(),W=IKM_WORD
 const ROMAN=['','I','II','III','IV','V','VI','VII'];
 const GRADE_WORD={id:['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh'],en:['','One','Two','Three','Four','Five','Six','Seven']};
 const EKS_WORD={id:{A:'Sangat baik',B:'Baik',C:'Cukup',D:'Perlu bimbingan'},en:{A:'Excellent',B:'Good',C:'Fair',D:'Needs guidance'}};
+/* Keterangan ekskul: predikat + narasi kemampuan per jenis ekskul. Catatan pembina (remarks) dipakai bila diisi.
+   Nama gabungan (mis. "Futsal & Bola Basket") memakai narasi umum. _kata_ dicetak miring. */
+const EKS_NARASI=[
+ [/pramuka|scout/i,'aktif mengikuti kegiatan kepramukaan dengan disiplin, mandiri dan mampu bekerja sama dalam regu','take part actively in scouting activities with discipline, independence and good teamwork in the patrol'],
+ [/sepak\s*bola|soccer|football/i,'menguasai teknik dasar _dribbling_ dan _passing_ serta mampu bekerja sama dalam tim','master basic _dribbling_ and _passing_ and work well in a team'],
+ [/futsal/i,'menguasai teknik dasar _dribbling_, _passing_ dan _shooting_ serta mampu bekerja sama dalam tim','master basic _dribbling_, _passing_ and _shooting_ and work well in a team'],
+ [/basket/i,'menguasai teknik dasar _dribbling_, _passing_ dan _shooting_ bola basket serta mampu bekerja sama dalam tim','master basic basketball _dribbling_, _passing_ and _shooting_ and work well in a team'],
+ [/archery|panah/i,'menguasai teknik dasar memanah dengan aman, fokus dan konsisten','master basic archery techniques safely, with focus and consistency'],
+ [/taekwondo/i,'menguasai teknik dasar pukulan, tendangan dan tangkisan taekwondo dengan disiplin dan sportif','master basic taekwondo punches, kicks and blocks with discipline and sportsmanship'],
+ [/karate/i,'menguasai teknik dasar _kihon_ dan _kata_ karate dengan disiplin dan sportif','master basic karate _kihon_ and _kata_ with discipline and sportsmanship'],
+ [/silat|jiu.?jitsu|bela diri/i,'menguasai teknik dasar bela diri dengan disiplin dan sportif','master basic martial arts techniques with discipline and sportsmanship'],
+ [/renang|swim/i,'menguasai teknik dasar renang dengan aman dan percaya diri','master basic swimming techniques safely and confidently'],
+ [/bulu\s*tangkis|badminton/i,'menguasai teknik dasar servis dan pukulan bulu tangkis dengan sportif','master basic badminton serves and strokes with sportsmanship'],
+ [/sepatu\s*roda|skat/i,'menguasai teknik dasar meluncur dan menjaga keseimbangan dengan aman','master basic gliding and balancing techniques safely'],
+ [/atletik|athletic/i,'menguasai teknik dasar lari, lompat dan lempar dengan sportif','master basic running, jumping and throwing techniques with sportsmanship'],
+ [/public\s*speaking/i,'mampu berbicara di depan umum dengan runtut, jelas dan percaya diri','speak in public in a clear, well-organised and confident way'],
+ [/english|inggris/i,'mampu berkomunikasi dalam bahasa Inggris sederhana dengan percaya diri dan terus memperkaya kosakata','communicate in simple English confidently and keep building vocabulary'],
+ [/arab/i,'mampu memahami dan menggunakan kosakata serta ungkapan bahasa Arab sederhana dengan percaya diri','understand and use simple Arabic vocabulary and expressions confidently'],
+ [/jepang|japan/i,'mampu mengenal huruf dan ungkapan bahasa Jepang sederhana dengan antusias','recognise Japanese characters and simple expressions with enthusiasm'],
+ [/coding|program/i,'mampu menyusun logika dan program sederhana secara runtut dan kreatif','build simple logic and programs in an orderly and creative way'],
+ [/robot/i,'mampu merakit dan memprogram robot sederhana serta memecahkan masalah secara kreatif','assemble and program simple robots and solve problems creatively'],
+ [/sains|science|\bipa\b/i,'mampu melakukan percobaan sains sederhana dengan rasa ingin tahu dan teliti','carry out simple science experiments with curiosity and care'],
+ [/cinema|film|video/i,'mampu merancang dan membuat karya video sederhana secara kreatif serta bekerja sama dalam tim','plan and create simple video projects creatively and work well in a team'],
+ [/cooking|masak/i,'mampu mengolah resep sederhana dengan rapi, bersih dan kreatif','prepare simple recipes neatly, hygienically and creatively'],
+ [/tahfi[zd]h/i,"mampu menambah dan menjaga hafalan Al-Qur'an dengan tartil dan istiqamah","add to and maintain Qur'an memorisation with tartil and consistency"],
+ [/tahsin|mengaji|al.?qur.?an|\btpa\b|\btpq\b/i,"mampu membaca Al-Qur'an dengan tartil sesuai kaidah tajwid","recite the Qur'an with tartil according to tajwid rules"],
+ [/melukis|menggambar|gambar|lukis|draw|paint/i,'mampu menuangkan ide menjadi karya gambar yang kreatif dan rapi','turn ideas into creative and neat drawings'],
+ [/matematika|math|bimbingan belajar|bimbel|\btka\b/i,'tekun mengikuti pembelajaran dan mampu menyelesaikan latihan soal dengan baik','study diligently and complete practice exercises well'],
+];
+const EKS_UMUM=['aktif dan tekun mengikuti setiap kegiatan serta menunjukkan perkembangan keterampilan yang baik','take part actively and diligently in every session and show good progress in skills'];
+function ekskulNarasi(e,p,lang){const en=lang==='en',own=String(e.remarks||'').trim();if(!p)return'';
+ if(own)return own;
+ const name=String(e.name||''),multi=/[&,+\/]|\bdan\b|\band\b/i.test(name),hit=multi?null:EKS_NARASI.find(x=>x[0].test(name)),ph=hit?hit[en?2:1]:EKS_UMUM[en?1:0];
+ if(en)return({A:'Excellent, able to ',B:'Good, able to ',C:'Fair, beginning to ',D:'Needs guidance to '})[p]+ph+'.';
+ return({A:'Sangat baik, ',B:'Baik, ',C:'Cukup, mulai ',D:'Perlu bimbingan agar '})[p]+ph+'.'}
+function italic(h){return h.replace(/_([^_<>]+)_/g,'<i>$1</i>')}
 function ekskulPredikat(e){const r=String(e.rating||'').trim().toUpperCase();if(GRADES.includes(r))return r;const v=[e.activity,e.skill].map(x=>({A:4,B:3,C:2,D:1})[String(x||'').toUpperCase()]).filter(Boolean);if(!v.length)return'';const m=Math.round(v.reduce((a,b)=>a+b,0)/v.length);return['','D','C','B','A'][m]}
 function ikmEkskul(ctx){const list=[...(ctx.ekskul||[])];let i=list.findIndex(e=>/pramuka|scout/i.test(e.name||''));const pr=i>=0?list.splice(i,1)[0]:{name:'Pramuka',wajib:true};pr.name=ctx.lang==='en'?'Scouting (Pramuka)':'Pramuka';return[pr,...list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'id'))]}
 const IKM_T={
@@ -381,7 +419,7 @@ function ikmPages(ctx){const L=T[ctx.lang],K=IKM_T[ctx.lang],st=ctx.student,en=c
  const unit=(v,u)=>{const s=String(v??'').trim();return s?`${esc(s)} ${u}`:'-'};
  const small=(head,rowsHtml,cols)=>`<table class="srp-t srp-half">${cols}<thead><tr class="hd">${head}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
  const eks=ikmEkskul(ctx);
- const eksRows=eks.map((e,i)=>{const p=ekskulPredikat(e);const ket=[p?EKS_WORD[ctx.lang][p]:'',e.external?`${K.external}${e.institution?': '+e.institution:''}`:''].filter(Boolean).join(' · ');return`<tr><td class="c">${i+1}</td><td>${esc(e.name)}</td><td class="c${p?'':' srp-miss'}">${p||'-'}</td><td>${ket?esc(ket):'-'}</td></tr>`}).join('');
+ const eksRows=eks.map((e,i)=>{const p=ekskulPredikat(e);const ket=[ekskulNarasi(e,p,ctx.lang),e.external?`(${K.external}${e.institution?': '+e.institution:''})`:''].filter(Boolean).join(' ');return`<tr><td class="c">${i+1}</td><td>${esc(e.name)}</td><td class="c${p?'':' srp-miss'}">${p||'-'}</td><td>${ket?italic(esc(ket)):'-'}</td></tr>`}).join('');
  const pres=Array.isArray((ctx.entry||{}).prestasi)?ctx.entry.prestasi:[];const att=ctx.attendance||{},pts=ctx.points||{},cats=pts.categories||{};
  const g=Number(ctx.gradeLevel)||0,stay=(ctx.entry||{}).keputusan==='tinggal';
  const decision=Number(ctx.semester)===2?`<div class="srp-dec"><b>${esc(K.keputusan)}</b><div>${esc(K.dasar)}</div><b>${g>=6?esc(stay?K.belumLulus:K.lulus):g?esc(stay?K.tinggal(ROMAN[g],GRADE_WORD[ctx.lang][g]):K.naik(ROMAN[g+1],GRADE_WORD[ctx.lang][g+1])):'-'}</b></div>`:'';
@@ -434,5 +472,5 @@ async function attach(reports,{academicYear,semester,classId}){
 
 window.cqSemesterPagesHtml=pagesHtml;
 window.cqSemesterAttach=attach;
-window.__cqSemesterInternals={terbilang,tpGrade,classify,paginate,subjectName,ikmEval,capaian,ikmLetter,tpPhrase,ekskulPredikat,kktpFor,kktpMin,uniqueSubjects,tpScores,intraGroups,faseOf,SC,PTS_KKTP};
+window.__cqSemesterInternals={terbilang,tpGrade,classify,paginate,subjectName,ikmEval,capaian,ikmLetter,tpPhrase,ekskulPredikat,ekskulNarasi,noDot,kktpFor,kktpMin,uniqueSubjects,tpScores,intraGroups,faseOf,SC,PTS_KKTP};
 })();

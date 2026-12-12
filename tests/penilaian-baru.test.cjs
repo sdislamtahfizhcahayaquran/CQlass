@@ -53,7 +53,7 @@ assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Ke
 // Intrakurikuler: Diniyah dulu (Akidah, Arab), lalu Umum, nomor bersambung; huruf per TP dari rumus per TP; PKN kosong tidak tampil.
 const intra=page('PENILAIAN INTRAKURIKULER');const order=[...intra.matchAll(/<th class="code">(\d+)<\/th><th class="title">([^<]+)<\/th>/g)].map(m=>m[1]+' '+m[2]);
 assert.deepEqual(order,['01 AKIDAH','02 BAHASA ARAB','03 MATEMATIKA','04 PENDIDIKAN PANCASILA'],'diniyah first, numbering continues, duplicate empty PKN hidden');
-assert.equal(I.tpScores(academic.m,2)[0],9+28.5+18+36);assert.equal(I.SC.letter(91.5),'A');
+assert.equal(I.tpScores(academic.m,2)[0],95,'per-TP letter uses TP score only');assert.equal(I.SC.letter(91.5),'A');
 // Nilai: KKTP rentang PTS (dari server PTS bila ada, kalau tidak tabel PTS), Pendidikan Pancasila sekali, tanda tangan Ortu - Kepsek - Walas.
 const ni=page('NILAI RAPOR');assert(ni.includes('<td class="c">70 - 72</td><td class="c">90</td>'),'KKTP from PTS report data');
 assert(ni.includes('<td class="c">78 - 81</td>'),'Akidah KKTP from PTS table');assert.equal((ni.match(/Pendidikan Pancasila/g)||[]).length,1,'PKN + Pancasila shown once');
