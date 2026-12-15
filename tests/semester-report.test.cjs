@@ -112,7 +112,7 @@ assert.equal((await call(ikmData({kesehatan:{gigi:'Baik'}}))).status,400,'health
  const mt=[...noIkm(win.cqSemesterPagesHtml(many,{lang:'id'})).matchAll(/<div class="srp-title">([^<]+)<\/div>/g)].map(m=>m[1]);
  assert.deepEqual(mt.slice(-2),['NILAI RAPOR','NILAI RAPOR'],'long subject list splits Nilai into 2 pages, both with header');
  assert.equal(titles.filter(t=>t==='NILAI RAPOR').length,1,'short subject list keeps Nilai on 1 page');
- assert(id.includes('Halaman 7 | Budi'),'footer shows page number and student name');assert(id.includes('Halaman 7')&&id.includes('rapor-semester-logo.png')&&id.includes('rapor-semester-footer.jpg'),'page number, logo and footer present');
+ assert(id.includes('Halaman 7 | Budi'),'footer shows page number and student name');assert(id.includes('Halaman 7')&&id.includes('rapor-semester-logo.png')&&id.includes('rapor-semester-footer-art.jpg')&&id.includes('Asy-Syuuraa:52</p>'),'page number, logo and footer (ayat sebagai teks) present');
  assert.equal((id.match(/srp-box on/g)||[]).length,2+1+1+1,'checked boxes: 2 MTK TP + 1 Arab TP (huruf dari nilai TP saja, tanpa menunggu WWP/ASAS) + 1 sikap + 1 kokurikuler');
  const en=win.cqSemesterPagesHtml(report,{lang:'en',printDate:'2026-12-19',hijri:''});
  for(const s of ['SEMESTER REPORT CARD','Mathematics','Arabic Language','Local Content Subjects','Language Week','GENERAL COMMENTS','Homeroom Teacher','Principal','19 December 2026 CE','Incomplete scores'])assert(en.includes(s),'EN page contains '+s);

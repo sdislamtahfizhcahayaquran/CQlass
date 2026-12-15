@@ -49,8 +49,8 @@ assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Ke
  const id=one('id','PENILAIAN KOKURIKULER'),en=one('en','CO-CURRICULAR ASSESSMENT');
  assert.deepEqual([...id.matchAll(/data-star="(\w+)"/g)].map(m=>m[1]),['tahfizh','academic','character'],'only earned stars');
  assert(id.includes('Bintang Akademik')&&!id.includes('Belum ada bintang'));
- assert(id.includes('<img src="rapor-bintang-tahfizh.png" alt="Bintang Tahfizh">')&&!id.includes('<svg'),'gambar bintang baru');
- assert(en.includes('<img src="rapor-bintang-academic.png" alt="Academic Star">'),'gambar yang sama untuk rapor English');
+ assert(id.includes('<img src="rapor-bintang-tahfizh.png?v=2" alt="Bintang Tahfizh">')&&!id.includes('<svg'),'gambar bintang baru');
+ assert(en.includes('<img src="rapor-bintang-academic.png?v=2" alt="Academic Star">'),'gambar yang sama untuk rapor English');
  assert(id.includes('<b>Bintang Tahfizh</b><i>10 besar angkatan</i>'),'label Bintang Tahfizh 10 besar angkatan');
  assert(en.includes('ACHIEVEMENT STARS')&&en.includes('Academic Star')&&en.includes('across the whole grade (Grade 4)'),'English stars');}
 // Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, hanya 10 terbaik satu angkatan (top10 dari server) yang dapat bintang.

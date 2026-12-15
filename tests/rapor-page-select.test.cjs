@@ -62,7 +62,7 @@ assert(core.includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-s
 for(const f of ['rapor-pdf-preview-sync.js','rapor-attendance-effective-guard.js'])assert(fs.readFileSync(f,'utf8').includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];"),f);
 assert(core.includes("if(!el||!rpHasPrintablePage(el))continue;"),'class ZIP skips students with no selected page');
 assert(core.includes("(partial?' (sebagian)':'')"),'partial PDF file name');
-assert(core.includes('onclick="rpPrintSelected()"')&&!core.includes('🖨 Cetak (TTD basah)'),'print button follows the selection, SVG icon');
+assert(core.includes(`onclick="rpSemPrint('print')"`)&&core.includes("if(action==='pdf')rpPrintStudentPdf();else window.rpPrintSelected()")&&!core.includes('🖨 Cetak (TTD basah)'),'print button follows the selection, SVG icon');
 console.log('PASS rapor page select: section + completeness per page, Semua / Yang sudah lengkap / pilih sendiri, print and PDF only selected pages.');
 
 // 4) Tanggal Hijriah: rapor Bahasa Indonesia memakai "H", rapor English memakai "AH", apa pun yang diketik walas.
