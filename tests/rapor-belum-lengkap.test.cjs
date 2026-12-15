@@ -66,7 +66,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
 
 // 3) Hanya toolbar Rapor Akhir Semester yang memakai penjaga; tombol rapor PTS tidak berubah.
 const core=fs.readFileSync('app-core.js','utf8');
-assert(core.includes(`onclick="rpSemPrint('pdf')"`)&&core.includes(`onclick="rpSemPrint('print')"`));
-assert.equal((core.match(/rpSemPrint\('/g)||[]).length,2,'used only in the semester toolbar');
+assert(core.includes(`onclick="rpSemPdfMenu(this)"`)&&core.includes(`onclick="rpSemPrint('print')"`)&&core.includes("window.rpSemPrint('pdf')"),'PDF goes through the TTD menu, then the guard');
+assert.equal((core.match(/onclick="rpSem(Print|PdfMenu)\(/g)||[]).length,2,'used only in the semester toolbar');
 assert(core.includes('@media print{.rpm-ov{display:none!important}}'),'pop-up never printed');
 console.log('PASS rapor belum lengkap: labels per empty field, chip, pop-up grouped by who fills it, print/PDF guard, PTS untouched.');

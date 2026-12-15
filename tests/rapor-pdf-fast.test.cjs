@@ -23,7 +23,7 @@ const core=fs.readFileSync('app-core.js','utf8').replace(/\r\n/g,'\n'),m=core.ma
  // Saat halaman 2 dibuat, tombol sudah menunjukkan halaman 1 selesai.
  assert.equal(seen[1].label,'Siswa 2/25 · Halaman 1/3#Siswa 2/25 · Halaman 1/3');
  const b=w.document.querySelector('.rpv-print-btn');assert.equal(b.innerHTML,'<svg></svg> Simpan PDF');assert.equal(b.disabled,false);assert.equal(w.cqPdfProgress,null);
- assert(core.includes('const stop=rpPdfProgressStart();let blob;try{blob=await rpElementPdfBlob(el)}finally{stop()}'),'student PDF shows progress');
+ assert(core.includes('const stop=rpPdfProgressStart();let blob;try{blob=await rpElementPdfBlob(el)}finally{stop();el.classList.remove(\'rpv-nosign\')}'),'student PDF shows progress');
  assert(core.includes('rpPdfProgressStart(`Siswa ${i+1}/${reports.length} · `)'),'class PDF shows student + page progress');
  console.log('PASS rapor PDF: lossless PNG at 3.2x with FAST compression, page progress on buttons, buttons restored.');
  dom.window.close();
