@@ -467,12 +467,16 @@ function pagesHtml(report,opts){
 }
 
 /* Ambil data cetak satu kelas lalu tempelkan ke tiap laporan siswa. */
-async function attach(reports,{academicYear,semester,classId}){
- const list=(reports||[]).filter(Boolean);if(!list.length)return reports;
+// Data Rapor Semester per kelas; bisa diambil lebih dulu (bersamaan dengan data rapor) lalu diberikan ke attach().
+async function fetchData({academicYear,semester,classId}){
  const token=typeof getAuthToken==='function'?getAuthToken():'';if(!token)throw new Error('Sesi login tidak ditemukan.');
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);let d;
  try{const r=await fetch(`${SUPABASE_URL}/functions/v1/admin-academic-period/semester-report`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':token},body:JSON.stringify({action:'print_data',academic_year:academicYear,semester_no:semester,class_id:classId}),signal:ctl.signal});d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||`Data Rapor Semester gagal dimuat (HTTP ${r.status}).`)}
  catch(e){if(e?.name==='AbortError')throw new Error('Server Rapor Semester terlalu lama merespons.');throw e}finally{clearTimeout(timer)}
+ return d}
+async function attach(reports,opts,pre){
+ const list=(reports||[]).filter(Boolean);if(!list.length)return reports;
+ const d=pre?await pre:await fetchData(opts);
  const by=new Map((d.students||[]).map(s=>[String(s.id),s]));
  // Tanda tangan Guru Partner dibersihkan latarnya seperti tanda tangan rapor lain.
  if(d.partner?.signature_url&&typeof cleanStoredTeacherSignature==='function'){try{d.partner.signature_url=await cleanStoredTeacherSignature(d.partner.signature_url)}catch(_){}}
@@ -481,6 +485,6 @@ async function attach(reports,{academicYear,semester,classId}){
 }
 
 window.cqSemesterPagesHtml=pagesHtml;
-window.cqSemesterAttach=attach;
+window.cqSemesterAttach=attach;window.cqSemesterFetch=fetchData;
 window.__cqSemesterInternals={terbilang,tpGrade,classify,paginate,subjectName,ikmEval,capaian,ikmLetter,tpPhrase,ekskulPredikat,ekskulNarasi,noDot,kktpFor,kktpMin,uniqueSubjects,tpScores,intraGroups,faseOf,SC,PTS_KKTP};
 })();

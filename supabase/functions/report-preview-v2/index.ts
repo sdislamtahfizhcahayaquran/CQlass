@@ -90,8 +90,19 @@ async function schoolGrades(s:any,reports:any[]){
   return reports;
 }
 
-async function academicStars(s:any,reports:any[]){
-  const {data:ranking,error}=await s.rpc("academic_ranking_report_final");if(error)throw error;
+// Peringkat akademik satu sekolah (RPC ~5 detik). Disimpan 5 menit di memori dan di tabel report_ranking_cache,
+// lalu dimulai bersamaan dengan report-preview supaya tidak menambah waktu tunggu rapor.
+const RANK_TTL=5*60*1000;let rankMemo:{at:number,data:any}|null=null;
+async function rankingData(s:any){
+  if(rankMemo&&Date.now()-rankMemo.at<RANK_TTL)return rankMemo.data;
+  try{const c=await s.from("report_ranking_cache").select("data,computed_at").eq("key","academic_final").maybeSingle();const at=Date.parse(c.data?.computed_at||"");if(!c.error&&c.data?.data&&Number.isFinite(at)&&Date.now()-at<RANK_TTL){rankMemo={at,data:c.data.data};return c.data.data}}catch(_){}
+  const {data,error}=await s.rpc("academic_ranking_report_final");if(error)throw error;
+  rankMemo={at:Date.now(),data};
+  try{await s.from("report_ranking_cache").upsert({key:"academic_final",data,computed_at:new Date().toISOString()})}catch(_){}
+  return data;
+}
+async function academicStars(s:any,reports:any[],rankingP?:Promise<any>){
+  const ranking=await (rankingP||rankingData(s));
   const rows=Array.isArray(ranking?.rows)?ranking.rows:[];
   const byStudent=new Map<string,any>();for(const x of rows)byStudent.set(txt(x.student_id),x);
   for(const r of reports||[]){
@@ -206,10 +217,10 @@ function achievementStars(reports:any[]){
   }
   return reports;
 }
-async function enrich(s:any,reports:any[],requestedType:any=""){
+async function enrich(s:any,reports:any[],requestedType:any="",rankingP?:Promise<any>){
   await attendanceFromEffectiveDays(s,reports,requestedType);
   await schoolGrades(s,reports);
-  await academicStars(s,reports);
+  await academicStars(s,reports,rankingP);
   achievementStars(reports);
   return reports;
 }
@@ -226,6 +237,8 @@ Deno.serve(async(req:Request)=>{
     const apikey=req.headers.get("apikey")||Deno.env.get("SUPABASE_ANON_KEY")||"";
     const auth=req.headers.get("authorization")||(apikey?`Bearer ${apikey}`:"");
     const token=req.headers.get("x-session-token")||"";
+    const action=txt(body?.action).toLowerCase();
+    const rankingP=["preview","class_reports","bulk"].includes(action)?rankingData(s):null;rankingP?.catch(()=>{});
     const upstream=await fetch(`${url}/functions/v1/report-preview`,{
       method:"POST",
       headers:{"Content-Type":"application/json",...(apikey?{apikey}:{}),...(auth?{Authorization:auth}:{}),...(token?{"x-session-token":token}:{})},
@@ -235,8 +248,8 @@ Deno.serve(async(req:Request)=>{
     try{out=text?JSON.parse(text):{}}catch(_){return new Response(text,{status:upstream.status,headers:CORS})}
     if(!upstream.ok||out?.success===false)return reply(out,upstream.status);
     const requestedType=publicReportType(body?.report_type||body?.assessment_period);
-    if(out?.report)await enrich(s,[out.report],requestedType);
-    if(Array.isArray(out?.reports))await enrich(s,out.reports,requestedType);
+    if(out?.report)await enrich(s,[out.report],requestedType,rankingP||undefined);
+    if(Array.isArray(out?.reports))await enrich(s,out.reports,requestedType,rankingP||undefined);
     if(reportPeriod){
       out.report_period=reportPeriod;
       if(out?.report&&typeof out.report==="object")out.report.report_period=reportPeriod;

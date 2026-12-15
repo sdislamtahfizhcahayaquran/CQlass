@@ -3794,10 +3794,15 @@ function rpUpdatePrintUi(){
   const lf=document.getElementById('rpv-lang-field');if(lf)lf.style.display=(document.getElementById('rpv-type')?.value||raporPreviewState.reportType)==='SEMESTER'?'block':'none';
 }
 // Akhir Semester memakai template semester-report-print.js; data tambahannya diambil sekali per kelas.
-async function rpAttachSemester(reports,classId){
+async function rpAttachSemester(reports,classId,pre){
   if(raporPreviewState.reportType!=='SEMESTER')return reports;
   if(typeof window.cqSemesterAttach!=='function')throw new Error('Modul Rapor Akhir Semester belum dimuat. Muat ulang halaman.');
-  return window.cqSemesterAttach(reports,{academicYear:raporPreviewState.academicYear,semester:raporPreviewState.semester,classId});
+  return window.cqSemesterAttach(reports,{academicYear:raporPreviewState.academicYear,semester:raporPreviewState.semester,classId},pre||null);
+}
+// Ambil data tambahan Rapor Akhir Semester bersamaan dengan data rapor utama (dulu berurutan, jadi menunggu dua kali).
+function rpPrefetchSemester(classId){
+  if(raporPreviewState.reportType!=='SEMESTER'||typeof window.cqSemesterFetch!=='function')return null;
+  const p=window.cqSemesterFetch({academicYear:raporPreviewState.academicYear,semester:raporPreviewState.semester,classId});p.catch(()=>{});return p;
 }
 async function rpPreviewByMode(){
   const mode=document.getElementById('rpv-mode')?.value||'STUDENT';
@@ -3836,8 +3841,9 @@ async function rpLoadPreview(){
   const periodKey=rpPeriodKey(),periodRoot=document.getElementById('rpv-root');
   const current=()=>periodKey===rpPeriodKey()&&periodRoot===document.getElementById('rpv-root');
   try{
+    const semP=rpPrefetchSemester(classId),sigP=rpFetchReportSignatures(classId);
     const d=await reportPreviewRequest('preview',{academic_year:raporPreviewState.academicYear,semester_no:raporPreviewState.semester,class_id:classId,student_id:studentId,report_type:raporPreviewState.reportType,start_date:raporPreviewState.startDate,end_date:raporPreviewState.endDate},45000);
-    if(!current())return false;const sig=await rpFetchReportSignatures(classId);if(!current())return false;await rpAttachSemester([d.report],classId);if(!current())return false;raporPreviewState.report=d.report;rpApplySignatureBundle(raporPreviewState.report,sig);renderRaporPreview();return true;
+    if(!current())return false;const sig=await sigP;if(!current())return false;await rpAttachSemester([d.report],classId,semP);if(!current())return false;raporPreviewState.report=d.report;rpApplySignatureBundle(raporPreviewState.report,sig);renderRaporPreview();return true;
   }catch(e){if(area)area.innerHTML=`<div class="card"><div class="ms-alert">${escapeHtml(e.message||'Preview gagal dimuat.')}</div></div>`;return false}
   finally{if(btn){btn.disabled=false;btn.textContent='Preview Siswa'}}
 }
@@ -3869,7 +3875,7 @@ async function rpLoadClassPreview(autoPrint=false){
   const btn=autoPrint?document.getElementById('rpv-print-btn'):document.getElementById('rpv-preview-btn'),area=document.getElementById('rpv-preview-area');if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Menyiapkan...'}if(area)area.innerHTML='<div class="card"><span class="spinner"></span> Menyusun seluruh rapor kelas. Mohon tunggu...</div>';
   const periodKey=rpPeriodKey(),periodRoot=document.getElementById('rpv-root');
   const current=()=>periodKey===rpPeriodKey()&&periodRoot===document.getElementById('rpv-root');
-  try{const d=await reportPreviewRequest('class_reports',{academic_year:raporPreviewState.academicYear,semester_no:raporPreviewState.semester,class_id:classId,report_type:raporPreviewState.reportType,start_date:raporPreviewState.startDate,end_date:raporPreviewState.endDate},120000);if(!current())return;const reports=Array.isArray(d.reports)?d.reports:[];if(!reports.length)throw new Error('Tidak ada siswa aktif pada kelas ini.');const sig=await rpFetchReportSignatures(classId);if(!current())return;reports.forEach(x=>rpApplySignatureBundle(x,sig));await rpAttachSemester(reports,classId);if(!current())return;raporPreviewState.classReports=reports;
+  try{const semP=rpPrefetchSemester(classId),sigP=rpFetchReportSignatures(classId);const d=await reportPreviewRequest('class_reports',{academic_year:raporPreviewState.academicYear,semester_no:raporPreviewState.semester,class_id:classId,report_type:raporPreviewState.reportType,start_date:raporPreviewState.startDate,end_date:raporPreviewState.endDate},120000);if(!current())return;const reports=Array.isArray(d.reports)?d.reports:[];if(!reports.length)throw new Error('Tidak ada siswa aktif pada kelas ini.');const sig=await sigP;if(!current())return;reports.forEach(x=>rpApplySignatureBundle(x,sig));await rpAttachSemester(reports,classId,semP);if(!current())return;raporPreviewState.classReports=reports;
     if(autoPrint){await rpEnsurePdfLibs(true);const zip=new window.JSZip();const original=raporPreviewState.report;for(let i=0;i<reports.length;i++){if(!current())return;raporPreviewState.report=reports[i];renderRaporPreview();const el=document.getElementById('rpv-preview');if(!el||!rpHasPrintablePage(el))continue;if(btn)btn.textContent=`Siswa ${i+1}/${reports.length}`;const stop=rpPdfProgressStart(`Siswa ${i+1}/${reports.length} · `);let blob;try{blob=await rpElementPdfBlob(el)}finally{stop()}if(!current())return;zip.file(rpSafeFilename(reports[i]?.student?.name||`Siswa ${i+1}`)+'.pdf',blob)}if(!current())return;raporPreviewState.report=original||reports[0];if(!Object.keys(zip.files).length)throw new Error('Tidak ada halaman terpilih yang bisa dicetak untuk kelas ini.');const cl=reports[0]?.class?.name||'Kelas';const label=raporPreviewState.reportType==='SEMESTER'?'Rapor Akhir Semester':'Rapor PTS';const zblob=await zip.generateAsync({type:'blob',compression:'STORE'});if(!current())return;rpDownloadBlob(zblob,`${label} ${rpSafeFilename(cl)}.zip`);showToast('ZIP rapor per kelas berhasil dibuat.');return}
     const first=reports[0];raporPreviewState.report=first;renderRaporPreview();
   }catch(e){if(area)area.innerHTML=`<div class="card"><div class="ms-alert">${escapeHtml(e.message||'Gagal membuat rapor kelas.')}</div></div>`}finally{if(btn){btn.disabled=false;btn.textContent=autoPrint?'Cetak PDF Per Kelas':'Preview Rapor'}}
