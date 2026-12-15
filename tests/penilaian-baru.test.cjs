@@ -51,13 +51,15 @@ assert(ko.includes('Belum ada bintang prestasi')&&ko.includes('satu angkatan (Ke
  assert(id.includes('Bintang Akademik')&&!id.includes('Belum ada bintang'));
  assert(id.includes('<img src="rapor-bintang-tahfizh.png?v=2" alt="Bintang Tahfizh">')&&!id.includes('<svg'),'gambar bintang baru');
  assert(en.includes('<img src="rapor-bintang-academic.png?v=2" alt="Academic Star">'),'gambar yang sama untuk rapor English');
- assert(id.includes('<b>Bintang Tahfizh</b><i>10 besar angkatan</i>'),'label Bintang Tahfizh 10 besar angkatan');
+ assert(id.includes('<b>Bintang Tahfizh</b><i>Melampaui Target Hafalan</i>'),'label bawaan Bintang Tahfizh');
  assert(en.includes('ACHIEVEMENT STARS')&&en.includes('Academic Star')&&en.includes('across the whole grade (Grade 4)'),'English stars');}
-// Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, hanya 10 terbaik satu angkatan (top10 dari server) yang dapat bintang.
+// Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, 10 % LP tertinggi dan 10 hafalan terbanyak satu angkatan (dari server).
 {const kok=(t,lang='id')=>pw.cqSemesterPagesHtml({...report,achievement_stars:{tahfizh:false},semester_print:{...report.semester_print,student:{...report.semester_print.student,tahfizh_month:t}}},{lang}).split('<section').filter(s=>/PENILAIAN KOKURIKULER|CO-CURRICULAR ASSESSMENT/.test(s)).join('');
- const on=kok({month_no:11,persen:3.12,rank:4,top10:true});assert(on.includes('data-star="tahfizh"')&&on.includes('10 besar angkatan'),'bintang tahfizh 10 terbaik angkatan');
- assert(kok({month_no:11,persen:3.12,rank:4,top10:true},'en').includes('<b>Tahfizh Star</b><i>Top 10 of the grade</i>'));
- assert(on.includes('Bintang Akademik dan Bintang Tahfizh diberikan kepada 10 siswa terbaik'),'catatan aturan');
+ const on=kok({month_no:11,persen:3.12,rank:4,top10:true});assert(on.includes('data-star="tahfizh"')&&on.includes('<i>Melampaui Target Hafalan</i>'),'jalur LP');
+ assert(kok({month_no:11,persen:3.12,rank:4,top10:true},'en').includes('<b>Tahfizh Star</b><i>Exceeded Memorization Target</i>'));
+ assert(on.includes('Bintang Akademik diberikan kepada 10 siswa terbaik')&&on.includes('Bintang Tahfizh diberikan sebagai apresiasi'),'catatan aturan');
+ assert(kok({month_no:11,persen:0,total_capaian:831,top10:false,top_hafalan:true}).includes('<i>Capaian Hafalan Istimewa</i>'),'jalur hafalan tanpa syarat');
+ {const dua=kok({month_no:11,persen:9,total_capaian:5777,top10:true,top_hafalan:true});assert(dua.includes('<i>Melampaui Target &amp; Capaian Hafalan Istimewa</i>')&&dua.split('data-star="tahfizh"').length===2,'dua jalur: satu bintang');}
  assert(!kok({month_no:11,persen:1.9,rank:11,top10:false}).includes('data-star="tahfizh"'),'190% tapi peringkat 11: tidak dapat bintang');
  assert(!kok({month_no:11,persen:1.284}).includes('data-star="tahfizh"'),'tanpa peringkat: tidak dapat bintang');
  assert(!kok(null).includes('data-star="tahfizh"'),'tanpa upload: pakai nilai lama');}

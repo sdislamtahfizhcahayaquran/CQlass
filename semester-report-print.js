@@ -302,17 +302,20 @@ function psikGroups(ctx){const v=ctx.entry?.psikomotor||{};return PSIKOMOTOR.map
 /* ---------- 01 Bintang Prestasi (Achievement Stars) di halaman Kokurikuler ----------
    Cara dapat bintang sama dengan rapor PTS: report.achievement_stars dari report-preview-v2. Hanya bintang yang diraih yang tampil. */
 const STARS=[
- ['tahfizh','#49A968','#E2F1E7',{id:['Bintang Tahfizh','10 besar angkatan'],en:['Tahfizh Star','Top 10 of the grade']}],
+ ['tahfizh','#49A968','#E2F1E7',{id:['Bintang Tahfizh','Melampaui Target Hafalan'],en:['Tahfizh Star','Exceeded Memorization Target']}],
  ['academic','#3E86D9','#E0ECF9',{id:['Bintang Akademik','10 besar angkatan'],en:['Academic Star','Top 10 of the grade']}],
  ['attendance','#E9AD22','#FBF2DC',{id:['Bintang Kehadiran','Hadir 100%'],en:['Attendance Star','100% attendance']}],
  ['activity','#8B59C8','#ECE4F6',{id:['Bintang Kegiatan','Aktif dan berprestasi'],en:['Activity Star','Active and accomplished']}],
  ['character','#EB7A3A','#FCEADF',{id:['Bintang Karakter','Positif dan disiplin'],en:['Character Star','Positive and disciplined']}]];
-const STAR_T={id:{title:'BINTANG PRESTASI',none:'Belum ada bintang prestasi yang diraih semester ini.',note:g=>`Bintang Akademik dan Bintang Tahfizh diberikan kepada 10 siswa terbaik dari seluruh siswa satu angkatan${g?` (Kelas ${g})`:''}, bukan per kelas.`},
- en:{title:'ACHIEVEMENT STARS',none:'No achievement stars earned this semester.',note:g=>`The Academic Star and the Tahfizh Star are awarded to the top 10 students across the whole grade${g?` (Grade ${g})`:''}, not per class.`}};
+// Keterangan Bintang Tahfizh mengikuti jalurnya: target = 10 % LP tertinggi, hafalan = 10 hafalan terbanyak, dua = keduanya.
+const TAHFIZH_KET={target:{id:'Melampaui Target Hafalan',en:'Exceeded Memorization Target'},hafalan:{id:'Capaian Hafalan Istimewa',en:'Outstanding Memorization'},dua:{id:'Melampaui Target & Capaian Hafalan Istimewa',en:'Exceeded Target & Outstanding Memorization'}};
+function tahfizhStar(tm){const a=tm?.top10===true,b=tm?.top_hafalan===true;return a&&b?'dua':a?'target':b?'hafalan':''}
+const STAR_T={id:{title:'BINTANG PRESTASI',none:'Belum ada bintang prestasi yang diraih semester ini.',note:g=>`Bintang Akademik diberikan kepada 10 siswa terbaik dari seluruh siswa satu angkatan${g?` (Kelas ${g})`:''}, bukan per kelas. Bintang Tahfizh diberikan sebagai apresiasi atas pencapaian target dan capaian hafalan ananda semester ini.`},
+ en:{title:'ACHIEVEMENT STARS',none:'No achievement stars earned this semester.',note:g=>`The Academic Star is awarded to the top 10 students across the whole grade${g?` (Grade ${g})`:''}, not per class. The Tahfizh Star recognizes memorization target attainment and achievement this semester.`}};
 // Gambar bintang sama untuk rapor Indonesia dan Inggris (rapor-bintang-<kode>.png di root repo).
 const starImg=k=>`rapor-bintang-${k}.png?v=2`;
-function starBlock(ctx){const a=ctx.stars||{},S=STAR_T[ctx.lang],list=STARS.filter(x=>a[x[0]]===true);
- const body=list.length?`<div class="srp-stars n${list.length}">${list.map(([k,c,bg,t])=>`<div class="srp-star" data-star="${k}"><img src="${starImg(k)}" alt="${esc(t[ctx.lang][0])}"><span class="tx"><b>${esc(t[ctx.lang][0])}</b><i>${esc(t[ctx.lang][1])}</i></span></div>`).join('')}</div>`:`<div class="srp-stars-none">${esc(S.none)}</div>`;
+function starBlock(ctx){const a=ctx.stars||{},S=STAR_T[ctx.lang],list=STARS.filter(x=>a[x[0]]===true),ket=(k,t)=>k==='tahfizh'&&TAHFIZH_KET[ctx.tahfizhKet]?TAHFIZH_KET[ctx.tahfizhKet][ctx.lang]:t[ctx.lang][1];
+ const body=list.length?`<div class="srp-stars n${list.length}">${list.map(([k,c,bg,t])=>`<div class="srp-star" data-star="${k}"><img src="${starImg(k)}" alt="${esc(t[ctx.lang][0])}"><span class="tx"><b>${esc(t[ctx.lang][0])}</b><i>${esc(ket(k,t))}</i></span></div>`).join('')}</div>`:`<div class="srp-stars-none">${esc(S.none)}</div>`;
  return{h:7.5+30+7+3.5,html:`<table class="srp-t srp-star-t"><colgroup><col style="width:6.5%"><col></colgroup><thead><tr class="hd"><th class="code">01</th><th class="title">${esc(S.title)}</th></tr></thead><tbody><tr><td></td><td>${body}</td></tr><tr><td></td><td class="srp-star-note">${esc(S.note(ctx.gradeLevel))}</td></tr></tbody></table><div class="srp-gap"></div>`}}
 function blockPages(ctx,title,groups,legendKey,pre=[]){const L=T[ctx.lang];if(!groups.length&&!pre.length)return[headHtml(ctx,title)+`<p class="muted">${L.noSubject}</p>`];return paginate([...pre,...gradeBlocks(groups,ctx,legendKey==='kognitif'?'mapel':'walas')],206).map(p=>headHtml(ctx,title)+p.map(b=>b.html).join('')+`<div class="srp-legend">${esc(LEGEND[legendKey][ctx.lang])}</div>`)}
 function komentarPage(ctx){const L=T[ctx.lang],c=String(ctx.entry?.komentar||'').trim();return headHtml(ctx,L.kom)+`<div class="srp-comment"><div class="band"></div><div class="body${c?'':' srp-miss'}"${c?'':MM('Komentar umum','walas')}>${c?esc(c):''}</div><div class="band"></div></div>`+signHtml(ctx,'partner')}
@@ -454,8 +457,8 @@ function pagesHtml(report,opts){
  const lang=opts?.lang==='en'?'en':'id';
  const ctx={lang,student:report.student||{},nickname:String(sp.student?.nickname||'').trim(),className:report.class?.name||sp.class?.name||'',semester:report.semester_no||sp.semester_no,year:report.academic_year||sp.academic_year,teachers:report.teachers||{},attendance:report.attendance||{},subjects:sp.subjects||[],academic:sp.student?.academic||{},entry:sp.student?.entry?.data||{},printDate:opts?.printDate||'',hijri:opts?.hijri||'',
   points:report.points||{},ekskul:sp.student?.ekskul||[],kesehatanS1:sp.student?.kesehatan_s1||{},gradeLevel:sp.class?.grade_level||report.class?.grade_level||null,kkm:Number.isFinite(Number(sp.kkm))&&sp.kkm!==null&&sp.kkm!==''?Number(sp.kkm):IKM_KKM,partner:sp.partner||null,kokuRubric:sp.kokurikuler_rubric||null,ptsAcademic:Array.isArray(report.academic)?report.academic:[],stars:report.achievement_stars||{},tahfizh:report.tahfizh||{},tahfizhMonth:sp.student?.tahfizh_month||null};
- // Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, hanya 10 terbaik satu angkatan (top10 dihitung server).
- {const tm=ctx.tahfizhMonth;if(tm&&tm.persen!==null&&tm.persen!==undefined&&Number.isFinite(Number(tm.persen)))ctx.stars={...ctx.stars,tahfizh:tm.top10===true}}
+ // Bintang Tahfizh Rapor Semester: dari Upload Data Tahfizh, 10 % LP tertinggi dan 10 hafalan terbanyak satu angkatan (dihitung server).
+ {const tm=ctx.tahfizhMonth,ada=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v));if(tm&&(ada(tm.persen)||ada(tm.total_capaian))){ctx.tahfizhKet=tahfizhStar(tm);ctx.stars={...ctx.stars,tahfizh:!!ctx.tahfizhKet}}}
  const L=T[lang];
  // Urutan cetak sekolah: 1 Komentar, 2-3 Sikap/Adab, 4-6 Tahfizh (dicetak terpisah), Intrakurikuler mulai hal. 7, Kokurikuler, Nilai, lalu IKM.
  // Sikap: lembar 1 = kategori A-C, lembar 2 = D-E.

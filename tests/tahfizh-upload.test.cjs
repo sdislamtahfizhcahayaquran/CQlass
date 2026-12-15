@@ -69,7 +69,10 @@ const T0=fctx.window.cqTahfizhUpload,J=v=>JSON.parse(JSON.stringify(v));const T=
  assert.match(sr,/tahfizh_monthly_uploads/);assert.match(sr,/tahfizh_month:tm\.get\(s\.id\)\|\|null/);
  const pr=fs.readFileSync('semester-report-print.js','utf8');
  assert.match(pr,/tahfizhMonth:sp\.student\?\.tahfizh_month\|\|null/);
- assert.match(pr,/ctx\.stars=\{\.\.\.ctx\.stars,tahfizh:tm\.top10===true\}/);
+ assert.match(pr,/ctx\.stars=\{\.\.\.ctx\.stars,tahfizh:!!ctx\.tahfizhKet\}/);
+ {const ts=new Function(pr.match(/const TAHFIZH_KET=[\s\S]*?\nfunction tahfizhStar.*\n/)[0]+';return[tahfizhStar,TAHFIZH_KET]')();
+  assert.equal(ts[1][ts[0]({top10:true})].id,'Melampaui Target Hafalan');assert.equal(ts[1][ts[0]({top_hafalan:true})].id,'Capaian Hafalan Istimewa');
+  assert.equal(ts[1][ts[0]({top10:true,top_hafalan:true})].id,'Melampaui Target & Capaian Hafalan Istimewa');assert.equal(ts[0]({top10:false}),'');assert.equal(ts[0](null),'');}
  // Peringkat 10 terbaik satu angkatan (tahfizhRank di semester-report.ts).
  {const fn=sr.match(/function tahfizhRank[\s\S]*?\n return tm\}/)[0].replace(/:any\[\]|:any|:number|<string,any>/g,'');
   const rank=new Function('text',fn+';return tahfizhRank')(v=>String(v??''));
@@ -81,7 +84,13 @@ const T0=fctx.window.cqTahfizhUpload,J=v=>JSON.parse(JSON.stringify(v));const T=
   assert.deepEqual(top,['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','t9'].sort(),'10 terbaik + kembar di batas');
   assert.equal(tm.get('s10').rank,12);assert.equal(tm.get('old').top10,false);assert.equal(tm.get('s0').persen,3);assert.equal(tm.get('s0').grade_size,15);
   const low=rank([{student_id:'a',month_no:11,persen:0.9},{student_id:'b',month_no:11,persen:1}]);
-  assert.equal(low.get('a').top10,false);assert.equal(low.get('b').top10,false,'peringkat atas tapi tidak lebih dari 100%');}
+  assert.equal(low.get('a').top10,false);assert.equal(low.get('b').top10,false,'peringkat atas tapi tidak lebih dari 100%');
+  // Jalur hafalan: 10 total terbanyak bulan terakhir, tanpa syarat %, kembar di batas ikut.
+  const hr=[];for(let i=0;i<14;i++)hr.push({student_id:'h'+i,month_no:11,persen:i/20,total_capaian:1000-i*10});
+  hr.push({student_id:'k9',month_no:11,persen:0,total_capaian:910},{student_id:'lama',month_no:10,persen:9,total_capaian:9999},{student_id:'nol',month_no:11,persen:null,total_capaian:null});
+  const hm=rank(hr);assert.deepEqual([...hm].filter(([,v])=>v.top_hafalan).map(([k])=>k).sort(),['h0','h1','h2','h3','h4','h5','h6','h7','h8','h9','k9'].sort());
+  assert.equal(hm.get('h0').persen,0);assert.equal(hm.get('h0').top10,false);
+  const z=rank([{student_id:'a',month_no:11,persen:0,total_capaian:0}]);assert.equal(z.get('a').top_hafalan,false,'hafalan 0 tidak dapat');}
  const idx=fs.readFileSync('index.html','utf8');assert.match(idx,/tahfizh-upload\.js\?v=/);
  console.log('tahfizh-upload tests passed');
 })().catch(e=>{console.error(e);process.exit(1)});
