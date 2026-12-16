@@ -13,7 +13,20 @@
     dateStyle: 'full', timeZone: 'Asia/Jakarta'
   }).format(new Date(value + 'T12:00:00+07:00'));
   const timeLabel = value => value ? String(value).trim().slice(0, 5).replace(':', '.') : '[Jam]';
+  // Surat baru memakai kode surat resmi (012/007); surat lama tetap dengan nomor lamanya.
+  let labels = {};
+  async function loadLabels() {
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/kesiswaan_late_letter_labels', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ p_token: getAuthToken() })
+      });
+      if (response.ok) labels = (await response.json()).labels || {};
+    } catch (_) { /* label lama tetap dipakai */ }
+  }
   const numberLabel = letter => {
+    const official = letter.payload?.number_label || labels[letter.number];
+    if (official) return official;
     const [year, month] = letter.issued_on.split('-');
     return [letter.number, letter.kind === 'spo' ? 'SPO' : 'SP', 'KES', roman[Number(month) - 1], year].join('/');
   };
@@ -492,7 +505,7 @@
       root.querySelector('[data-print-filter]').style.display = history ? '' : 'none';
       for (const tab of root.querySelectorAll('[data-tab]')) tab.setAttribute('aria-pressed', tab.dataset.tab === mode);
       try {
-        const result = await api({ action: mode });
+        const [result] = await Promise.all([api({ action: mode }), history ? loadLabels() : null]);
         if (id !== requestId || !root.isConnected || !allowed()) return;
         if (history) {
           for (let offset = 50; result.letters.length === offset; offset += 50) {
