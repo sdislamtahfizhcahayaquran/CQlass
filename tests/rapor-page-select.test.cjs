@@ -52,6 +52,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
  for(const n of ['1','3','7'])w.rpPageSelToggle(n);assert.equal(skipped().length,4);
  w.rpPrintSelected();assert.equal(printed,1,'nothing selected: no print');assert(toast.includes('minimal satu halaman'));
  w.rpPageSelMode('all');assert.deepEqual(skipped(),[]);
+ // Kosongkan: semua centang lepas, lalu centang satu halaman = hanya halaman itu yang keluar.
+ assert.equal(d.getElementById('rpv-ps-clear').disabled,false);d.getElementById('rpv-ps-clear').textContent==='Kosongkan'||assert.fail('Kosongkan button');
+ w.rpPageSelClear();assert.equal(skipped().length,4);assert.equal(d.querySelectorAll('#rpv-pagesel input:checked').length,0);assert.equal(d.getElementById('rpv-ps-clear').disabled,true);
+ w.rpPageSelToggle('3');assert.deepEqual(skipped(),['1','2','7'],'after Kosongkan only the ticked page prints');
+ w.rpPageSelMode('all');assert.deepEqual(skipped(),[]);
  dom.window.close();
 }
 
@@ -59,6 +64,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
 const core=fs.readFileSync('app-core.js','utf8');
 assert(core.includes('@media print{.rpv-paper.rpv-skip,#rpv-preview .rpv-paper.rpv-skip,#app-screen#app-screen .content .rpv-paper.srp-page.rpv-skip{display:none!important}}'));
 assert(core.includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];"));
+assert(core.includes('body:has(#rpv-preview) *:not(:has(#rpv-preview)):not(#rpv-preview):not(#rpv-preview *){display:none!important}'),'no blank extra sheet when few pages are printed');
 for(const f of ['rapor-pdf-preview-sync.js','rapor-attendance-effective-guard.js'])assert(fs.readFileSync(f,'utf8').includes("const pages=[...el.querySelectorAll('.rpv-paper:not(.rpv-skip)')];"),f);
 assert(core.includes("if(!el||!rpHasPrintablePage(el))continue;"),'class ZIP skips students with no selected page');
 assert(core.includes("(partial?' (sebagian)':'')"),'partial PDF file name');
