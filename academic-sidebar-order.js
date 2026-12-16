@@ -16,7 +16,7 @@
       if(window.__cqTeacherWalasSidebarClean) return true;
       if(document.querySelector('script[data-cq-teacher-walas-clean]')) return true;
       const s=document.createElement('script');
-      s.src='teacher-walas-sidebar-clean.js?v=20261216-strip1';
+      s.src='teacher-walas-sidebar-clean.js?v=20261216-pramuka1';
       s.dataset.cqTeacherWalasClean='1';
       s.onload=function(){
         try{if(typeof renderSidebar==='function')renderSidebar()}catch(_){}

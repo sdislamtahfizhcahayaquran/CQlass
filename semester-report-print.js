@@ -396,7 +396,11 @@ function ekskulNarasi(e,p,lang){const en=lang==='en',own=String(e.remarks||'').t
  return({A:'Sangat baik, ',B:'Baik, ',C:'Cukup, mulai ',D:'Perlu bimbingan agar '})[p]+ph+'.'}
 function italic(h){return h.replace(/_([^_<>]+)_/g,'<i>$1</i>')}
 function ekskulPredikat(e){const r=String(e.rating||'').trim().toUpperCase();if(GRADES.includes(r))return r;const v=[e.activity,e.skill].map(x=>({A:4,B:3,C:2,D:1})[String(x||'').toUpperCase()]).filter(Boolean);if(!v.length)return'';const m=Math.round(v.reduce((a,b)=>a+b,0)/v.length);return['','D','C','B','A'][m]}
-function ikmEkskul(ctx){const list=[...(ctx.ekskul||[])];let i=list.findIndex(e=>/pramuka|scout/i.test(e.name||''));const pr=i>=0?list.splice(i,1)[0]:{name:'Pramuka',wajib:true};pr.name=ctx.lang==='en'?'Scouting (Pramuka)':'Pramuka';return[pr,...list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'id'))]}
+/* Kelas yang tidak ada kegiatan Pramuka pada semester itu: baris Pramuka tercetak "-" dan tidak dihitung "belum lengkap".
+   Bila Pembina Pramuka tetap mengisi nilainya, nilai itu yang tercetak. Kunci: tahun ajaran|semester. */
+const TANPA_PRAMUKA={'2026/2027|1':['6 banat']};
+function tanpaPramuka(ctx){return(TANPA_PRAMUKA[`${String(ctx.year||'').trim()}|${Number(ctx.semester)||0}`]||[]).includes(String(ctx.className||'').replace(/^kelas\s+/i,'').replace(/\s+/g,' ').trim().toLowerCase())}
+function ikmEkskul(ctx){const list=[...(ctx.ekskul||[])];let i=list.findIndex(e=>/pramuka|scout/i.test(e.name||''));const pr=i>=0?list.splice(i,1)[0]:{name:'Pramuka',wajib:true};pr.strip=tanpaPramuka(ctx);pr.name=ctx.lang==='en'?'Scouting (Pramuka)':'Pramuka';return[pr,...list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'id'))]}
 const IKM_T={
  id:{title:'NILAI RAPOR',kkm:()=>'A. Intrakurikuler',fase:'Fase',cont:'LAPORAN PENILAIAN HASIL BELAJAR SISWA',final:'NILAI AKHIR',prestasi:'PRESTASI',capaian:'CAPAIAN KOMPETENSI',mulok:'Muatan Lokal',
   koku:'B. Kokurikuler',kokuH:'Kokurikuler',soon:'Segera hadir — penilaian kokurikuler sedang disiapkan.',notGraded:'Belum dinilai.',eks:'C. Ekstrakurikuler',eksH:'Ekstrakurikuler',pred:'Predikat',ket:'Keterangan',external:'luar sekolah',
@@ -437,7 +441,7 @@ function ikmPages(ctx){const L=T[ctx.lang],K=IKM_T[ctx.lang],st=ctx.student,en=c
  const unit=(v,u)=>{const s=String(v??'').trim();return s?`${esc(s)} ${u}`:'-'};
  const small=(head,rowsHtml,cols)=>`<table class="srp-t srp-half">${cols}<thead><tr class="hd">${head}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
  const eks=ikmEkskul(ctx);
- const eksRows=eks.map((e,i)=>{const p=ekskulPredikat(e);const ket=[ekskulNarasi(e,p,ctx.lang),e.external?`(${K.external}${e.institution?': '+e.institution:''})`:''].filter(Boolean).join(' ');return`<tr><td class="c">${i+1}</td><td>${esc(e.name)}</td><td class="c${p?'':' srp-miss'}"${p?'':MM('Predikat ekskul '+e.name,'ekskul')}>${p||'-'}</td><td>${ket?italic(esc(ket)):'-'}</td></tr>`}).join('');
+ const eksRows=eks.map((e,i)=>{const p=ekskulPredikat(e);const ket=[ekskulNarasi(e,p,ctx.lang),e.external?`(${K.external}${e.institution?': '+e.institution:''})`:''].filter(Boolean).join(' ');return`<tr><td class="c">${i+1}</td><td>${esc(e.name)}</td><td class="c${p||e.strip?'':' srp-miss'}"${p||e.strip?'':MM('Predikat ekskul '+e.name,'ekskul')}>${p||'-'}</td><td>${ket?italic(esc(ket)):'-'}</td></tr>`}).join('');
  const pres=Array.isArray((ctx.entry||{}).prestasi)?ctx.entry.prestasi:[];const att=ctx.attendance||{},pts=ctx.points||{},cats=pts.categories||{};
  const g=Number(ctx.gradeLevel)||0,stay=(ctx.entry||{}).keputusan==='tinggal';
  const decision=Number(ctx.semester)===2?`<div class="srp-dec"><b>${esc(K.keputusan)}</b><div>${esc(K.dasar)}</div><b>${g>=6?esc(stay?K.belumLulus:K.lulus):g?esc(stay?K.tinggal(ROMAN[g],GRADE_WORD[ctx.lang][g]):K.naik(ROMAN[g+1],GRADE_WORD[ctx.lang][g+1])):'-'}</b></div>`:'';
