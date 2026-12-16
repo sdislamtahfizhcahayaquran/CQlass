@@ -247,7 +247,7 @@
 (function(){
   if(document.querySelector('script[data-cq-admin-clean]')) return;
   const s=document.createElement('script');
-  s.src='admin-sidebar-clean.js?v=20261208-admin3';
+  s.src='admin-sidebar-clean.js?v=20261216-ringan1';
   s.dataset.cqAdminClean='1';
   document.head.appendChild(s);
 })();

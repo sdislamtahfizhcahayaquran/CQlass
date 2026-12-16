@@ -47,6 +47,12 @@ function fakeDb(tables,log={rpc:[],writes:[]}){return{log,rpc:async(name,args)=>
  vm.runInContext(strip('supabase/functions/academic-scores/index.ts'),c2);
  const as=async b=>{const r=await c2.handler(new Request('https://x/academic-scores',{method:'POST',headers:{'x-session-token':'t'},body:JSON.stringify({academic_year:'2026/2027',semester_no:1,...b})}));return{status:r.status,body:await r.json()}};
  const ld=await as({action:'load',assignment_id:'a1'});assert.equal(ld.status,200,JSON.stringify(ld.body));assert.equal(ld.body.wwp_by_walas,true);
+ // Sinkron ringan ('wwp') harus memberi nilai WWP yang sama dengan 'load', tanpa data nilai lain.
+ {const lite=await as({action:'wwp',assignment_id:'a1'});assert.equal(lite.status,200,JSON.stringify(lite.body));
+  const pick=list=>Object.fromEntries(list.map(x=>[x.id,[x.components.WWP.score,x.components.WWP.source,x.components.WWP.subject_score]]));
+  const want=pick(ld.body.students),got=pick(lite.body.students);for(const id of Object.keys(want))assert.deepEqual(got[id],want[id],id);
+  assert.equal(lite.body.students[0].tp,undefined);
+  const row=T2.teacher_subject_assignments[0];row.teacher_id='guru-lain';const no=await as({action:'wwp',assignment_id:'a1'});row.teacher_id='t';assert.equal(no.status,403,'guru lain tidak boleh membaca')}
  const W=id=>ld.body.students.find(s=>s.id===id).components.WWP;
  assert.equal(W('st1').score,90);assert.equal(W('st1').source,'walas');assert.equal(W('st1').subject_score,60,'old subject WWP kept for reference');
  assert.equal(W('st2').score,65);assert.equal(W('st2').source,'mapel','fallback to old subject WWP until walas fills');

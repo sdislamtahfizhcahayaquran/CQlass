@@ -163,7 +163,9 @@ function patchModule(){
   }catch{}
 }
 let tries=0;(function boot(){patchModule();if(token())refresh(true);if(++tries<25&&typeof MODULE_GROUPS==='undefined')setTimeout(boot,150)})();
-setInterval(()=>{if(token())refresh(true)},60000);
-window.addEventListener('focus',()=>{if(token())refresh(true)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token())refresh(true)});
+// Kunci input juga diperiksa server saat menyimpan; cek berkala cukup tiap 5 menit dan hanya pada tab yang terlihat.
+setInterval(()=>{if(token()&&!document.hidden)refresh(true)},300000);
+const refreshIfStale=()=>{if(token()&&!document.hidden&&Date.now()-STATE.lastLoad>60000)refresh(true)};
+window.addEventListener('focus',refreshIfStale);
+document.addEventListener('visibilitychange',refreshIfStale);
 })();

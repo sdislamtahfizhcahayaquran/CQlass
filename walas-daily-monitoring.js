@@ -118,7 +118,7 @@
   const account=String(currentUser?.id||currentUser?.username||'');
   if(today!==reportDate||account!==reportedAccount){last=null;delete window.__cqWalasDailyCompleted;refreshAt=0;reportDate=today;reportedAccount=account;force=true}
   if(loading){if(force)refreshAgain=true;return}
-  if(!force&&Date.now()-refreshAt<45000){draw();return}
+  if(!force&&Date.now()-refreshAt<240000){draw();return}
   const user=currentUser;
   loading=true;refreshAt=Date.now();
   try{
@@ -159,8 +159,10 @@
   const content=document.getElementById('content');
   if(content)new MutationObserver(mountReportStatus).observe(content,{childList:true,subtree:true});
   mountReportStatus();
-  window.addEventListener('focus',()=>{refresh(true);refreshReportStatus()});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh(true);refreshReportStatus()}});
+  // Kembali ke tab: paling sering sekali per menit (focus dan visibilitychange sering terjadi bersamaan).
+  let backAt=0;const back=()=>{if(document.hidden||Date.now()-backAt<60000)return;backAt=Date.now();refresh(true);refreshReportStatus()};
+  window.addEventListener('focus',back);
+  document.addEventListener('visibilitychange',back);
   window.addEventListener('cq-walas-kesiswaan-saved',()=>refresh(true));
   // One lightweight refresh cadence, not repeated DOM polling.
   window.setInterval(()=>{if(reportMount?.isConnected&&reportDate!==reportDateToday()){extraStatus=null;refreshReportStatus()}refresh(false)},60000);

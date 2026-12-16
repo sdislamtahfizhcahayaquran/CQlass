@@ -376,7 +376,9 @@
       wrapped.__cqUksDuty=true;logout=wrapped;
     }
     if(state.timer)clearInterval(state.timer);
-    state.timer=setInterval(()=>{if(getUser()&&token()&&!document.querySelector('[data-uks-status][open], [data-uks-live-photo]:not([hidden])'))bootstrap({rerender:isModuleActive()})},60000);
+    let uksAt=Date.now();
+    // Halaman UKS terbuka: tiap menit. Di halaman lain: tiap 5 menit. Tab tersembunyi: tidak memuat.
+    state.timer=setInterval(()=>{if(document.hidden||Date.now()-uksAt<(isModuleActive()?55000:295000))return;if(getUser()&&token()&&!document.querySelector('[data-uks-status][open], [data-uks-live-photo]:not([hidden])')){uksAt=Date.now();bootstrap({rerender:isModuleActive()})}},60000);
     if(getUser()&&token())setTimeout(()=>bootstrap({redraw:true}),80);
   }
 

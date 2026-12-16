@@ -9,6 +9,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Action:
 // - bootstrap
 // - load
+// - wwp (ringan: hanya nilai WWP, untuk sinkron berkala halaman guru)
 // - save_component
 // - save_tp
 //
@@ -135,7 +136,7 @@ async function validateSession(supabase: any, req: Request, body: any) {
 
   const { data: session, error: sessionError } = await supabase
     .from("user_sessions")
-    .select("id,user_account_id,expires_at,revoked_at")
+    .select("id,user_account_id,expires_at,revoked_at,last_used_at")
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
@@ -174,12 +175,16 @@ async function validateSession(supabase: any, req: Request, body: any) {
   }
 
   // Non-kritis: jangan gagalkan request bila kolom last_used_at bermasalah.
-  try {
-    await supabase
-      .from("user_sessions")
-      .update({ last_used_at: new Date().toISOString() })
-      .eq("id", session.id);
-  } catch (_) {}
+  // Cukup dicatat tiap 10 menit supaya membaca nilai tidak selalu menulis ke database.
+  const lastUsed = Date.parse(session.last_used_at || "");
+  if (!Number.isFinite(lastUsed) || Date.now() - lastUsed > 600_000) {
+    try {
+      await supabase
+        .from("user_sessions")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("id", session.id);
+    } catch (_) {}
+  }
 
   return { ok: true, account, session };
 }
@@ -270,6 +275,7 @@ async function loadAssignments(
   roles: string[],
   academicYearId: string,
   semesterNo: number,
+  onlyId = "",
 ) {
   let query = supabase
     .from("teacher_subject_assignments")
@@ -285,6 +291,8 @@ async function loadAssignments(
     .eq("academic_year_id", academicYearId)
     .eq("semester_no", semesterNo)
     .eq("is_active", true);
+
+  if (onlyId) query = query.eq("id", onlyId);
 
   if (!canBrowseAll(roles)) {
     const teacherId = txt(account.teacher_id);
@@ -377,6 +385,7 @@ async function getAssignment(
     roles,
     academicYearId,
     semesterNo,
+    assignmentId,
   );
 
   return assignments.find((x: any) => x.id === assignmentId) || null;
@@ -563,6 +572,57 @@ async function loadWalasWwp(
     if (Number.isFinite(n)) out.set(txt(row.student_id), n);
   }
   return out;
+}
+
+// Sinkron berkala halaman guru: hanya WWP, tanpa memuat ulang seluruh tabel nilai.
+async function loadWwpOnly(
+  supabase: any,
+  account: any,
+  roles: string[],
+  academicYearId: string,
+  semesterNo: number,
+  assignmentId: string,
+) {
+  if (!assignmentId) return json({ success: false, error: "assignment_required" }, 400);
+  const { data: row, error } = await supabase
+    .from("teacher_subject_assignments")
+    .select("id,teacher_id,class_id,subject_id")
+    .eq("id", assignmentId)
+    .eq("academic_year_id", academicYearId)
+    .eq("semester_no", semesterNo)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) throw error;
+  const teacherId = txt(account.teacher_id);
+  if (!row || (!canBrowseAll(roles) && (!teacherId || teacherId !== txt(row.teacher_id)))) {
+    return json({ success: false, error: "assignment_forbidden" }, 403);
+  }
+
+  const [enrollments, legacy] = await Promise.all([
+    supabase.from("student_enrollments").select("student_id")
+      .eq("class_id", row.class_id).eq("academic_year_id", academicYearId).eq("semester_no", semesterNo),
+    supabase.from("academic_scores").select("student_id,score")
+      .eq("academic_year_id", academicYearId).eq("semester_no", semesterNo)
+      .eq("class_id", row.class_id).eq("subject_id", row.subject_id)
+      .eq("assessment_type", "WWP").is("deleted_at", null),
+  ]);
+  if (enrollments.error) throw enrollments.error;
+  if (legacy.error) throw legacy.error;
+
+  const ids = [...new Set<string>((enrollments.data || []).map((x: any) => txt(x.student_id)).filter(Boolean))];
+  const walas = await loadWalasWwp(supabase, academicYearId, semesterNo, ids);
+  const subject = new Map<string, any>((legacy.data || []).map((x: any) => [txt(x.student_id), x.score ?? null]));
+
+  return json({
+    success: true,
+    students: ids.map((id) => {
+      const subjectScore = subject.get(id) ?? null;
+      const WWP = walas.has(id)
+        ? { score: walas.get(id), source: "walas", subject_score: subjectScore }
+        : { score: subjectScore, source: subjectScore === null ? null : "mapel", subject_score: subjectScore };
+      return { id, components: { WWP } };
+    }),
+  });
 }
 
 function buildStudentMatrix(
@@ -918,6 +978,11 @@ Deno.serve(async (req: Request) => {
           txt(body.academic_year) || DEFAULT_ACADEMIC_YEAR,
           Number(body.semester_no ?? body.semester ?? DEFAULT_SEMESTER));
     const semesterNo = period.semesterNo;
+
+    if (action === "wwp") {
+      return await loadWwpOnly(supabase, account, roles, period.year.id, semesterNo, txt(body.assignment_id));
+    }
+
     const periodEditable=await scorePeriodActive(supabase,period.year.id,semesterNo);
 
     // ------------------------------------------------------------------------
@@ -991,20 +1056,10 @@ Deno.serve(async (req: Request) => {
 
       const studentIds = roster.map((x: any) => x.id);
 
-      const existingScores = await loadExistingScores(
-        supabase,
-        period.year.id,
-        semesterNo,
-        assignment,
-        studentIds,
-      );
-
-      const walasWwp = await loadWalasWwp(
-        supabase,
-        period.year.id,
-        semesterNo,
-        studentIds,
-      );
+      const [existingScores, walasWwp] = await Promise.all([
+        loadExistingScores(supabase, period.year.id, semesterNo, assignment, studentIds),
+        loadWalasWwp(supabase, period.year.id, semesterNo, studentIds),
+      ]);
 
       const students = buildStudentMatrix(
         roster,

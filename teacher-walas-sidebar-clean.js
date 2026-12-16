@@ -249,7 +249,7 @@
 (function(){
   if(document.querySelector('script[data-cq-uks-duty]')) return;
   const s=document.createElement('script');
-  s.src='uks-duty.js?v=20260914-uks2';
+  s.src='uks-duty.js?v=20261216-ringan1';
   s.dataset.cqUksDuty='1';
   s.onload=function(){
     if(document.querySelector('script[data-cq-uks-camera-compat]')) return;
