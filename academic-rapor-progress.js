@@ -15,7 +15,7 @@ const S={tab:'sas',filter:'belum',modal:'',expanded:{},year:'',sem:0,sts:null,sa
 function headers(){const k=typeof SUPABASE_PUBLISHABLE_KEY!=='undefined'?SUPABASE_PUBLISHABLE_KEY:'';const t=typeof getAuthToken==='function'?getAuthToken():localStorage.getItem('cqlass_session_token');return{'Content-Type':'application/json',apikey:k,Authorization:'Bearer '+k,'x-session-token':t||''}}
 async function post(path,body,ms=60000){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(BASE+'/functions/v1/'+path,{method:'POST',headers:headers(),body:JSON.stringify(body),signal:ctl.signal});const d=await r.json().catch(()=>({}));if(!r.ok||d.success===false)throw Error(d.error||d.message||'Data belum dapat dimuat.');return d}catch(e){if(e.name==='AbortError')throw Error('Server terlalu lama merespons.');throw e}finally{clearTimeout(tm)}}
 async function pool(items,fn){const out=new Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(POOL,items.length)},async()=>{while(i<items.length){const k=i++;try{out[k]=await fn(items[k])}catch(e){out[k]={__error:e.message}}}}));return out}
-async function catalog(){if(window.CQ_SEMESTER_CATALOG)return window.CQ_SEMESTER_CATALOG;await new Promise(res=>{const s=document.createElement('script');s.src='semester-report-print.js?v=20261130-sikap1';s.onload=res;s.onerror=res;document.head.appendChild(s)});return window.CQ_SEMESTER_CATALOG||null}
+async function catalog(){if(window.CQ_SEMESTER_CATALOG)return window.CQ_SEMESTER_CATALOG;await new Promise(res=>{const s=document.createElement('script');s.src='semester-report-print.js?v=20261216-strip1';s.onload=res;s.onerror=res;document.head.appendChild(s)});return window.CQ_SEMESTER_CATALOG||null}
 
 // Istilah terkini: semester 1 ditutup SAS, semester 2 ditutup SAT (Sumatif Akhir Tahun).
 const endCode=()=>S.sem===2?'SAT':'SAS';
@@ -26,7 +26,7 @@ const P=(a,b)=>Math.round(frac(a,b)*100);
 
 /* ---------- Kelengkapan ---------- */
 function walasGroups(C){if(!C)return null;const g={kepribadian:[],sikap:[],psikomotor:[]};for(const x of C.KEPRIBADIAN)g.kepribadian.push(x.key);for(const c of C.SIKAP)for(const [k] of c.items)g.sikap.push(k);for(const c of C.PSIKOMOTOR)for(const gr of c.groups)for(const [k] of gr.items)g.psikomotor.push(k);return g}
-const groupDone=(d,store,keys)=>keys?keys.every(k=>filled(d?.[store]?.[k])):Object.keys(d?.[store]||{}).length>0;
+const groupDone=(d,store,keys)=>keys?keys.every(k=>filled(d?.[store]?.[k])||(store==='psikomotor'&&/^intra_\d+$/.test(k)&&filled(d?.psikomotor?.['belum_'+k]))):Object.keys(d?.[store]||{}).length>0;
 function ekskulDone(e){return!!(e.rating||(e.activity&&e.skill&&e.competition))}
 // Satu item detail: label, sudah, total, nama siswa yang belum.
 const it=(label,done,total,missing=[],extra={})=>({label,done,total,missing,...extra});
