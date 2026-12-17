@@ -24,6 +24,8 @@
     return raw?raw.replace(/\b\w/g,m=>m.toUpperCase()):'';
   }
 
+  function isYayasan(){return String((user()||{}).role||'').toLowerCase()==='yayasan';}
+
   function hideLegacyHeaderButtons(){
     document.querySelectorAll('button').forEach(btn=>{
       if(btn.closest('.'+MENU_CLASS)||btn.classList.contains('cq-profile-trigger')) return;
@@ -83,6 +85,10 @@
         <span class="cq-profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
         <span><strong>Profil</strong><small>Nama, username, password, foto & tanda tangan</small></span>
       </button>
+      ${isYayasan()?'':`<a class="cq-profile-menu-item" href="absen.html" data-cq-profile-action="attendance" style="text-decoration:none">
+        <span class="cq-profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+        <span><strong>Absensi Karyawan</strong><small>Absen masuk dan pulang lewat HP</small></span>
+      </a>`}
       <div class="cq-profile-menu-sep"></div>
       <button type="button" class="cq-profile-menu-item danger" data-cq-profile-action="logout">
         <span class="cq-profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg></span>
