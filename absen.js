@@ -399,6 +399,7 @@ async function exportExcel(r){
   [28,18,9,18,8,8,11,13,26].forEach((w,i)=>wj.getColumn(i+1).width=w);
   [ws,wd,wj].forEach(s=>{s.getRow(1).height=20;s.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};});
   const buf=await wb.xlsx.writeBuffer();
+  if(window.__CQ_ABSEN_PREVIEW){toast('File Excel siap ('+Math.round(buf.byteLength/1024)+' KB). Di pratinjau ini file tidak bisa diunduh, di CQlass tombol ini langsung mengunduhnya.');return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Rekap Absensi Karyawan ${fmtMonth(r.month)}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
 }
 async function kSetuju(){
