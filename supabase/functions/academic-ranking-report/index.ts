@@ -1,6 +1,7 @@
 // CQlass — Rekapan Nilai & Ranking (semester aktif).
 // Akses: admin/pimpinan/akademik melihat semua siswa; walas hanya kelas perwaliannya; selain itu 403.
-// Data diambil dari RPC academic_ranking_report_final (SECURITY DEFINER, hanya service_role).
+// Body: {action:'list',period:'PTS'|'ASAS'} -> RPC academic_ranking_v3; tanpa period -> academic_ranking_report_final (format lama). Keduanya SECURITY DEFINER, hanya service_role.
+// Peringkat satu sekolah/angkatan/kelas dihitung di RPC; walas hanya menerima baris kelas perwaliannya.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.55.0';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-session-token','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...headers,'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -20,7 +21,9 @@ export async function handleRankingReport(req:Request){if(req.method==='OPTIONS'
  const r=await roles(user);const all=READ_ALL.some(x=>r.has(x));
  const own=all?[]:await homeroomClassIds(user);
  if(!all&&!own.length)return reply({success:false,error:'Akses khusus Admin, Pimpinan, Akademik, atau wali kelas.'},403);
- const data=await rows(db.rpc('academic_ranking_report_final'));
+ const body=await req.json().catch(()=>({}));const asked=text((body as any)?.period).toUpperCase();
+ // Tanpa period (mis. unduhan Excel lama) tetap memakai fungsi lama; dengan period PTS/ASAS memakai ranking v3.
+ const data=asked==='PTS'||asked==='ASAS'?await rows(db.rpc('academic_ranking_v3',{p_period:asked})):await rows(db.rpc('academic_ranking_report_final'));
  if(all)return reply(data);
  const ids=new Set(own);
  // Walas: hanya kelas perwalian. Rank angkatan tetap dihitung dari seluruh angkatan.
