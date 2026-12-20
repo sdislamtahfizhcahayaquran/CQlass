@@ -1,6 +1,6 @@
 /* CQlass — clean sidebar for Guru Mapel & Walas
    Guru: Pembelajaran + Kesiswaan + Laporan.
-   Walas: sama, ditambah Rapor Kegiatan + Cetak Rapor sebagai grup Akademik terakhir.
+   Walas: Penilaian & Rapor, dengan sub-judul Akademik, Kegiatan, Kesiswaan, dan Rapor.
    Request/Laporan Kesiswaan tidak boleh tampil untuk Guru/Walas.
    Laporan Guru Bulanan disembunyikan karena sudah tidak relevan.
 */
@@ -51,6 +51,41 @@
     const text=`${item.id||''} ${item.label||''}`.toLowerCase();
     return (text.includes('request')||text.includes('permintaan')) && text.includes('laporan');
   }
+
+  // Proyeksi menu khusus Walas: jangan hapus role dari registry bersama.
+  // Dibangun ulang dari modul yang sudah tersedia agar registrasi terlambat ikut tampil.
+  const WALAS_SECTIONS=[
+    ['Akademik',['leger','leger-kelas','rpp-lp','pjbl','bilingual','semester-report']],
+    ['Kegiatan',['rapor-kegiatan','market-day']],
+    ['Kesiswaan',['absensi','kedisiplinan','reward','masalah']],
+    ['Rapor',['rapor']]
+  ];
+  function walasMenuGroups(){
+    if(String((typeof currentUser!=='undefined'&&currentUser&&currentUser.role)||'').trim().toLowerCase()!=='walas')return null;
+    if(typeof MODULE_GROUPS==='undefined'||!Array.isArray(MODULE_GROUPS))return null;
+    const visible=MODULE_GROUPS.filter(g=>g&&Array.isArray(g.roles)&&g.roles.includes('walas')&&Array.isArray(g.items));
+    const pool=new Map();
+    for(const g of visible)for(const it of g.items){
+      if(it?.id&&it.roles?.includes('walas')&&!pool.has(it.id))pool.set(it.id,it);
+    }
+    const items=[];
+    for(const [section,ids] of WALAS_SECTIONS)for(const id of ids){
+      const src=pool.get(id);
+      if(src)items.push({...src,roles:['walas'],section,label:id==='rapor'?'Cetak Rapor':id==='leger'?'Input Nilai':src.label});
+    }
+    if(!items.length)return null;
+    const moved=new Set(items.map(it=>it.id));
+    const groups=visible.map(g=>({...g,items:g.items.filter(it=>it?.roles?.includes('walas')&&!moved.has(it.id))})).filter(g=>g.items.length);
+    const at=groups.findIndex(g=>g.id==='laporan');
+    groups.splice(at>=0?at:groups.length,0,{id:'penilaian-walas',label:'Penilaian & Rapor',roles:['walas'],items});
+    if(!document.getElementById('cq-walas-section-style')){
+      const s=document.createElement('style');s.id='cq-walas-section-style';
+      s.textContent='.nav-section-label{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.7;padding:10px 14px 4px}';
+      document.head.appendChild(s);
+    }
+    return groups;
+  }
+  window.cqWalasMenuGroups=walasMenuGroups;
 
   function cleanStructure(){
     try{
