@@ -79,13 +79,14 @@
   function draw(){
     const c=document.getElementById('content');if(!c)return;
     c.innerHTML=`<div class="ase"><div class="aseh"><h2>Jadwal <span>Mengajar</span></h2><p>${esc(S.boot?.academic_year||'')} · Semester ${esc(S.boot?.semester_no||'')}</p></div><div id="cq-jadwal-upload"></div>${conflictPanel()}<div class="asecard"><div class="asefilters"><div class="asefield"><label>Kelas</label><select id="ase-class"><option value="">Pilih kelas...</option>${classOptions(S.classId)}</select></div><div class="asefield"><label>Hari</label><select id="ase-day"><option value="">Semua hari</option>${Object.entries(DAYS).slice(0,5).map(([k,v])=>`<option value="${k}" ${String(k)===String(S.day)?'selected':''}>${v}</option>`).join('')}</select></div><button class="asebtn" id="ase-load">Muat Jadwal</button></div>${editor()}<div class="asewrap"><table class="asetable"><thead><tr><th>Hari</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Guru</th><th>Slot</th><th>Aksi</th></tr></thead><tbody>${rows()}</tbody></table></div></div></div>`;
+    if(!isAdmin()){c.querySelectorAll('[onclick^="adminScheduleEdit"],[onclick^="adminScheduleOpenConflict"]').forEach(x=>x.remove());}
     wire();
   }
   function wire(){
     const c=document.getElementById('content');if(!c)return;
     // Upload jadwal (Admin + Akademik). The panel element is kept across redraws so a chosen file is not lost.
     const up=c.querySelector('#cq-jadwal-upload');
-    if(up&&typeof window.cqScheduleUploadPanel==='function'){if(!S.uploadEl){S.uploadEl=document.createElement('div');window.cqScheduleUploadPanel(S.uploadEl,{onDone:async()=>{try{await refreshConflicts()}catch(_){}if(S.classId)await loadItems();else draw()}})}up.replaceWith(S.uploadEl)}
+    if(isAdmin()&&up&&typeof window.cqScheduleUploadPanel==='function'){if(!S.uploadEl){S.uploadEl=document.createElement('div');window.cqScheduleUploadPanel(S.uploadEl,{onDone:async()=>{try{await refreshConflicts()}catch(_){}if(S.classId)await loadItems();else draw()}})}up.replaceWith(S.uploadEl)}
     const cls=c.querySelector('#ase-class'),day=c.querySelector('#ase-day');
     c.querySelector('#ase-load')?.addEventListener('click',async()=>{S.classId=cls?.value||'';S.day=day?.value||'';S.editing=null;await loadItems()});
     const ecl=c.querySelector('#ase-e-class');
@@ -104,11 +105,11 @@
     try{const [boot]=await Promise.all([api('bootstrap'),refreshConflicts()]);S.boot=boot;draw()}catch(e){c.innerHTML=`<div class="ase"><div class="asecard aseempty">${esc(msg(e))}</div></div>`}
   }
   window.renderAdminScheduleEditor=render;
-  window.adminScheduleEdit=id=>{S.editing=(S.items||[]).find(x=>String(x.id)===String(id))||null;draw()};
+  window.adminScheduleEdit=id=>{if(!isAdmin())return;S.editing=(S.items||[]).find(x=>String(x.id)===String(id))||null;draw()};
   window.adminScheduleCancelEdit=()=>{S.editing=null;draw()};
-  window.adminScheduleOpenConflict=async(id,classId,day)=>{S.classId=classId;S.day=String(day);S.editing=null;await loadItems();S.editing=(S.items||[]).find(x=>String(x.id)===String(id))||null;draw();setTimeout(()=>document.querySelector('.aseedit')?.scrollIntoView({behavior:'smooth',block:'center'}),30)};
+  window.adminScheduleOpenConflict=async(id,classId,day)=>{if(!isAdmin())return;S.classId=classId;S.day=String(day);S.editing=null;await loadItems();S.editing=(S.items||[]).find(x=>String(x.id)===String(id))||null;draw();setTimeout(()=>document.querySelector('.aseedit')?.scrollIntoView({behavior:'smooth',block:'center'}),30)};
   window.adminScheduleSave=async()=>{
-    if(!S.editing)return;
+    if(!isAdmin()||!S.editing)return;
     const c=document.getElementById('content'),m=c?.querySelector('#ase-msg');
     const payload={academic_year_id:S.boot?.academic_year_id,semester_no:S.boot?.semester_no,id:S.editing.id,class_id:c?.querySelector('#ase-e-class')?.value||'',day_of_week:Number(c?.querySelector('#ase-e-day')?.value||0),start_time:c?.querySelector('#ase-e-start')?.value||'',end_time:c?.querySelector('#ase-e-end')?.value||'',subject_id:c?.querySelector('#ase-e-subject')?.value||'',teacher_id:c?.querySelector('#ase-e-teacher')?.value||'',reason:c?.querySelector('#ase-e-reason')?.value||''};
     try{
@@ -137,3 +138,4 @@
   setTimeout(injectDashboardAlert,250);
   window.__CQ_ADMIN_SCHEDULE_EDITOR__=true;
 })();
+
