@@ -64,7 +64,7 @@
       + '.wcl-title{font-size:20px;font-weight:800;color:#123f3d}.wcl-sub{font-size:11px;color:#5b6b73;margin-top:3px}'
       + '.wcl-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wcl select,.wcl button{height:38px;border:1px solid #cfdcdb;border-radius:9px;background:#fff;padding:0 12px;font:inherit;font-size:12px;color:#203747}'
       + '.wcl button{cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:700}.wcl button.pri{background:#146c63;border-color:#146c63;color:#fff}.wcl button:disabled{opacity:.55;cursor:default}'
-      + '.wcl-seg{display:inline-flex;border:1px solid #cfdcdb;border-radius:9px;overflow:hidden}.wcl-seg button{border:0;border-radius:0;height:36px}.wcl-seg button[aria-pressed=true]{background:#146c63;color:#fff}'
+      + '.wcl-seg{display:inline-flex;border:1px solid #cfdcdb;border-radius:9px;overflow:hidden}.wcl-seg button{border:0;border-radius:0;height:36px}.wcl-seg button[aria-pressed=true],.wcl-seg button[aria-selected=true]{background:#146c63;color:#fff}.wcl-tabs .wcl-seg{display:flex;flex-wrap:wrap;margin-bottom:12px}.wcl-tabs .wcl-seg button{min-height:40px;height:auto;white-space:normal;flex:1;justify-content:center;padding:8px 12px;text-align:center}'
       + '.wcl-card{background:#fff;border:1px solid #d9e4e3;border-radius:13px;padding:12px;margin-bottom:12px}'
       + '.wcl-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.wcl-kpi>div{background:#f4f8f8;border-radius:10px;padding:10px}.wcl-kpi b{display:block;font-size:20px;color:#123f3d}.wcl-kpi span{font-size:10px;color:#5b6b73}'
       + '.wcl-wrap{overflow:auto;max-height:68vh;border:1px solid #d9e4e3;border-radius:11px}.wcl table{border-collapse:separate;border-spacing:0;font-size:11px;width:max-content;min-width:100%}'
@@ -88,27 +88,59 @@
       content.textContent = 'Menu ini hanya untuk wali kelas.'; return;
     }
     css();
-    content.innerHTML = '<div class="wcl"><div class="wcl-card wcl-empty">Memuat leger kelas...</div></div>';
-    var root = content.firstElementChild;
+    var owner = currentUser;
+    content.innerHTML = '<div><div class="wcl wcl-tabs"></div><div class="wcl" id="wcl-leger-pane" role="tabpanel"><div class="wcl-card wcl-empty">Memuat leger kelas...</div></div><div id="wcl-tools-pane" role="tabpanel" hidden></div></div>';
+    var wrap = content.firstElementChild, tabsEl = wrap.children[0], root = wrap.children[1], toolsPane = wrap.children[2], mode = 'leger';
     var st = { view: 'rapor', detail: null, loads: [], errors: [], classes: [], period: null, sem: null };
+    var loadVersion = 0;
+    function alive() { return wrap.isConnected && typeof currentUser !== 'undefined' && currentUser === owner && String(currentUser.role).toLowerCase() === 'walas'; }
+    function drawTabs() {
+      tabsEl.innerHTML = '<div class="wcl-seg" role="tablist" aria-label="Leger dan cek nilai">'
+        + [['leger','Leger Kelas'],['tools','Cek Deskripsi & Unduh Mapel Saya']].map(function(x){
+          return '<button type="button" role="tab" data-mode="' + x[0] + '" aria-controls="wcl-' + x[0] + '-pane" aria-selected="' + (mode === x[0]) + '">' + x[1] + '</button>';
+        }).join('') + '</div>';
+      tabsEl.querySelectorAll('[data-mode]').forEach(function(b){
+        b.onclick = function(){
+          var next = b.getAttribute('data-mode'); if (!alive() || next === mode) return;
+          mode = next; root.hidden = mode !== 'leger'; toolsPane.hidden = mode !== 'tools'; drawTabs();
+          // Lepaskan host lama agar permintaan cek nilai yang terlambat tidak
+          // menimpa Leger Kelas atau sesi tab yang baru.
+          toolsPane.innerHTML = '';
+          if (mode === 'tools') {
+            var host = document.createElement('div'); toolsPane.appendChild(host);
+            if (typeof window.renderGuruNilaiToolsEmbedded === 'function') window.renderGuruNilaiToolsEmbedded(host);
+            else host.textContent = 'Modul cek nilai belum dimuat. Muat ulang halaman.';
+          }
+        };
+      });
+    }
+    drawTabs();
     try {
       if (!S()) throw Error('Modul penilaian belum dimuat. Muat ulang halaman.');
       var period = await loadActiveAcademicPeriod();
+      if (!alive()) return;
       st.period = { academic_year: period.academic_year };
       st.sem = Number(period.semester_no);
-    } catch (e) { root.innerHTML = '<div class="wcl-card wcl-empty">' + esc(e.message || 'Periode belum tersedia.') + '</div>'; return; }
+    } catch (e) { if (alive()) root.innerHTML = '<div class="wcl-card wcl-empty">' + esc(e.message || 'Periode belum tersedia.') + '</div>'; return; }
 
     async function loadAll() {
+      if (!alive()) return;
+      var version = ++loadVersion;
+      function valid() { return alive() && version === loadVersion; }
+      try {
       root.innerHTML = '<div class="wcl-card wcl-empty">Memuat nilai seluruh mapel kelas...</div>';
       st.detail = null;
       var per = { academic_year: st.period.academic_year, semester_no: st.sem };
       var boot = await req('homeroom_bootstrap', per);
+      if (!valid()) return;
       var asg = boot.assignments || [];
       st.classes = []; st.loads = []; st.errors = [];
       if (!asg.length) { draw(); return; }
       var res = await mapLimit(asg, 3, function (a) { return req('homeroom_load', Object.assign({ assignment_id: a.id }, per)); });
+      if (!valid()) return;
       res.forEach(function (r, i) { if (r && !r.__error) st.loads.push(r); else st.errors.push({ a: asg[i], msg: r && r.__error }); });
       draw();
+      } catch (e) { if (valid()) fail(e); }
     }
 
     function model() {
@@ -146,6 +178,7 @@
     }
 
     function draw() {
+      if (!alive()) return;
       var models = model();
       if (!models.length && !st.errors.length) {
         root.innerHTML = head(null) + '<div class="wcl-card wcl-empty">Belum ada kelas yang Anda walikan pada periode ini, atau belum ada mapel yang ditugaskan ke kelas Anda. Hubungi admin bila ini tidak sesuai.</div>';
@@ -229,7 +262,7 @@
       };
     }
 
-    function fail(e) { root.innerHTML = head(null) + '<div class="wcl-card wcl-empty">' + esc(e && e.message || 'Leger gagal dimuat.') + '</div>'; bind(); }
+    function fail(e) { if (!alive()) return; root.innerHTML = head(null) + '<div class="wcl-card wcl-empty">' + esc(e && e.message || 'Leger gagal dimuat.') + '</div>'; bind(); }
     loadAll().catch(fail);
   }
   window.renderWalasClassLeger = render;
