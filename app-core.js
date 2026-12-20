@@ -921,7 +921,7 @@ const DASHBOARD_MODULE = { id: 'dashboard', label: 'Dashboard', roles: ['walas',
 
 function findModuleByIdV2(id) {
   if (id === 'dashboard') return DASHBOARD_MODULE;
-  const academicGroups=window.cqAcademicMenuGroups?.();
+  const academicGroups=window.cqAcademicMenuGroups?.()||window.cqWalasMenuGroups?.();
   if(academicGroups){
     for(const g of academicGroups){const found=g.items.find(m=>m.id===id);if(found)return found;}
   }
@@ -1045,7 +1045,7 @@ function renderSidebar(){
     sidebar.appendChild(dashItem);
   }
 
-  const sidebarGroups=window.cqAcademicMenuGroups?.()||MODULE_GROUPS;
+  const sidebarGroups=window.cqAcademicMenuGroups?.()||window.cqWalasMenuGroups?.()||MODULE_GROUPS;
   sidebarGroups.filter(g => g.roles.includes(sidebarRole)).forEach(group => {
     const visibleItems = group.items.filter(m => m.roles.includes(sidebarRole));
     if (!visibleItems.length) return;
@@ -1063,7 +1063,15 @@ function renderSidebar(){
     if (isOpen) {
       const sub = document.createElement('div');
       sub.className = 'nav-group-items';
+      let lastSection = '';
       visibleItems.forEach(m => {
+        if(sidebarRole==='walas'&&m.section&&m.section!==lastSection){
+          lastSection=m.section;
+          const label=document.createElement('div');
+          label.className='nav-section-label';
+          label.textContent=m.section;
+          sub.appendChild(label);
+        }
         const div = document.createElement('div');
         div.className = 'nav-item nav-item-sub' + (m.id === activeModule ? ' active' : '') + (!m.built ? ' disabled' : '');
         let badge = !m.built ? '<span class="nav-badge">segera</span>' : '';
@@ -1107,7 +1115,7 @@ function setActiveModule(id){
   activeModule = id;
   const mod = findModuleByIdV2(id);
   if (mod) {
-    const routeGroups=window.cqAcademicMenuGroups?.()||MODULE_GROUPS;
+    const routeGroups=window.cqAcademicMenuGroups?.()||window.cqWalasMenuGroups?.()||MODULE_GROUPS;
     const parentGroup = routeGroups.find(g => g.items.some(i => i.id === id));
     if (parentGroup) openGroupId = parentGroup.id;
   }
