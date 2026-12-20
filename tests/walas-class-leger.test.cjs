@@ -69,11 +69,38 @@ test('Load Leger: skor per TP dan WWP tetap asli; kelas luar ditolak',async()=>{
   assert.equal(rt.writes,0);
 });
 
-test('Aksi khusus Leger ditolak untuk guru non-walas dan tidak mencakup semester lain',async()=>{
-  const rt=setup(['guru']);assert.equal((await rt.call('homeroom_bootstrap')).status,403);
-  assert.equal((await rt.call('homeroom_load',{assignment_id:'own'})).status,403);
-  const walas=setup();const out=await walas.call('homeroom_bootstrap',{semester_no:2});
-  assert.equal(out.status,200,JSON.stringify(out));assert.equal(out.assignments.length,0);
+test('Leger Kelas: izin dari penetapan wali kelas (bukan user_roles), periode tanpa penetapan ditolak',async()=>{
+  // Walas dikenali login dari penetapan kelas; user_roles bisa hanya berisi guru.
+  const rt=setup(['guru']);
+  const boot=await rt.call('homeroom_bootstrap');
+  assert.equal(boot.status,200,JSON.stringify(boot));
+  assert.deepEqual(boot.assignments.map(a=>a.id).sort(),['other','own']);
+  assert(boot.assignments.every(a=>a.can_edit===false));
+  const loaded=await rt.call('homeroom_load',{assignment_id:'other'});
+  assert.equal(loaded.status,200);
+  assert.equal(loaded.can_edit,false);
+  assert.equal(loaded.students[0].tp[0].score,91);
+  assert.equal((await rt.call('homeroom_load',{assignment_id:'outside'})).status,403);
+  assert.equal((await rt.call('homeroom_load',{assignment_id:'ownOutside'})).status,403);
+  assert.equal((await rt.call('save_tp',{assignment_id:'other',learning_objective_id:'o1',scores:[{student_id:'student1',score:100}]})).status,403);
+  // Semester tanpa penetapan wali kelas: ditolak dengan pesan jelas.
+  const sem2=await setup().call('homeroom_bootstrap',{semester_no:2});
+  assert.equal(sem2.status,403);assert.equal(sem2.error,'not_homeroom');
+  assert.equal(rt.writes,0);
+});
+
+test('Guru tanpa penetapan wali kelas dan role walas yang kedaluwarsa tetap ditolak',async()=>{
+  for(const roles of [['guru'],['walas']]){
+    const rt=setup(roles);
+    rt.db.report_class_assignments=rt.db.report_class_assignments.filter(a=>a.homeroom_teacher_id!=='walas1');
+    for(const action of ['homeroom_bootstrap','homeroom_load']){
+      const out=await rt.call(action,{assignment_id:'own'});
+      assert.equal(out.status,403);
+      assert.equal(out.error,'not_homeroom');
+    }
+    assert.equal((await rt.call('load',{assignment_id:'own'})).status,200);
+    assert.equal(rt.writes,0);
+  }
 });
 
 test('Input Nilai lama: bootstrap/load masih scope pengampu, save TP mapel guru lain ditolak',async()=>{
