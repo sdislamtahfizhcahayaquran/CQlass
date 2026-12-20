@@ -15,6 +15,7 @@ const TASKS=Array.from({length:10},(_,i)=>'TUGAS_'+(i+1));
 function user(){try{return typeof currentUser!=='undefined'?currentUser:null}catch(_){return null}}
 function allowed(){const u=user();return!!u&&ROLES.includes(norm(u.role))}
 function isActive(){try{return activeModule===MOD}catch(_){return false}}
+function isWalas(){return norm(user()?.role)==='walas'}
 async function api(action,payload={}){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);try{const r=await fetch(`${SUPABASE_URL}/functions/v1/academic-scores`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':getAuthToken()},body:JSON.stringify({action,...payload}),signal:ctl.signal});const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false)throw Error(j.message||j.error||'Nilai belum dapat dimuat.');return j}finally{clearTimeout(timer)}}
 
 /* ---------- Hitungan (tanpa DOM, dites di tests/guru-nilai-tools.test.cjs) ---------- */
@@ -48,18 +49,25 @@ window.__cqGuruNilaiTools={parts,missingOf,checkStudent,checkLoad,leggerModels};
 
 /* ---------- Sidebar ---------- */
 function ensureMenu(){const sb=document.getElementById('sidebar');if(!sb)return;const old=sb.querySelector('[data-cq-guru-nilai]');
- if(!allowed()){if(old)old.remove();return}
+ // Walas mengakses alat ini dari tab Leger Kelas, bukan menu terpisah.
+ if(!allowed()||isWalas()){if(old)old.remove();return}
  if(old){old.classList.toggle('active',isActive());return}
  const item=document.createElement('div');item.className='nav-item'+(isActive()?' active':'');item.dataset.cqGuruNilai='1';item.innerHTML='<span>Download &amp; Cek Nilai</span>';item.onclick=open;sb.appendChild(item)}
-function open(){try{activeModule=MOD}catch(_){}try{if(typeof renderSidebar==='function')renderSidebar()}catch(_){}ensureMenu();const c=document.getElementById('content');if(c)render(c)}
+function open(){if(isWalas()){if(typeof setActiveModule==='function')setActiveModule('leger-kelas');return}try{activeModule=MOD}catch(_){}try{if(typeof renderSidebar==='function')renderSidebar()}catch(_){}ensureMenu();const c=document.getElementById('content');if(c)render(c)}
 window.openGuruNilaiTools=open;
 (function watch(){const sb=document.getElementById('sidebar');if(!sb){document.addEventListener('DOMContentLoaded',watch,{once:true});return}
  new MutationObserver(()=>ensureMenu()).observe(sb,{childList:true});ensureMenu()})();
 
 /* ---------- Halaman ---------- */
-async function render(content){
+async function render(content,embedded=false){
+ const owner=user(),role=norm(owner?.role);
  if(!allowed()){content.textContent='Menu ini untuk guru mapel.';return}
- const mount=String(Date.now())+Math.random();content.dataset.guruNilaiMount=mount;const alive=()=>content.isConnected&&content.dataset.guruNilaiMount===mount&&isActive();
+ if(embedded&&!isWalas()){content.textContent='Menu ini hanya untuk wali kelas.';return}
+ if(!embedded&&isWalas()){content.textContent='Buka tab Cek Deskripsi & Unduh Mapel Saya di Leger Kelas (Walas).';return}
+ // Setiap render mempunyai host tersendiri. Saat tab dilepas atau akun berganti,
+ // hasil request yang terlambat tidak boleh menulis ke halaman baru.
+ const mount=String(Date.now())+Math.random();content.dataset.guruNilaiMount=mount;
+ const alive=()=>content.isConnected&&content.dataset.guruNilaiMount===mount&&user()===owner&&norm(user()?.role)===role&&(embedded?isWalas():isActive());
  content.innerHTML='<div class="card"><span class="spinner"></span> Memuat mapel yang Anda ampu…</div>';
  let boot;try{boot=await api('bootstrap');if(!alive())return}catch(e){if(alive())content.innerHTML=`<div class="card">${esc(e.message)}</div>`;return}
  const list=(boot.assignments||[]).slice().sort((a,b)=>String(a.subject_name).localeCompare(String(b.subject_name),'id')||String(a.class_name).localeCompare(String(b.class_name),'id',{numeric:true}));
@@ -106,5 +114,6 @@ ${cek?`<div class="card wrap"><table><thead><tr><th>Siswa</th><th>Huruf per TP</
  }
  draw();
 }
-window.renderGuruNilaiTools=render;
+window.renderGuruNilaiTools=function(content){return render(content,false)};
+window.renderGuruNilaiToolsEmbedded=function(host){return render(host,true)};
 })();
