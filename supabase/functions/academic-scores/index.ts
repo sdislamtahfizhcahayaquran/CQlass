@@ -269,6 +269,20 @@ async function scorePeriodActive(s:any,yearId:string,semesterNo:number){
  return year?.is_active===true&&semester?.is_active===true;
 }
 
+// Kelas yang diwalikan akun ini pada periode terpilih (tabel report_class_assignments).
+async function loadHomeroomClassIds(supabase: any, account: any, academicYearId: string, semesterNo: number): Promise<string[]> {
+  const teacherId = txt(account.teacher_id);
+  if (!teacherId) return [];
+  const { data, error } = await supabase
+    .from("report_class_assignments")
+    .select("class_id")
+    .eq("homeroom_teacher_id", teacherId)
+    .eq("academic_year_id", academicYearId)
+    .eq("semester_no", semesterNo);
+  if (error) throw error;
+  return [...new Set((data || []).map((x: any) => txt(x.class_id)).filter(Boolean))];
+}
+
 async function loadAssignments(
   supabase: any,
   account: any,
@@ -276,6 +290,7 @@ async function loadAssignments(
   academicYearId: string,
   semesterNo: number,
   onlyId = "",
+  homeroomIds: string[] | null = null,
 ) {
   let query = supabase
     .from("teacher_subject_assignments")
@@ -294,7 +309,12 @@ async function loadAssignments(
 
   if (onlyId) query = query.eq("id", onlyId);
 
-  if (!canBrowseAll(roles)) {
+  // Scope khusus Leger Kelas: hanya kelas yang diwalikan pada periode ini.
+  // Null menjaga semua jalur input nilai lama tetap seperti sebelumnya.
+  if (homeroomIds !== null) {
+    if (!homeroomIds.length) return [];
+    query = query.in("class_id", homeroomIds);
+  } else if (!canBrowseAll(roles)) {
     const teacherId = txt(account.teacher_id);
     if (!teacherId) return [];
     query = query.eq("teacher_id", teacherId);
@@ -355,6 +375,7 @@ async function loadAssignments(
         // Hanya guru pengampu persis yang boleh mengedit nilai.
         // Akademik/Pimpinan/Admin dapat melihat tetapi read-only.
         can_edit: Boolean(
+          homeroomIds === null &&
           currentTeacherId &&
           currentTeacherId === txt(row.teacher_id),
         ),
@@ -378,6 +399,7 @@ async function getAssignment(
   academicYearId: string,
   semesterNo: number,
   assignmentId: string,
+  homeroomIds: string[] | null = null,
 ) {
   const assignments = await loadAssignments(
     supabase,
@@ -386,6 +408,7 @@ async function getAssignment(
     academicYearId,
     semesterNo,
     assignmentId,
+    homeroomIds,
   );
 
   return assignments.find((x: any) => x.id === assignmentId) || null;
@@ -985,6 +1008,27 @@ Deno.serve(async (req: Request) => {
 
     const periodEditable=await scorePeriodActive(supabase,period.year.id,semesterNo);
 
+    // Leger Kelas menggunakan dua action baca khusus. Action input/ubah nilai
+    // tetap menggunakan penugasan guru dan validasi periode semula.
+    const homeroomAction = ["homeroom_bootstrap", "homeroom_load"].includes(action);
+    if (homeroomAction && !roles.includes("walas")) {
+      return json({ success: false, error: "forbidden" }, 403);
+    }
+    const homeroomIds = homeroomAction
+      ? await loadHomeroomClassIds(supabase, account, period.year.id, semesterNo)
+      : null;
+
+    if (action === "homeroom_bootstrap") {
+      const assignments = await loadAssignments(supabase, account, roles, period.year.id, semesterNo, "", homeroomIds);
+      return json({
+        success: true,
+        academic_year: period.year.name,
+        semester_no: semesterNo,
+        homeroom_class_ids: homeroomIds,
+        assignments,
+      });
+    }
+
     // ------------------------------------------------------------------------
     // BOOTSTRAP
     // ------------------------------------------------------------------------
@@ -1024,6 +1068,7 @@ Deno.serve(async (req: Request) => {
       period.year.id,
       semesterNo,
       assignmentId,
+      homeroomIds,
     );
 
     if (!assignment) {
@@ -1038,7 +1083,7 @@ Deno.serve(async (req: Request) => {
     // ------------------------------------------------------------------------
     // LOAD
     // ------------------------------------------------------------------------
-    if (action === "load") {
+    if (action === "load" || action === "homeroom_load") {
       const [roster, objectives] = await Promise.all([
         loadRoster(
           supabase,

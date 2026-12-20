@@ -118,7 +118,7 @@
         });
       }
 
-      // Akademik Walas hanya dua menu: Rapor Kegiatan dan Cetak Rapor.
+      // Rapor & Penilaian Walas: Leger Kelas, kegiatan, penilaian, dan cetak rapor.
       const rapor=academic.items.find(x=>x&&x.id==='rapor');
       removeGroup('akademik-walas');
       if(rapor){
@@ -127,7 +127,10 @@
           id:'akademik-walas',
           label:'Rapor & Penilaian',
           roles:['walas'],
-          items:[activityItem(['walas']),{id:'market-day',label:'Penilaian Market Day',roles:['walas'],built:true,render:async function(content){
+          items:[{id:'leger-kelas',label:'Leger Kelas',roles:['walas'],built:true,render:function(content){
+            if(typeof window.renderWalasClassLeger==='function')return window.renderWalasClassLeger(content);
+            content.textContent='Modul Leger Kelas belum dimuat. Silakan muat ulang halaman.';
+          }},activityItem(['walas']),{id:'market-day',label:'Penilaian Market Day',roles:['walas'],built:true,render:async function(content){
             content.innerHTML='<div class="card"><span class="spinner"></span> Memuat Penilaian Market Day...</div>';
             const mount=content.firstElementChild;
             try{
