@@ -72,6 +72,7 @@ function draw(active){
     <div class="cq-admin-section">Penugasan</div>
     ${button('penugasan','Penugasan Guru',I.task,'openCleanAdminAssignments()')}
     ${button('edit-jadwal','Jadwal Mengajar',I.schedule,'openCleanAdminSchedule()')}
+    ${button('saturday-agenda','Kegiatan Sabtu',I.schedule,'openCleanAdminSaturdayAgenda()')}
     ${button('halaqah','Pembagian Halaqah',I.halaqah,'openCleanAdminHalaqahRoute()')}
     <div class="cq-admin-section">Laporan</div>
     ${button('rapor-readiness','Progres Rapor',I.report,'openCleanAdminRaporReadiness()')}
@@ -104,6 +105,7 @@ window.openCleanAdminMasterTP=function(){if(!isAdmin())return;set('master-tp');t
  c.innerHTML='<div class="cq-ds"><div class="cq-ds-head"><div class="cq-ds-title">Master TP</div></div><div id="cq-admin-tp-upload"></div><iframe class="cq-ds-frame tp" src="master-tp.html?embed=1&v=20261202" title="Master Tujuan Pembelajaran"></iframe></div>';
  const f=c.querySelector('iframe');
  if(typeof window.cqTpUploadPanel==='function')window.cqTpUploadPanel(c.querySelector('#cq-admin-tp-upload'),{onDone:()=>{try{f.contentWindow.location.reload()}catch(_){}}});f.addEventListener('load',()=>{try{const d=f.contentDocument;const x=d.createElement('style');x.textContent='.top,a.back{display:none!important}body{background:#fff!important}.wrap{padding:14px}';d.head.appendChild(x)}catch(_){}})};
+window.openCleanAdminSaturdayAgenda=function(){if(!isAdmin())return;set('saturday-agenda');if(window.openAdminTimesheetMaster)return window.openAdminTimesheetMaster();const script=document.createElement('script');script.src='admin-timesheet-master.js?v=20261220-admin';script.onload=()=>{if(isAdmin())window.openAdminTimesheetMaster?.()};script.onerror=()=>{document.getElementById('content').textContent='Gagal memuat pengaturan Sabtu.'};document.head.appendChild(script)};
 window.openCleanAdminSchedule=function(){if(!isAdmin())return;set('edit-jadwal');window.renderAdminScheduleEditor?.(document.getElementById('content'))};
 window.openCleanAdminUsers=function(){if(!isAdmin())return;set('users');window.renderAdminUsers?.(document.getElementById('content'))};
 window.openCleanAdminRoles=function(){
@@ -186,4 +188,4 @@ setTimeout(takeAdminOwnership,250);
 
 window.__cqAdminSidebarClean=true
 })();
-[['admin-assignments.js?v=20261207-admin1','cq-admin-assignments'],['admin-uks-schedule.js?v=20261207-admin1','cq-admin-uks'],['admin-schedule-editor.js?v=20261207-admin1','cq-admin-schedule'],['admin-halaqah.js?v=20261207-admin1','cq-admin-halaqah'],['input-access-control.js?v=20261216-ringan1','cq-input-access'],['input-access-layout-fix.js?v=20261117-layout2','cq-input-access-layout-fix'],['report-period-control.js?v=20261207-admin1','cq-report-period-direct']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key}]`))return;const s=document.createElement('script');s.src=src;s.setAttribute(`data-${key}`,'1');document.head.appendChild(s)});
+[['admin-assignments.js?v=20261207-admin1','cq-admin-assignments'],['admin-uks-schedule.js?v=20261207-admin1','cq-admin-uks'],['admin-schedule-editor.js?v=20261220-acl','cq-admin-schedule'],['admin-halaqah.js?v=20261207-admin1','cq-admin-halaqah'],['input-access-control.js?v=20261216-ringan1','cq-input-access'],['input-access-layout-fix.js?v=20261117-layout2','cq-input-access-layout-fix'],['report-period-control.js?v=20261207-admin1','cq-report-period-direct']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key}]`))return;const s=document.createElement('script');s.src=src;s.setAttribute(`data-${key}`,'1');document.head.appendChild(s)});

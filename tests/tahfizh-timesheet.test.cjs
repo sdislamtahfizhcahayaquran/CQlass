@@ -32,7 +32,7 @@ function fixture(){return{user_sessions:[{token_hash:require('crypto').createHas
    res=await typed.call({action:'save_activity',work_date:date,start_time:start,end_time:end,activity:'Persiapan materi hafalan',note:'Manual'});assert.equal(res.status,200,JSON.stringify(await res.json()));
  }
  assert.equal(typedDb.writes.length,2);assert(typedDb.writes.every(x=>x.value.teacher_id==='t'&&x.value.activity==='Persiapan materi hafalan'&&x.value.source==='manual'));
- for(const b of [{work_date:'2027-02-06',start_time:'07:00',end_time:'08:00'},{work_date:'2027-02-05',start_time:'15:00',end_time:'16:30'},{work_date:'2027-02-01',start_time:'14:00',end_time:'15:00'},{teacher_id:'other',work_date:'2027-02-05',start_time:'07:00',end_time:'08:00'}]){res=await typed.call({action:'save_activity',activity:'Ditolak',...b});assert.equal(res.status,400)}
+ for(const b of [{work_date:'2027-02-06',start_time:'07:00',end_time:'08:00'},{work_date:'2027-02-05',start_time:'15:00',end_time:'16:30'},{work_date:'2027-02-01',start_time:'14:00',end_time:'15:00'},{teacher_id:'other',work_date:'2027-02-05',start_time:'07:00',end_time:'08:00'}]){res=await typed.call({action:'save_activity',activity:'Ditolak',...b});assert.equal(res.status,b.teacher_id?403:400)}
  assert.equal(typedDb.writes.length,2,'invalid bounds, weekday and other teacher must not write');
  typedRows.teacher_work_schedule_templates=[{academic_year_id:'y',semester_no:2,is_active:true,day_of_week:6,start_time:'07:30',end_time:'12:00',activity_code:'routine'}];
  out=await(await runtime('teacher-work-schedule',typedDb).call({month:'2027-02'})).json();assert(!out.items.some(x=>new Date(x.work_date+'T12:00:00Z').getUTCDay()===6));
@@ -42,3 +42,4 @@ function fixture(){return{user_sessions:[{token_hash:require('crypto').createHas
  typedRows.tahfizh_teacher_assignments=[];res=await typed.call({action:'save_activity',work_date:'2027-02-05',start_time:'07:00',end_time:'08:00',activity:'Bukan Tahfizh'});assert.equal(res.status,400);assert.equal(typedDb.writes.length,2);
  assert.equal(db.writes.length,0);console.log('PASS: null period dates; semester 2 throughout core/badal/schedule; mixed Mapel + Tahfizh; visible KBM; Partner-only remains separate; server overlap rejection; read failure fails closed; Friday manual and weekly patterns; non-Tahfizh Friday unchanged; no production data mutations; mock typed Friday/Saturday saves, work-hour bounds, recurring conflicts and authorization.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+

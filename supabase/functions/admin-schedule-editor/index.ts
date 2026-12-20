@@ -31,7 +31,7 @@ async function authAdmin(s:any,req:Request,b:any){
   const roles=await s.from('user_account_roles').select('role_code,is_active').eq('user_account_id',a.id).eq('is_active',true);
   if(roles.error)return null;
   const ok=(roles.data||[]).some((x:any)=>['admin','akademik','kabid_akademik'].includes(L(x.role_code)));
-  return ok?a:null;
+  return ok?{...a,is_admin:(roles.data||[]).some((x:any)=>L(x.role_code)==="admin")}:null;
 }
 async function context(s:any){
   const unit=await s.from('school_units').select('id,code,name').eq('code','SD').maybeSingle();
@@ -137,8 +137,9 @@ Deno.serve(async(req:Request)=>{
     if(action==='bootstrap')return J({success:true,...await bootstrap(s,c)});
     if(action==='list_conflicts')return J({success:true,...await detectConflicts(s,c)});
     if(action==='list_schedule')return J({success:true,items:await listSchedule(s,c,body)});
-    if(action==='save_schedule'){const out=await saveSchedule(s,c,admin,body);if(!out.ok)return J({success:false,error:out.error,conflict:out.conflict},409);return J({success:true,row:out.row,conflict_summary:(await detectConflicts(s,c)).summary})}
+    if(action==='save_schedule'){if(!admin.is_admin)return J({success:false,error:'admin_only'},403);const out=await saveSchedule(s,c,admin,body);if(!out.ok)return J({success:false,error:out.error,conflict:out.conflict},409);return J({success:true,row:out.row,conflict_summary:(await detectConflicts(s,c)).summary})}
     if(action==='history')return J({success:true,items:await history(s,body)});
     return J({success:false,error:'unknown_action'},400);
   }catch(e){const raw=e instanceof Error?e.message:String(e);const msg=raw.includes('teacher_schedule_conflict')?'teacher_conflict':raw.includes('class_schedule_conflict')?'class_conflict':raw;return J({success:false,error:msg},400)}
 });
+
