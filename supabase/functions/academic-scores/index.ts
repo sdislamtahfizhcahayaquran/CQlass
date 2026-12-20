@@ -1011,12 +1011,18 @@ Deno.serve(async (req: Request) => {
     // Leger Kelas menggunakan dua action baca khusus. Action input/ubah nilai
     // tetap menggunakan penugasan guru dan validasi periode semula.
     const homeroomAction = ["homeroom_bootstrap", "homeroom_load"].includes(action);
-    if (homeroomAction && !roles.includes("walas")) {
-      return json({ success: false, error: "forbidden" }, 403);
-    }
     const homeroomIds = homeroomAction
       ? await loadHomeroomClassIds(supabase, account, period.year.id, semesterNo)
       : null;
+    // Walas dikenali login (auth-user) dari penetapan kelas, bukan dari tabel user_roles.
+    // Maka izin Leger Kelas ditentukan oleh penetapan wali kelas pada periode ini.
+    if (homeroomAction && !homeroomIds?.length) {
+      return json({
+        success: false,
+        error: "not_homeroom",
+        message: "Akun ini belum ditetapkan sebagai wali kelas pada tahun ajaran dan semester terpilih.",
+      }, 403);
+    }
 
     if (action === "homeroom_bootstrap") {
       const assignments = await loadAssignments(supabase, account, roles, period.year.id, semesterNo, "", homeroomIds);
