@@ -74,6 +74,7 @@ function draw(active){
     ${button('edit-jadwal','Jadwal Mengajar',I.schedule,'openCleanAdminSchedule()')}
     ${button('halaqah','Pembagian Halaqah',I.halaqah,'openCleanAdminHalaqahRoute()')}
     <div class="cq-admin-section">Laporan</div>
+    ${button('arsip-data','Arsip Data',I.report,'openCleanAdminArchive()')}
     ${button('rapor-readiness','Progres Rapor',I.report,'openCleanAdminRaporReadiness()')}
     ${button('ranking','Ranking Nilai',I.star,'openCleanAdminRanking()')}
     ${button('laporan-cs','Laporan & Masukan',I.task,'openCleanAdminCsReports()')}
@@ -81,6 +82,7 @@ function draw(active){
   return true
 }
 function set(id){if(id==='penugasan-jadwal')id='penugasan';try{if(id!=='rapor-readiness'&&activeModule==='rapor-progress')activeModule='admin-'+id}catch(_){}window.__cqAdminActive=id;tabBar(id);const s=document.getElementById('sidebar');if(!s||!s.querySelector('.cq-admin-side')){draw(id);return}const nav=navOf(id);s.querySelectorAll('.cq-admin-nav').forEach(function(b){b.classList.toggle('active',b.dataset.adminNav===nav)})}
+window.openCleanAdminArchive=function(){if(!isAdmin())return;set('arsip-data');try{activeModule='arsip-data'}catch(_){}return window.renderCQArchive?.(document.getElementById('content'))};
 window.openCleanAdminPlanning=function(){if(!isAdmin())return;return window.openCleanAdminAssignments()};
 window.openCleanAdminExtracurricular=function(){
   if(!isAdmin())return;set('ekskul');

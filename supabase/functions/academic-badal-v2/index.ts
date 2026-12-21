@@ -5,7 +5,7 @@ const CORS={
   "Access-Control-Allow-Headers":"authorization,apikey,content-type,x-session-token",
   "Access-Control-Allow-Methods":"POST,OPTIONS"
 };
-const AY='2026/2027', SEM=1, UNIT='SD';
+const UNIT='SD';
 const J=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const T=(v:unknown)=>String(v??'').trim();
 const L=(v:unknown)=>T(v).toLowerCase();
@@ -42,9 +42,11 @@ function canUse(a:any){return a?.roles?.some((r:string)=>['admin','akademik','ka
 async function context(s:any){
   const {data:unit}=await s.from('school_units').select('id').eq('code',UNIT).maybeSingle();
   if(!unit)throw new Error('school_unit_not_found');
-  const {data:year}=await s.from('academic_years').select('id,name').eq('school_unit_id',unit.id).eq('name',AY).maybeSingle();
+  const {data:year}=await s.from('academic_years').select('id,name').eq('school_unit_id',unit.id).eq('is_active',true).single();
   if(!year)throw new Error('academic_year_not_found');
-  return {unitId:unit.id,yearId:year.id};
+  const {data:semester,error:se}=await s.from('semesters').select('semester_no,start_date,end_date').eq('academic_year_id',year.id).eq('is_active',true).single();
+  if(se||![1,2].includes(Number(semester?.semester_no)))throw new Error('active_semester_not_found');
+  return {unitId:unit.id,yearId:year.id,semesterNo:Number(semester.semester_no),startDate:semester.start_date,endDate:semester.end_date};
 }
 function todayJakarta(){const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'});const p=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`}
 function isoDow(date:string){const x=new Date(date+'T12:00:00Z').getUTCDay();return x===0?7:x}
@@ -63,11 +65,11 @@ async function bootstrap(s:any,ctx:any,dateRaw:unknown){
   const date=/^\d{4}-\d{2}-\d{2}$/.test(T(dateRaw))?T(dateRaw):todayJakarta();
   const dow=isoDow(date);
   const [slotsQ,teachersQ,classesQ,subjectsQ,subsQ,rolesQ]=await Promise.all([
-    s.from('class_schedule_entries').select('id,class_id,subject_id,subject_name_raw,teacher_id,teacher_name_raw,start_time,end_time,slot_label').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('day_of_week',dow).eq('activity_type','teaching').eq('is_active',true).order('start_time'),
+    s.from('class_schedule_entries').select('id,class_id,subject_id,subject_name_raw,teacher_id,teacher_name_raw,start_time,end_time,slot_label').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('day_of_week',dow).eq('activity_type','teaching').eq('is_active',true).order('start_time'),
     s.from('teachers').select('id,full_name,status,position').order('full_name'),
     s.from('classes').select('id,name'),
     s.from('subjects').select('id,name'),
-    s.from('teacher_substitution_assignments').select('id,work_date,schedule_entry_id,class_id,subject_id,original_teacher_id,substitute_teacher_id,start_time,end_time,reason,status').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',date).eq('status','active'),
+    s.from('teacher_substitution_assignments').select('id,work_date,schedule_entry_id,class_id,subject_id,original_teacher_id,substitute_teacher_id,start_time,end_time,reason,status').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',date).eq('status','active'),
     s.from('user_roles').select('teacher_id,role_code,is_active').eq('is_active',true)
   ]);
   for(const q of [slotsQ,teachersQ,classesQ,subjectsQ,subsQ,rolesQ])if(q.error)throw q.error;
@@ -100,7 +102,8 @@ async function bootstrap(s:any,ctx:any,dateRaw:unknown){
 async function assign(s:any,a:any,ctx:any,b:any){
   const date=T(b.work_date)||todayJakarta(),slotId=T(b.schedule_entry_id),subId=T(b.substitute_teacher_id),reason=T(b.reason);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!slotId||!subId)throw new Error('invalid_input');
-  const {data:slot,error:slotErr}=await s.from('class_schedule_entries').select('id,class_id,subject_id,teacher_id,start_time,end_time').eq('id',slotId).eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).maybeSingle();
+  if(!ctx.startDate||!ctx.endDate||date<ctx.startDate||date>ctx.endDate)throw new Error('archive_read_only');
+  const {data:slot,error:slotErr}=await s.from('class_schedule_entries').select('id,class_id,subject_id,teacher_id,start_time,end_time').eq('id',slotId).eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).maybeSingle();
   if(slotErr)throw slotErr;
   if(!slot||!slot.teacher_id)throw new Error('schedule_not_found');
   if(slot.teacher_id===subId)throw new Error('same_teacher');
@@ -108,17 +111,17 @@ async function assign(s:any,a:any,ctx:any,b:any){
   if(!(boot.teachers||[]).some((t:any)=>String(t.id)===subId))throw new Error('substitute_not_allowed');
   const dow=isoDow(date);
   const [ownQ,subsQ,tahSubsQ]=await Promise.all([
-    s.from('class_schedule_entries').select('id,start_time,end_time').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('day_of_week',dow).eq('teacher_id',subId).eq('activity_type','teaching').eq('is_active',true),
-    s.from('teacher_substitution_assignments').select('id,start_time,end_time,schedule_entry_id').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',date).eq('substitute_teacher_id',subId).eq('status','active'),
-    s.from('tahfizh_substitution_assignments').select('id,start_time,end_time').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',date).eq('substitute_teacher_id',subId).eq('status','active')
+    s.from('class_schedule_entries').select('id,start_time,end_time').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('day_of_week',dow).eq('teacher_id',subId).eq('activity_type','teaching').eq('is_active',true),
+    s.from('teacher_substitution_assignments').select('id,start_time,end_time,schedule_entry_id').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',date).eq('substitute_teacher_id',subId).eq('status','active'),
+    s.from('tahfizh_substitution_assignments').select('id,start_time,end_time').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',date).eq('substitute_teacher_id',subId).eq('status','active')
   ]);
   if(ownQ.error)throw ownQ.error;if(subsQ.error)throw subsQ.error;if(tahSubsQ.error)throw tahSubsQ.error;
   if((ownQ.data||[]).some((x:any)=>overlap(slot.start_time,slot.end_time,x.start_time,x.end_time)))throw new Error('teacher_conflict_schedule');
   if((subsQ.data||[]).some((x:any)=>overlap(slot.start_time,slot.end_time,x.start_time,x.end_time)&&x.schedule_entry_id!==slotId))throw new Error('teacher_conflict_badal');
   if((tahSubsQ.data||[]).some((x:any)=>overlap(slot.start_time,slot.end_time,x.start_time,x.end_time)))throw new Error('teacher_conflict_tahfizh_badal');
-  const {data:existing,error:existingErr}=await s.from('teacher_substitution_assignments').select('id').eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',date).eq('schedule_entry_id',slotId).eq('status','active').maybeSingle();
+  const {data:existing,error:existingErr}=await s.from('teacher_substitution_assignments').select('id').eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',date).eq('schedule_entry_id',slotId).eq('status','active').maybeSingle();
   if(existingErr)throw existingErr;
-  const row={school_unit_id:ctx.unitId,academic_year_id:ctx.yearId,semester_no:SEM,work_date:date,schedule_entry_id:slot.id,class_id:slot.class_id,subject_id:slot.subject_id,original_teacher_id:slot.teacher_id,substitute_teacher_id:subId,start_time:slot.start_time,end_time:slot.end_time,reason:reason||null,status:'active',created_by_account_id:a.account.id,updated_at:new Date().toISOString()};
+  const row={school_unit_id:ctx.unitId,academic_year_id:ctx.yearId,semester_no:ctx.semesterNo,work_date:date,schedule_entry_id:slot.id,class_id:slot.class_id,subject_id:slot.subject_id,original_teacher_id:slot.teacher_id,substitute_teacher_id:subId,start_time:slot.start_time,end_time:slot.end_time,reason:reason||null,status:'active',created_by_account_id:a.account.id,updated_at:new Date().toISOString()};
   const q=existing?s.from('teacher_substitution_assignments').update(row).eq('id',existing.id):s.from('teacher_substitution_assignments').insert(row);
   const {data,error}=await q.select('*').single();if(error)throw error;return data;
 }
@@ -128,7 +131,7 @@ async function edit(s:any,ctx:any,b:any){
   if(!id||!subId)throw new Error('invalid_input');
   const curQ=await s.from('teacher_substitution_assignments')
     .select('id,work_date,schedule_entry_id,class_id,subject_id,original_teacher_id,start_time,end_time,status,substitute_teacher_id')
-    .eq('id',id).eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).maybeSingle();
+    .eq('id',id).eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).maybeSingle();
   if(curQ.error)throw curQ.error;
   const cur=curQ.data;
   if(!cur)throw new Error('badal_not_found');
@@ -141,13 +144,13 @@ async function edit(s:any,ctx:any,b:any){
   const dow=isoDow(cur.work_date);
   const [ownQ,subsQ,tahSubsQ]=await Promise.all([
     s.from('class_schedule_entries').select('id,start_time,end_time')
-      .eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('day_of_week',dow)
+      .eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('day_of_week',dow)
       .eq('teacher_id',subId).eq('activity_type','teaching').eq('is_active',true),
     s.from('teacher_substitution_assignments').select('id,start_time,end_time')
-      .eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',cur.work_date)
+      .eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',cur.work_date)
       .eq('substitute_teacher_id',subId).eq('status','active'),
     s.from('tahfizh_substitution_assignments').select('id,start_time,end_time')
-      .eq('academic_year_id',ctx.yearId).eq('semester_no',SEM).eq('work_date',cur.work_date)
+      .eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo).eq('work_date',cur.work_date)
       .eq('substitute_teacher_id',subId).eq('status','active')
   ]);
   for(const q of [ownQ,subsQ,tahSubsQ])if(q.error)throw q.error;
@@ -168,7 +171,7 @@ async function recap(s:any,ctx:any,b:any){
   const [q,teachersQ,classesQ,subjectsQ,rolesQ]=await Promise.all([
     s.from('teacher_substitution_assignments')
       .select('id,work_date,schedule_entry_id,class_id,subject_id,original_teacher_id,substitute_teacher_id,start_time,end_time,reason,status,created_at,updated_at')
-      .eq('academic_year_id',ctx.yearId).eq('semester_no',SEM)
+      .eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo)
       .gte('work_date',from).lte('work_date',to)
       .order('work_date',{ascending:false}).order('start_time'),
     s.from('teachers').select('id,full_name'),
@@ -198,7 +201,7 @@ async function recap(s:any,ctx:any,b:any){
   })};
 }
 
-async function cancel(s:any,b:any){const id=T(b.id);if(!id)throw new Error('invalid_input');const {error}=await s.from('teacher_substitution_assignments').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error}
+async function cancel(s:any,ctx:any,b:any){const id=T(b.id);if(!id)throw new Error('invalid_input');const {error}=await s.from('teacher_substitution_assignments').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',id).eq('academic_year_id',ctx.yearId).eq('semester_no',ctx.semesterNo);if(error)throw error}
 
 Deno.serve(async(req:Request)=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:CORS});
@@ -210,7 +213,7 @@ Deno.serve(async(req:Request)=>{
     if(action==='bootstrap')return J({success:true,...await bootstrap(s,ctx,body.work_date)});
     if(action==='assign')return J({success:true,row:await assign(s,a,ctx,body)});
     if(action==='edit')return J({success:true,row:await edit(s,ctx,body)});
-    if(action==='cancel'){await cancel(s,body);return J({success:true})}
+    if(action==='cancel'){await cancel(s,ctx,body);return J({success:true})}
     if(action==='recap')return J({success:true,...await recap(s,ctx,body)});
     return J({success:false,error:'action_invalid'},400);
   }catch(e){const msg=e instanceof Error?e.message:String(e);return J({success:false,error:msg},msg==='forbidden'?403:400)}

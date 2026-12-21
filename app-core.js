@@ -899,7 +899,7 @@ const MODULE_GROUPS = [
           if(typeof window.renderAcademicRankingReport==='function') return window.renderAcademicRankingReport(c);
           c.innerHTML='<div class="card">Modul Ranking sedang dimuat. Silakan buka kembali menu ini.</div>';
         } },
-      { id: 'laporan-unduh',  label: 'Unduh Rekap',          roles: ['pimpinan'],         built: false }
+      { id: 'laporan-unduh', label: 'Arsip Data', roles: ['pimpinan'], built: true, render: c=>window.renderCQArchive?.(c) }
     ]
   }
 ];
