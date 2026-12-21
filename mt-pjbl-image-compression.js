@@ -7,7 +7,7 @@
 
   function isTargetInput(input){
     if(!(input instanceof HTMLInputElement) || input.type !== 'file') return false;
-    if(input.id === 'foto-profil-input') return false;
+    if(input.id === 'foto-profil-input' || input.id === 'pj-photo') return false; // Modul PjBL mengompresi sendiri, jangan kompres dua kali.
     const accept = String(input.accept || '').toLowerCase();
     if(accept && !accept.includes('image')) return false;
 
