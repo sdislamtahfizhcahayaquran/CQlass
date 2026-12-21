@@ -3,7 +3,7 @@
   "private": true,
   "description": "CQlass SDIT Cahaya Qur'an. Situs statis (GitHub Pages); package.json ini hanya untuk menjalankan tes di komputer.",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
     "exceljs": "4.4.0",
