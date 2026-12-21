@@ -79,7 +79,11 @@ begin
   'teacher_substitution_assignments','tahfizh_substitution_assignments','tahfizh_monthly_uploads',
   'tahfizh_ukj_participants','tahfizh_ukj_scores','extracurricular_assessments',
   'extracurricular_external_students','extracurricular_external_assessments',
-  'school_activity_matrix_marks','activity_events','school_lp_targets','tahfizh_monthly_progress'
+  'school_activity_matrix_marks','activity_events','school_lp_targets','tahfizh_monthly_progress',
+  'attendance_report_finalization','attendance_report_source_selection','market_day_reports','pjbl_timeline',
+  'pramuka_assessments','tahfizh_pts_reports','tahfizh_student_followups','tahfizh_student_progress','tahfizh_ukj_requests',
+  'extracurricular_invoices','extracurricular_nonparticipants','extracurricular_raw_entries','extracurricular_status_overrides',
+  'school_activity_sessions','school_calendar_events','class_effective_days','report_config'
  ] loop
   if not exists(select 1 from information_schema.columns where table_schema='public' and table_name=t and column_name='academic_year_id')
     or not exists(select 1 from information_schema.columns where table_schema='public' and table_name=t and column_name='semester_no')
