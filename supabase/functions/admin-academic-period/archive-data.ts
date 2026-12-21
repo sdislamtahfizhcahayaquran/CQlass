@@ -14,7 +14,9 @@ export const CATALOG:Record<string,Spec[]>={
   spec("Log PjBL","pjbl_logs","id,class_id,week_no,logged_at,planned_activity,actual_activity,obstacle,suggestion,recorded_by_name,weekly_score,photo_path"),
   spec("Nilai PjBL","pjbl_weekly_scores","class_id,student_id,week_no,score,recorded_at,recorded_by_name",["class_id","student_id","week_no"]),
   spec("Badal Mapel","teacher_substitution_assignments","id,class_id,subject_id,work_date,original_teacher_id,substitute_teacher_id,start_time,end_time,reason,status"),
-  spec("RPP","rpp_submissions","id,teacher_id,class_id,subject_id,original_filename,uploaded_at,upload_status,content_status",["id"],{scope:"classDate",date:"uploaded_at"})
+  spec("RPP","rpp_submissions","id,teacher_id,class_id,subject_id,original_filename,storage_bucket,storage_path,mime_type,file_size,uploaded_at,upload_status,content_status",["id"],{scope:"classDate",date:"uploaded_at"}),
+  spec("Target LP","school_lp_targets","id,grade_level,subject_id,week_no,period_label,period_start,period_end,target_type,target_text,require_rpp,is_active"),
+  spec("Timeline PjBL","pjbl_timeline","id,grade_level,week_no,date_text,project_name,phase,activity,is_school_agenda")
  ],
  kesiswaan:[
   spec("Daftar Siswa","student_enrollments","student_id,class_id,is_active",["student_id","class_id"]),
@@ -25,7 +27,9 @@ export const CATALOG:Record<string,Spec[]>={
   spec("Pelanggaran dan Terlambat","discipline_incidents","id,student_id,class_id,incident_date,category,violation_name,points,note,recorded_by_name,is_deleted",["id"],{scope:"classDate",date:"incident_date"}),
   spec("Masalah Siswa","student_case_notes","id,student_id,class_id,incident_date,category,attention_level,main_problem,summary,final_suggestion,status,student_affairs_follow_up,is_deleted",["id"],{scope:"classDate",date:"incident_date"}),
   spec("Catatan Kesiswaan","student_affairs_records","id,student_id,class_id,record_type,record_date,title,description,follow_up,status,is_deleted",["id"],{scope:"classDate",date:"record_date"}),
-  spec("Prestasi","student_achievements","id,student_id,class_id,achievement_date,achievement_name,competition_name,level,rank_title,category,status,is_deleted",["id"],{scope:"classDate",date:"achievement_date"})
+  spec("Prestasi","student_achievements","id,student_id,class_id,achievement_date,achievement_name,competition_name,level,rank_title,category,status,is_deleted",["id"],{scope:"classDate",date:"achievement_date"}),
+  spec("Finalisasi Kehadiran","attendance_report_finalization","id,class_id,student_id,period_start,period_end,present_count,late_count,sick_count,excused_count,unexcused_count,validation_status,note,validated_at"),
+  spec("Sumber Kehadiran","attendance_report_source_selection","id,class_id,period_start,period_end,source_mode,selected_at")
  ],
  quran:[
   spec("Daftar Siswa","student_enrollments","student_id,class_id,is_active",["student_id","class_id"]),
@@ -33,7 +37,12 @@ export const CATALOG:Record<string,Spec[]>={
   spec("Laporan Bulanan","tahfizh_monthly_reports","id,student_id,class_id,period_start,period_end,target_bulan,pencapaian_akhir,juz,tilawah_bbq",["id"],{scope:"classRange",date:"period_start",end:"period_end"}),
   spec("Peserta UKJ","tahfizh_ukj_participants","id,student_id,class_id,exam_type,juz,status,attempts,note"),
   spec("Nilai UKJ","tahfizh_ukj_scores","id,student_id,class_id,exam_type,juz,tanggal,penguji_name,predikat,keputusan_penguji,catatan"),
-  spec("Badal Tahfizh","tahfizh_substitution_assignments","id,class_id,work_date,original_teacher_id,substitute_name,substitute_type,start_time,end_time,reason,status")
+  spec("Badal Tahfizh","tahfizh_substitution_assignments","id,class_id,work_date,original_teacher_id,substitute_name,substitute_type,start_time,end_time,reason,status"),
+  spec("Progres Tahfizh","tahfizh_student_progress","id,student_id,class_id,period_type,target_lp,surah_awal,bt,bp,surat_akhir,juz,kuadran,tilawah,hal,ukj,keterangan"),
+  spec("Progres Bulanan","tahfizh_monthly_progress","id,student_id,class_id,report_month,target_lp,surah_awal,bt,bp,surat_akhir,juz,kuadran,tilawah,hal,ukj,keterangan,teacher_name"),
+  spec("Laporan PTS","tahfizh_pts_reports","id,student_id,class_id,period_type,guru_halaqah,materi_hafalan,lp_tahfizh,realisasi_saat_ini,prestasi_tahfizh,jumlah_surat,jumlah_baris,jumlah_ayat,jumlah_baris_lp,persentase,mengikuti_kenaikan_juz"),
+  spec("Tindak Lanjut","tahfizh_student_followups","id,student_id,status,issue,action_plan,kabid_note,followup_date"),
+  spec("Permintaan UKJ","tahfizh_ukj_requests","id,student_id,class_id,request_status,requested_at,scheduled_date,teacher_note,kabid_note,completed_at")
  ],
  kegiatan:[
   spec("Daftar Siswa","student_enrollments","student_id,class_id,is_active",["student_id","class_id"]),
@@ -41,7 +50,15 @@ export const CATALOG:Record<string,Spec[]>={
   spec("Ekskul Eksternal","extracurricular_external_students","id,student_id,activity_name,institution_name,is_active"),
   spec("Nilai Ekskul Eksternal","extracurricular_external_assessments","id,student_id,external_student_id,assessment_period,activity_grade,skill_grade,competition_grade"),
   spec("Kegiatan Sekolah","school_activity_matrix_marks","class_id,student_id,activity_code,participated,grade,updated_at",["class_id","student_id","activity_code"]),
-  spec("Agenda Kegiatan","activity_events","id,category,planned_date,actual_date,scope_label,status,report_filled_at")
+  spec("Agenda Kegiatan","activity_events","id,category,planned_date,actual_date,scope_label,status,report_filled_at"),
+  spec("Market Day","market_day_reports","id,class_id,data,status,version,updated_at"),
+  spec("Nilai Pramuka","pramuka_assessments","id,student_id,class_id,grade,version,updated_at"),
+  spec("Sesi Kegiatan","school_activity_sessions","id,activity_code,class_id,session_date,notes"),
+  spec("Kalender Kegiatan","school_calendar_events","id,start_date,end_date,title,category,affects_school_day,school_day_override,notes,is_active"),
+  spec("Invoice Ekskul","extracurricular_invoices","id,invoice_no,extracurricular_id,extracurricular_name,date_from,date_to,total,snapshot,status,created_at,voided_at"),
+  spec("Siswa Tidak Ikut Ekskul","extracurricular_nonparticipants","id,student_id,notes,updated_at"),
+  spec("Status Ekskul","extracurricular_status_overrides","id,student_id,status,activity_name,notes,updated_at"),
+  spec("Data Impor Ekskul","extracurricular_raw_entries","id,extracurricular_name,coach_name,group_label,student_name,class_name,status,issue_detail,matched_extracurricular_id,matched_student_id,processed_at")
  ],
  hrd:[
   spec("Jam Mengajar","teacher_timesheet_teaching_entries","teacher_id,work_date,jp",["id"],{scope:"teacherDate",date:"work_date"}),
