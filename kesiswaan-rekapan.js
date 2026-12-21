@@ -320,7 +320,7 @@
     try{
       const range={start_date:S.from,end_date:S.to};
       const [report,schedule,timesheet,homeroom]=await Promise.all([
-        post({action:'report',...range}),
+        post({action:'report_export',...range,end_date:S.to>today()?today():S.to}),
         postUks({action:'schedule',...range}),
         post({action:'timesheet_recap',...range}),
         request(HOMEROOM_RPC,{p_token:token()}).catch(()=>({homerooms:{}}))
