@@ -136,7 +136,7 @@
     const d=S.data||{},classes=d.classes||[],roster=d.roster||[],att=d.attendance||[],rw=d.rewards||[],vi=d.violations||[],uks=d.uks||[];
     return classes.map(c=>{
       const cid=String(c.id),students=roster.filter(x=>String(x.class_id)===cid),a=att.filter(x=>String(x.class_id)===cid),r=rw.filter(x=>String(x.class_id)===cid),v=vi.filter(x=>String(x.class_id)===cid);
-      return{...c,walas:String((S.homerooms||{})[cid]||'').trim()||'Belum ditetapkan',students,a,r,v,uks};
+      return{...c,walas:String((S.homerooms||{})[cid]||'').trim()||(S.homeroomsUnavailable?'Data walas gagal dimuat':'Belum ditetapkan'),students,a,r,v,uks};
     }).sort((a,b)=>Number(a.grade_level)-Number(b.grade_level)||String(a.name).localeCompare(String(b.name),'id',{numeric:true}));
   }
   function dateKey(value){return String(value||'').slice(0,10)}
@@ -158,6 +158,7 @@
     return coverageCell(days,days.filter(d=>!recorded.has(d)));
   }
   function uksCoverage(row,days){
+    if(Number(row.grade_level)<=3&&(S.homeroomsUnavailable||!S.homerooms?.[String(row.id)]))return '<span class="krek-status na">Data walas belum tersedia</span>';
     const duties=days.map(date=>({date,...uksDailyState(row,date)})).filter(day=>day.applicable);
     if(!duties.length)return '<span class="krek-status na">Tidak ada jadwal</span>';
     const missing=duties.filter(day=>!day.done).map(day=>day.date);
@@ -284,7 +285,7 @@
     arr.filter(x=>String(x.student_id)===String(key)).forEach(x=>{const k=labeler(x)||'Lainnya';out[k]=(out[k]||0)+1});
     return Object.entries(out).sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'id'));
   }
-  function attLabel(x){const s=String(x.status||'').toLowerCase();if(/hadir|present/.test(s))return'Hadir';if(/sakit|sick/.test(s))return'Sakit';if(/izin|excused/.test(s))return'Izin';if(/alpha|alpa|unexcused|tanpa/.test(s))return'Alfa';return x.status||'Lainnya'}
+  function attLabel(x){const s=String(x.status||'').trim().toLowerCase();if(/^(telat|terlambat|late)$/.test(s))return'Terlambat';if(/^(hadir|present)$/.test(s))return'Hadir';if(/^(sakit|sick)$/.test(s))return'Sakit';if(/^(alpha|alpa|alfa|unexcused|tanpa keterangan)$/.test(s))return'Alfa';if(/^(izin|excused)$/.test(s))return'Izin';return 'Lainnya'}
   function openDetail(classId){
     const row=classRows().find(x=>String(x.id)===String(classId));if(!row)return;
     S.selected=row;
@@ -323,25 +324,25 @@
         post({action:'report_export',...range,end_date:S.to>today()?today():S.to}),
         postUks({action:'schedule',...range}),
         post({action:'timesheet_recap',...range}),
-        request(HOMEROOM_RPC,{p_token:token()}).catch(()=>({homerooms:{}}))
+        request(HOMEROOM_RPC,{p_token:token()}).catch(()=>({homerooms:null}))
       ]);
-      if(loadId!==S.loadId)return;
+      if(loadId!==S.loadId||!body.isConnected)return;
       S.data=report;
-      S.homerooms=homeroom.homerooms||{};
+      S.homerooms=homeroom.homerooms||{};S.homeroomsUnavailable=homeroom.homerooms===null;
       S.uksSchedule=schedule.schedule||[];
       S.uksStatuses=schedule.duty_statuses||[];
       S.timesheet=timesheet.rows||[];
       renderTable();
     }catch(e){
-      if(loadId!==S.loadId)return;
+      if(loadId!==S.loadId||!body.isConnected)return;
       body.innerHTML='<div class="krek-error"><b>Rekapan belum dapat dimuat.</b><br>'+E(e.message||'Gagal memuat data.')+'</div>';
     }
   }
   function render(content){
     if(!isKesiswaan()){content.innerHTML='<div class="krek-error">Menu ini khusus Kabid Kesiswaan.</div>';return}
     css();ensureModal();const t=today();if(!S.to){S.to=t;S.from=t.slice(0,8)+'01'}
-    content.innerHTML=`<div class="krek"><h1>REKAPAN</h1><div class="krek-sub">Pilih rentang tanggal untuk melihat kelengkapan setiap tugas. Kehadiran, Kedisiplinan, dan Reward dihitung Senin–Jumat. Timesheet dihitung Senin–Sabtu. UKS mengikuti jadwal petugas kelas 1–3. Tanggal mendatang tidak dihitung.</div><div class="krek-filter"><div class="krek-field"><label>Dari tanggal</label><input id="krek-from" type="date" value="${E(S.from)}"></div><div class="krek-field"><label>Sampai tanggal</label><input id="krek-to" type="date" value="${E(S.to)}"></div><button type="button" class="krek-btn" id="krek-apply">Tampilkan</button></div><div id="krek-body"></div></div>`;
-    document.getElementById('krek-apply').addEventListener('click',()=>{const f=document.getElementById('krek-from').value,t2=document.getElementById('krek-to').value;if(!f||!t2||f>t2){S.loadId++;document.getElementById('krek-body').innerHTML='<div class="krek-error">Rentang tanggal tidak valid.</div>';return}S.from=f;S.to=t2;load()});
+    content.innerHTML=`<div class="krek"><h1>REKAPAN</h1><div class="krek-sub">Pilih rentang tanggal untuk melihat kelengkapan setiap tugas. Kehadiran, Kedisiplinan, dan Reward dihitung Senin–Jumat. Timesheet dihitung Senin–Sabtu. UKS mengikuti jadwal petugas kelas 1–3. Tanggal mendatang tidak dapat dipilih. Perhitungan sementara mengikuti hari kerja; libur khusus kalender sekolah belum dikecualikan.</div><div class="krek-filter"><div class="krek-field"><label>Dari tanggal</label><input id="krek-from" type="date" max="${E(t)}" value="${E(S.from)}"></div><div class="krek-field"><label>Sampai tanggal</label><input id="krek-to" type="date" max="${E(t)}" value="${E(S.to)}"></div><button type="button" class="krek-btn" id="krek-apply">Tampilkan</button></div><div id="krek-body"></div></div>`;
+    document.getElementById('krek-apply').addEventListener('click',()=>{const f=document.getElementById('krek-from').value,t2=document.getElementById('krek-to').value;if(!f||!t2||f>t2||t2>today()){S.loadId++;document.getElementById('krek-body').innerHTML='<div class="krek-error">Rentang tanggal tidak valid atau melebihi hari ini.</div>';return}S.from=f;S.to=t2;load()});
     load();
   }
   window.renderKesiswaanRekapan=render;
