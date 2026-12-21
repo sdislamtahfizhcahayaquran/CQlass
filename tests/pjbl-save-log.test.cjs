@@ -15,6 +15,7 @@ function table(name){const f={name,filters:[],op:'select',payload:null,conflict:
   else if(name==='report_class_assignments')data=[{class_id:C,homeroom_teacher_id:'t1'}];
   else if(name==='school_units')data={id:'u1'};
   else if(name==='academic_years')data={id:Y,name:'2026/2027'};
+  else if(name==='semesters')data={semester_no:1};
   else if(name==='classes')data=[{id:C,name:'2B Banin',grade_level:2,is_active:true}];
   else if(name==='pjbl_timeline')data=[{week_no:3,activity:'Rencana'}];
   else if(name==='teachers')data={full_name:'M. Faris'};
@@ -31,12 +32,16 @@ const call=async body=>{const r=await handler(new Request('https://x/pjbl',{meth
 (async()=>{
  // Minggu 3 sudah punya log impor sheet_master (source_ref lain): simpan harus memperbarui baris itu.
  logs=[{id:'old',class_id:C,academic_year_id:Y,semester_no:1,week_no:3,source_system:'sheet_master',source_ref:'sheet:2B:3',photo_path:'p.jpg',actual_activity:'lama',updated_at:'2026-11-01'}];calls=[];
- let r=await call({action:'save_log',class_id:C,week_no:3,actual_activity:'Membuat poster',obstacle:'t'});
+ let r=await call({action:'save_log',academic_year:'2026/2027',semester_no:1,class_id:C,week_no:3,actual_activity:'Membuat poster',obstacle:'t'});
  assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(logs.length,1,'no duplicate row');assert.equal(logs[0].actual_activity,'Membuat poster');assert.equal(logs[0].source_ref,`cqlass:${C}:${Y}:1:3`);
  assert(calls.some(f=>f.name==='pjbl_logs'&&f.op==='update'),'existing log updated by id');
  // Minggu baru tanpa log: tetap disisipkan (upsert).
- calls=[];r=await call({action:'save_log',class_id:C,week_no:4,actual_activity:'Presentasi',photo_base64:'aGVsbG8=',photo_mime:'image/jpeg'});
+ calls=[];r=await call({action:'save_log',academic_year:'2026/2027',semester_no:1,class_id:C,week_no:4,actual_activity:'Presentasi',photo_base64:'aGVsbG8=',photo_mime:'image/jpeg'});
  assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(logs.length,2);assert(calls.some(f=>f.name==='pjbl_logs'&&f.op==='upsert'));
+ // Tab semester lama tidak boleh menyimpan ke periode aktif yang berbeda.
+ calls=[];r=await call({action:'save_log',academic_year:'2026/2027',semester_no:2,class_id:C,week_no:3,actual_activity:'Tidak boleh tersimpan'});
+ assert.equal(r.status,409,JSON.stringify(r.body));assert.equal(r.body.error,'period_changed');
+ assert.equal(logs.length,2);assert(!calls.some(f=>['update','upsert','insert','delete'].includes(f.op)));
  // Error database tampil dengan pesan aslinya, bukan "internal_error".
  const src2=fs.readFileSync('supabase/functions/pjbl/index.ts','utf8');assert(src2.includes('function errMessage(e:any)'));
  console.log('PASS pjbl save_log: updates existing (sheet_master) log instead of duplicate insert; new week still inserted; readable errors.');

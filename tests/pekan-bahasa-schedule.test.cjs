@@ -5,7 +5,7 @@ const {stripTypeScriptTypes}=require('node:module');
 const crypto=require('node:crypto').webcrypto;
 function backend(username='dila',category='PEKAN_BAHASA'){
  let handler;
- const event={id:'event',category,scope_label:'Banat',pic_text:null,planned_date:'2026-10-02',status:'TERJADWAL'};
+ const event={id:'event',category,academic_year_id:'y',semester_no:1,scope_label:'Banat',pic_text:null,planned_date:'2026-10-02',status:'TERJADWAL'};
  const tables={user_sessions:[{token_hash:require('node:crypto').createHash('sha256').update('session').digest('hex'),user_account_id:'u',expires_at:'2099-01-01'}],user_accounts:[{id:'u',teacher_id:'t',username,status:'AKTIF'}],user_roles:username==='head'?[{teacher_id:'t',role_code:'pimpinan',is_active:true}]:[],academic_years:[{id:'y',name:'2026/2027',is_active:true}],semesters:[{academic_year_id:'y',semester_no:1,is_active:true}],activity_events:[event],classes:[{id:'a',name:'4A Banat',is_active:true},{id:'b',name:'4B Banat',is_active:true},{id:'c',name:'4A Banin',is_active:true}],student_enrollments:[{student_id:'s',class_id:'a',academic_year_id:'y',semester_no:1,is_active:true}],students:[{id:'s',full_name:'Siswa'}]};
  class Q{
   constructor(name){this.name=name;this.filters=[];this.one=false;this.patch=null;}
@@ -29,6 +29,7 @@ test('scope preview is read-only, filters roster, validates scope and denies oth
  assert.equal((await backend('dila','TASMI').call({action:'preview_scope',scope_label:'Banat'})).status,403);
  const detail=await b.call({action:'detail'});assert.ok(detail.scope_options.includes('Kelas 4A Banat'));
 });
+test('past semester event cannot be edited or previewed against active roster',async()=>{const b=backend();b.event.semester_no=2;const old=JSON.stringify(b.event);for(const action of ['save_event','preview_scope']){const r=await b.call({action,status:'TERLAKSANA',scope_label:'Kelas 4A Banat',pic_text:'blocked'});assert.equal(r.status,409);assert.equal(r.error,'archive_read_only')}assert.equal(JSON.stringify(b.event),old)});
 function ui(username='dila',edit=true){
  const {JSDOM}=require('jsdom');const dom=new JSDOM('<div id="content"></div>',{url:'https://test',runScripts:'outside-only'}),w=dom.window;
  Object.assign(w,{SUPABASE_URL:'https://test',SUPABASE_PUBLISHABLE_KEY:'public',currentUser:{username,role:'guru'},getAuthToken:()=> 'session',escapeHtml:v=>String(v).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;'),showToast(){},renderSidebar(){},MODULES:[],MODULE_GROUPS:[]});
