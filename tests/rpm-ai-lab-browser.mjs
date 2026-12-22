@@ -5,11 +5,12 @@ import {createRequire} from 'node:module';
 import {mock} from '../supabase/functions/rpm-ai-lab/lab.mjs';
 
 const require=createRequire(import.meta.url);
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+let chromium;
+if(process.env.PLAYWRIGHT_MODULE) ({chromium}=require(process.env.PLAYWRIGHT_MODULE));
 const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const fixtureHTML='<html><body><aside id="sidebar"></aside><main id="content"></main></body></html>';
 const response={success:true,mode:'simulation',output:mock(),usage:{requests:0,input_tokens:0,output_tokens:0}};
-test('RPM Beta browser: Admin menu, read-only TP, fixed mock, quiz, downloads, live lock, denied and guru roles', async()=>{
+test('RPM Beta browser: Admin menu, read-only TP, fixed mock, quiz, downloads, live lock, denied and guru roles', {skip:!chromium?'Run the dedicated workflow / set PLAYWRIGHT_MODULE to run Chromium checks':false}, async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
   const context=await browser.newContext({acceptDownloads:true});
