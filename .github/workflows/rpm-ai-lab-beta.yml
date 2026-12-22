@@ -30,6 +30,10 @@ jobs:
           node --check admin-rpm-ai-lab.js
           node --check admin-sidebar-clean.js
           node --test tests/rpm-ai-lab.test.mjs tests/rpm-ai-lab-endpoint.test.mjs
+      - name: Existing CQlass regression suite
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit
+          npm test
       - name: Install browser test dependencies (no school data or credentials)
         run: |
           npm install --prefix "$RUNNER_TEMP/rpm-browser" --no-save --no-package-lock --ignore-scripts --no-audit playwright@1.57.0
