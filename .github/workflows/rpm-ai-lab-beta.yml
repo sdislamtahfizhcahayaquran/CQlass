@@ -33,7 +33,8 @@ jobs:
       - name: Existing CQlass regression suite
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --no-audit
-          npm test
+          shopt -s globstar nullglob
+          node --test tests/**/*.test.js tests/**/*.test.mjs tests/**/*.test.cjs tests/**/test-*.js tests/**/test-*.mjs tests/**/test-*.cjs
       - name: Install browser test dependencies (no school data or credentials)
         run: |
           npm install --prefix "$RUNNER_TEMP/rpm-browser" --no-save --no-package-lock --ignore-scripts --no-audit playwright@1.57.0
