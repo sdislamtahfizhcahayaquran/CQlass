@@ -1,0 +1,42 @@
+name: RPM AI Lab Beta checks
+
+on:
+  pull_request:
+    paths:
+      - 'admin-rpm-ai-lab.js'
+      - 'admin-sidebar-clean.js'
+      - 'index.html'
+      - 'supabase/functions/rpm-ai-lab/**'
+      - 'tests/rpm-ai-lab*'
+      - '.github/workflows/rpm-ai-lab-beta.yml'
+  push:
+    branches: [rpm-ai-lab-admin-sandbox]
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --check admin-rpm-ai-lab.js
+          node --check admin-sidebar-clean.js
+          node --test tests/rpm-ai-lab.test.mjs tests/rpm-ai-lab-endpoint.test.mjs
+      - name: Existing CQlass regression suite
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit
+          shopt -s globstar nullglob
+          node --test tests/**/*.test.js tests/**/*.test.mjs tests/**/*.test.cjs tests/**/test-*.js tests/**/test-*.mjs tests/**/test-*.cjs
+      - name: Install browser test dependencies (no school data or credentials)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rpm-browser" --no-save --no-package-lock --ignore-scripts --no-audit playwright@1.57.0
+          "$RUNNER_TEMP/rpm-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/rpm-browser/node_modules/playwright" node --test tests/rpm-ai-lab-browser.mjs
