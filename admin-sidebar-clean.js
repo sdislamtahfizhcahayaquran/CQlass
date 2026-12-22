@@ -69,7 +69,7 @@ function draw(active){
     ${button('students','Data Siswa',I.students,'openCleanAdminStudents()')}
     ${button('users','Guru & Pengguna',I.users,'openCleanAdminUsers()')}
     ${button('master-tp','Master TP',I.tp,'openCleanAdminMasterTP()')}
-    ${button('rpm-ai-lab','RPM AI Lab',I.tp,'openCleanAdminRpmAiLab()')}
+    ${button('rpm-ai-lab','RPM AI Lab Beta',I.tp,'openCleanAdminRpmAiLab()')}
     <div class="cq-admin-section">Penugasan</div>
     ${button('penugasan','Penugasan Guru',I.task,'openCleanAdminAssignments()')}
     ${button('edit-jadwal','Jadwal Mengajar',I.schedule,'openCleanAdminSchedule()')}
