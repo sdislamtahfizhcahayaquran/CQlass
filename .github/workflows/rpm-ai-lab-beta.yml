@@ -1,0 +1,35 @@
+name: RPM AI Lab Beta checks
+
+on:
+  pull_request:
+    paths:
+      - 'admin-rpm-ai-lab.js'
+      - 'admin-sidebar-clean.js'
+      - 'index.html'
+      - 'supabase/functions/rpm-ai-lab/**'
+      - 'tests/rpm-ai-lab*'
+      - '.github/workflows/rpm-ai-lab-beta.yml'
+  push:
+    branches: [rpm-ai-lab-admin-sandbox]
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --check admin-rpm-ai-lab.js
+          node --check admin-sidebar-clean.js
+          node --test tests/rpm-ai-lab.test.mjs tests/rpm-ai-lab-endpoint.test.mjs
+      - name: Install browser test dependencies (no school data or credentials)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: node --test tests/rpm-ai-lab-browser.mjs
