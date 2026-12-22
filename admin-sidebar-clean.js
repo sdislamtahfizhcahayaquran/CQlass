@@ -69,6 +69,7 @@ function draw(active){
     ${button('students','Data Siswa',I.students,'openCleanAdminStudents()')}
     ${button('users','Guru & Pengguna',I.users,'openCleanAdminUsers()')}
     ${button('master-tp','Master TP',I.tp,'openCleanAdminMasterTP()')}
+    ${button('rpm-ai-lab','RPM AI Lab',I.tp,'openCleanAdminRpmAiLab()')}
     <div class="cq-admin-section">Penugasan</div>
     ${button('penugasan','Penugasan Guru',I.task,'openCleanAdminAssignments()')}
     ${button('edit-jadwal','Jadwal Mengajar',I.schedule,'openCleanAdminSchedule()')}
@@ -100,6 +101,7 @@ window.openCleanAdminDashboard=function(){
 };
 window.openCleanAdminMaster=function(){if(!isAdmin())return;set('data-master');window.renderAdminMasterData?.(document.getElementById('content'))};
 window.openAdminDataMaster=window.openCleanAdminMaster;
+window.openCleanAdminRpmAiLab=function(){if(!isAdmin())return;set('rpm-ai-lab');try{activeModule='admin-rpm-ai-lab'}catch(_){}window.renderAdminRpmAiLab?.(document.getElementById('content'))};
 window.openCleanAdminMasterTP=function(){if(!isAdmin())return;set('master-tp');try{if(typeof activeModule!=='undefined')activeModule='master-tp'}catch(_){}const c=document.getElementById('content');if(!c)return;dsCss();
  c.innerHTML='<div class="cq-ds"><div class="cq-ds-head"><div class="cq-ds-title">Master TP</div></div><div id="cq-admin-tp-upload"></div><iframe class="cq-ds-frame tp" src="master-tp.html?embed=1&v=20261202" title="Master Tujuan Pembelajaran"></iframe></div>';
  const f=c.querySelector('iframe');

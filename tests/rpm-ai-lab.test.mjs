@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {isAdmin,validateInput,parseResponse,mock,prompt} from '../supabase/functions/rpm-ai-lab/lab.mjs';
+test('explicit active Admin only',()=>{assert.equal(isAdmin({status:'aktif'},[{role_code:'admin',is_active:true}]),true);for(const roles of [[],[{role_code:'guru',is_active:true}],[{role_code:'admin',is_active:false}],null])assert.equal(isAdmin({status:'aktif',username:'admin'},roles),false);assert.equal(isAdmin({status:'nonaktif'},[{role_code:'admin',is_active:true}]),false)});
+test('mock contains 15 slides and 5 playable questions',()=>{const m=mock();assert.equal(m.slides.length,15);assert.equal(m.quiz.length,5);assert.ok(m.rpm.includes('60 menit'));assert.deepEqual(parseResponse({content:[{type:'thinking',thinking:'ignore'},{type:'text',text:JSON.stringify(m)}]}),m)});
+test('reject truncated or malformed response',()=>{assert.throws(()=>parseResponse({stop_reason:'max_tokens'}));assert.throws(()=>parseResponse({content:[{type:'text',text:'{}'}]}))});
+test('validates fields and fixes duration',()=>{const b={grade:4,subject:'Matematika',topic:'Diagram',lp:'LP simulasi',tp:'TP simulasi',atp:'ATP simulasi',conditions:'Data agregat simulasi',duration:99};assert.equal(validateInput(b).duration,60);assert.ok(prompt(validateInput(b)).includes('15 slide'));assert.throws(()=>validateInput({...b,grade:7}));assert.throws(()=>validateInput({...b,tp:''}))});
