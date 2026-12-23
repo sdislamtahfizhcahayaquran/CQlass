@@ -96,14 +96,13 @@ window.renderAdminRpmAiLab=function(root){
      <label class="rl-wide">TP dari CQlass<select id="rl-tp-select" disabled></select></label>
      <p class="rl-note rl-wide" id="rl-context" role="status">Memuat penugasan…</p>
      <label class="rl-wide">Tujuan pembelajaran<textarea id="rl-tp" rows="2" readonly></textarea></label>
-     <label class="rl-wide">Materi dari TP<input id="rl-topic" readonly placeholder="Terisi setelah TP dipilih"></label><label class="rl-wide">Bahasa keluaran<select id="rl-language"><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ar">Arab</option><option value="id_en">Indonesia + Inggris</option><option value="id_ar">Indonesia + Arab</option></select></label>
+     <label class="rl-wide">Bahasa keluaran<select id="rl-language"><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ar">Arab</option><option value="id_en">Indonesia + Inggris</option><option value="id_ar">Indonesia + Arab</option></select></label>
     </div>
     <details class="rl-extra"><summary>Tambahkan konteks pembelajaran</summary><div class="rl-grid">
      <label>LP / target mingguan<textarea id="rl-lp" rows="3"></textarea></label>
      <label>ATP<textarea id="rl-atp" rows="3"></textarea></label>
      
     </div></details>
-    <label class="rl-extra">Arahan diferensiasi (opsional)<textarea id="rl-conditions" rows="3" maxlength="1900" placeholder="Contoh: gunakan tabel sederhana untuk siswa yang perlu pendampingan dan soal perbandingan untuk pengayaan."></textarea></label>
     <fieldset class="rl-outputs"><legend>Materi pendamping</legend>
      <div class="rl-output-grid">
       <label><input type="checkbox" value="lkpd" data-extra><span>LKPD</span></label>
@@ -113,6 +112,7 @@ window.renderAdminRpmAiLab=function(root){
      </div>
     </fieldset>
     <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Saya hanya memakai data latihan tanpa identitas siswa.</label>
+    <label class="rl-extra">Chat untuk AI (opsional)<textarea id="rl-conditions" rows="3" maxlength="1900" placeholder="Contoh: buat dua tingkat latihan dan gunakan contoh dari lingkungan sekolah."></textarea></label>
     <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button><button type="button" id="rl-live" disabled>Buat dengan AI</button></div>
     <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p><p id="rl-live-help" class="rl-note" aria-live="polite" hidden></p>
    </div>
@@ -189,7 +189,7 @@ window.renderAdminRpmAiLab=function(root){
    const version=++revision;
    const rows=subjectRows().filter(row=>String(row.grade_level)===$('class').value);
    selected=rows[0]||null;
-   items=[];$('tp').value='';$('topic').value='';
+   items=[];$('tp').value='';
    options('tp-select',[],'Pilih TP');
    resetPreview();
    if(!selected){context('Pilih guru, mapel, dan tingkat kelas.');return}
@@ -206,10 +206,11 @@ window.renderAdminRpmAiLab=function(root){
      context(items.length?'TP diambil dari Master TP CQlass.':'Belum ada TP aktif untuk penugasan ini.');
    }catch(e){if(version===revision)context('TP gagal dimuat: '+e.message)}
  }
+ const selectedTp=()=>items.find(x=>String(x.id)===$('tp-select').value);
+ const topic=()=>selectedTp()?.topic?.trim()||$('tp').value.trim();
  function selectTp(){
-   const item=items.find(x=>String(x.id)===$('tp-select').value);
+   const item=selectedTp();
    $('tp').value=item?.description||'';
-   $('topic').value=item?.topic?.trim()||$('tp').value.trim();
    resetPreview();
  }
  function selectSubject(){
@@ -232,14 +233,14 @@ window.renderAdminRpmAiLab=function(root){
  for(const id of ['lp','atp','conditions','language'])$(id).oninput=resetPreview;
  page.querySelectorAll('[data-extra]').forEach(el=>el.onchange=resetPreview);
  function payload(){
-   return {language:$('language').value,extras:[...page.querySelectorAll('[data-extra]:checked')].map(el=>el.value),grade:selected.grade_level,subject:selected.subject_name,topic:$('topic').value.trim().slice(0,200),lp:$('lp').value,tp:$('tp').value,atp:$('atp').value,conditions:$('conditions').value.trim()?'Arahan diferensiasi: '+$('conditions').value.trim():'',confirm_simulated_data:$('confirm').checked};
+   return {language:$('language').value,extras:[...page.querySelectorAll('[data-extra]:checked')].map(el=>el.value),grade:selected.grade_level,subject:selected.subject_name,topic:topic().slice(0,200),lp:$('lp').value,tp:$('tp').value,atp:$('atp').value,conditions:$('conditions').value.trim()?'Arahan pembelajaran: '+$('conditions').value.trim():'',confirm_simulated_data:$('confirm').checked};
  }
  $('preview').onclick=()=>{
    if(!valid())return;
    const input=payload();
    const doc=$('document');
    const title=document.createElement('h3');
-   title.textContent=$('topic').value;
+   title.textContent=topic();
    const list=document.createElement('dl');
    const sections=[
      ['Penugasan','Kelas '+selected.grade_level+' · '+input.subject],
@@ -248,7 +249,7 @@ window.renderAdminRpmAiLab=function(root){
      ['Alur Pertemuan','Pembukaan, kegiatan inti, dan penutup · total 60 menit'],
      ['Ayat atau Hadis','Rujukan akan dicari saat AI dijalankan.']
    ];
-   if(input.conditions)sections.splice(3,0,['Diferensiasi',$('conditions').value.trim()]);
+   if(input.conditions)sections.splice(3,0,['Arahan untuk AI',$('conditions').value.trim()]);
    sections.forEach(([label,value])=>{
      const term=document.createElement('dt'), description=document.createElement('dd');
      term.textContent=label;description.textContent=value;list.append(term,description);
