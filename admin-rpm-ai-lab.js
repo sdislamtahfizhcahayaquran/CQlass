@@ -91,7 +91,8 @@ window.renderAdminRpmAiLab=function(root){
     <div class="rl-grid">
      <label>Guru pengampu<select id="rl-teacher" disabled></select></label>
      <label>Mata pelajaran<select id="rl-subject" disabled></select></label>
-     <label>Tingkat kelas<select id="rl-class" disabled></select></label>
+     <label id="rl-class-choice" hidden>Kelas<select id="rl-class" disabled></select></label>
+     <label id="rl-class-fixed">Kelas<input id="rl-class-display" value="—" readonly></label>
      <label>Semester aktif<input id="rl-sem" readonly></label>
      <label class="rl-wide">TP dari CQlass<select id="rl-tp-select" disabled></select></label>
      <p class="rl-note rl-wide" id="rl-context" role="status">Memuat penugasan…</p>
@@ -201,7 +202,10 @@ window.renderAdminRpmAiLab=function(root){
  }
  function selectSubject(){
    const grades=[...new Set(subjectRows().map(row=>Number(row.grade_level)))].sort((a,b)=>a-b);
-   options('class',grades.map(grade=>[grade,'Kelas '+grade]),'Pilih tingkat kelas');
+   options('class',grades.map(grade=>[grade,'Kelas '+grade]),'Pilih kelas');
+   $('class-choice').hidden=grades.length<2;
+   $('class-fixed').hidden=grades.length>=2;
+   $('class-display').value=grades.length===1?'Kelas '+grades[0]:'—';
    selectClass();
  }
  function selectTeacher(){
