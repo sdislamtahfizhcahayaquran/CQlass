@@ -68,7 +68,16 @@ window.renderAdminRpmAiLab=function(root){
  @media(max-width:1050px){.rpm-lab .rl-nav{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}}
  @media(max-width:850px){.rpm-lab .rl-work{grid-template-columns:minmax(0,1fr)}.rpm-lab .rl-paper{min-height:230px}}
  @media(max-width:530px){.rpm-lab .rl-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.rpm-lab .rl-nav button{min-height:61px}.rpm-lab .rl-hero{padding:17px}}
-</style>
+ .rpm-lab .rl-outputs{margin:18px 0 0;padding:0;border:0;min-inline-size:0}
+ .rpm-lab .rl-outputs legend{margin-bottom:8px;padding:0;color:#173a28;font-size:14px;font-weight:750}
+ .rpm-lab .rl-output-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .rpm-lab .rl-output-grid label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;background:#fff;border:1px solid #d6e1d9;border-radius:9px;cursor:pointer}
+ .rpm-lab .rl-output-grid label:has(input:checked){border-color:#478060;background:#edf5ec;color:#174c32}
+ .rpm-lab .rl-output-grid input,.rpm-lab .rl-confirm input{flex:0 0 16px;width:16px;height:16px;min-height:0;margin:0;accent-color:#246645}
+ .rpm-lab .rl-output-grid span{overflow-wrap:anywhere}
+ .rpm-lab .rl-confirm{gap:8px;align-items:flex-start;line-height:1.4}
+ @media(max-width:345px){.rpm-lab .rl-output-grid{grid-template-columns:1fr}}
+ </style>
  <div class="rpm-lab">
   <header class="rl-hero"><div><h1>Buat Materi Pembelajaran</h1><p>CQ AI</p></div><span class="rl-badge">Uji coba admin</span></header>
   <nav class="rl-nav" aria-label="Fitur CQ AI"><button type="button" data-view="rpm" aria-current="true" aria-controls="rl-rpm" style="--tile:#e4f1df;--tone:#357a44"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span><span>Rencana Pembelajaran</span></button>
@@ -94,13 +103,15 @@ window.renderAdminRpmAiLab=function(root){
      <label>ATP<textarea id="rl-atp" rows="3"></textarea></label>
      <label class="rl-wide">Kondisi kelas<textarea id="rl-conditions" rows="3" placeholder="Contoh: siswa perlu latihan membaca tabel."></textarea></label>
     </div></details>
-    <fieldset class="rl-extra"><legend>Keluaran tambahan</legend><div class="rl-kpis">
-     <label class="rl-confirm"><input type="checkbox" value="lkpd" data-extra> LKPD</label>
-     <label class="rl-confirm"><input type="checkbox" value="assessment" data-extra> Asesmen</label>
-     <label class="rl-confirm"><input type="checkbox" value="slides" data-extra> PowerPoint</label>
-     <label class="rl-confirm"><input type="checkbox" value="quiz" data-extra> Game</label>
-    </div></fieldset>
-    <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke OpenRouter.</label>
+    <fieldset class="rl-outputs"><legend>Materi pendamping</legend>
+     <div class="rl-output-grid">
+      <label><input type="checkbox" value="lkpd" data-extra><span>LKPD</span></label>
+      <label><input type="checkbox" value="assessment" data-extra><span>Asesmen</span></label>
+      <label><input type="checkbox" value="slides" data-extra><span>PowerPoint</span></label>
+      <label><input type="checkbox" value="quiz" data-extra><span>Game edukasi</span></label>
+     </div>
+    </fieldset>
+    <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Saya hanya memakai data latihan tanpa identitas siswa.</label>
     <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button><button type="button" id="rl-live" disabled>Buat dengan AI</button></div>
     <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p>
    </div>
@@ -123,7 +134,7 @@ window.renderAdminRpmAiLab=function(root){
     <p class="rl-note rl-extra" id="rl-status" role="status">Memeriksa akses server…</p>
     <details class="rl-extra rl-usage"><summary>Status dan penggunaan API</summary>
      <div class="rl-kpis"><span>Request <b id="rl-requests">0</b></span><span>Token masuk <b id="rl-in">0</b></span><span>Token keluar <b id="rl-out">0</b></span></div>
-     <p class="rl-note">Pemakaian sesi ini. <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener noreferrer">Lihat kuota OpenRouter</a>.</p>
+     <p class="rl-note">Pemakaian sesi ini.</p>
     </details>
    </div>
   </section><div id="rl-result" aria-live="polite"></div>
@@ -318,6 +329,6 @@ window.renderAdminRpmAiLab=function(root){
  function gameHtml(quiz){const data=JSON.stringify(quiz).replace(/</g,'\\u003c');return '<!doctype html><meta charset="utf-8"><title>Game RPM</title><style>body{font:20px Arial;margin:4%;background:#e8f4f1;color:#173b39}button{display:block;margin:12px;padding:14px;background:#0a6e6e;color:white;border:0;border-radius:9px}</style><h1>Game Pembelajaran</h1><main></main><script>const qs='+data+';let i=0,score=0;const m=document.querySelector("main");function draw(){m.replaceChildren();const q=qs[i];if(!q){m.textContent="Skor "+score+"/"+qs.length;return}const p=document.createElement("p");p.textContent=q.question;m.append(p);q.options.forEach((o,n)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(n===q.answer)score++;m.replaceChildren();const p=document.createElement("p");p.textContent=(n===q.answer?"Benar! ":"Coba lagi lain kali. ")+q.explanation;m.append(p);const next=document.createElement("button");next.textContent="Lanjut";next.onclick=()=>{i++;draw()};m.append(next)};m.append(b)})}draw();<\/script>'}
  async function run(action){if(busy||!enabled||!active()||(action==='generate'&&(!live||!$('confirm').checked||!valid())))return;busy=true;setButtons();status('Memproses…');$('result').replaceChildren();try{const p=action==='mock'?{}:payload();const d=await call(action,p);usage(d.usage);show(d,p.language);status('Selesai'+(d.duration_ms?' · '+Math.round(d.duration_ms/1000)+' detik':''))}catch(e){usage(e.usage);status('Gagal: '+e.message)}finally{busy=false;setButtons()}}
  $('mock').onclick=()=>run('mock');$('live').onclick=()=>run('generate');
- call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'OpenRouter siap digunakan':d.reason==='live_disabled'?'AI dijeda oleh pengaturan server':d.reason==='secret_missing'?'Secret OPENROUTER_API_KEY belum terbaca di proyek Supabase':'AI live belum aktif');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
+ call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'AI siap digunakan':d.reason==='live_disabled'?'AI dijeda oleh pengaturan server':d.reason==='secret_missing'?'API AI belum terhubung':'AI live belum aktif');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
 };
 })();
