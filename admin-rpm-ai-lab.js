@@ -1,7 +1,5 @@
 (function(){
 'use strict';
-// Beta release is simulation-only until production authorization tests pass.
-const BETA_SIMULATION_ONLY=true;
 const admin=()=>{try{return String(currentUser?.role).toLowerCase()==='admin'}catch{return false}};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const download=(name,content,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name+'.'+(type==='text/html'?'html':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -64,9 +62,9 @@ window.renderAdminRpmAiLab=function(root){
  .rpm-lab .rl-doc dd{margin:0 0 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
  .rpm-lab #rl-proposal-output{max-height:none;background:transparent;padding:0}
  .rpm-lab .rl-raw{margin-top:10px}
- .rpm-lab #rl-simulation[data-output="slides"] [data-output-section]:not([data-output-section="slides"]),
- .rpm-lab #rl-simulation[data-output="assessment"] [data-output-section]:not([data-output-section="assessment"]),
- .rpm-lab #rl-simulation[data-output="game"] [data-output-section]:not([data-output-section="game"]){display:none}
+ .rpm-lab #rl-result[data-output="slides"] [data-output-section]:not([data-output-section="slides"]),
+ .rpm-lab #rl-result[data-output="assessment"] [data-output-section]:not([data-output-section="assessment"]),
+ .rpm-lab #rl-result[data-output="game"] [data-output-section]:not([data-output-section="game"]){display:none}
  @media(max-width:1050px){.rpm-lab .rl-nav{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}}
  @media(max-width:850px){.rpm-lab .rl-work{grid-template-columns:minmax(0,1fr)}.rpm-lab .rl-paper{min-height:230px}}
  @media(max-width:530px){.rpm-lab .rl-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.rpm-lab .rl-nav button{min-height:61px}.rpm-lab .rl-hero{padding:17px}}
@@ -89,14 +87,22 @@ window.renderAdminRpmAiLab=function(root){
      <label class="rl-wide">TP dari CQlass<select id="rl-tp-select" disabled></select></label>
      <p class="rl-note rl-wide" id="rl-context" role="status">Memuat penugasan…</p>
      <label class="rl-wide">Tujuan pembelajaran<textarea id="rl-tp" rows="2" readonly></textarea></label>
-     <label class="rl-wide">Materi<input id="rl-topic" placeholder="Topik pertemuan"></label>
+     <label class="rl-wide">Materi<input id="rl-topic" placeholder="Topik pertemuan"></label><label class="rl-wide">Bahasa keluaran<select id="rl-language"><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ar">Arab</option><option value="id_en">Indonesia + Inggris</option><option value="id_ar">Indonesia + Arab</option></select></label>
     </div>
     <details class="rl-extra"><summary>Tambahkan konteks pembelajaran</summary><div class="rl-grid">
      <label>LP / target mingguan<textarea id="rl-lp" rows="3"></textarea></label>
      <label>ATP<textarea id="rl-atp" rows="3"></textarea></label>
      <label class="rl-wide">Kondisi kelas<textarea id="rl-conditions" rows="3" placeholder="Contoh: siswa perlu latihan membaca tabel."></textarea></label>
     </div></details>
-    <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button></div>
+    <fieldset class="rl-extra"><legend>Keluaran tambahan</legend><div class="rl-kpis">
+     <label class="rl-confirm"><input type="checkbox" value="lkpd" data-extra> LKPD</label>
+     <label class="rl-confirm"><input type="checkbox" value="assessment" data-extra> Asesmen</label>
+     <label class="rl-confirm"><input type="checkbox" value="slides" data-extra> PowerPoint</label>
+     <label class="rl-confirm"><input type="checkbox" value="quiz" data-extra> Game</label>
+    </div></fieldset>
+    <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke Olagon.</label>
+    <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button><button type="button" id="rl-live" disabled>Buat dengan AI</button></div>
+    <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p>
    </div>
    <div class="rl-card rl-paper"><h2>Pratinjau Draf RPM</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
     <p class="rl-note rl-placeholder rl-extra" id="rl-request-empty">Pilih penugasan dan TP, lalu isi materi.</p>
@@ -118,10 +124,9 @@ window.renderAdminRpmAiLab=function(root){
     <details class="rl-extra rl-usage"><summary>Status dan penggunaan API</summary>
      <div class="rl-kpis"><span>Request <b id="rl-requests">0</b></span><span>Token masuk <b id="rl-in">0</b></span><span>Token keluar <b id="rl-out">0</b></span></div>
      <p class="rl-note">Pemakaian sesi ini. <a href="https://gateway.olagon.com/dashboard" target="_blank" rel="noopener noreferrer">Lihat kuota Olagon</a>.</p>
-     <div ${BETA_SIMULATION_ONLY?'hidden':''}><label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke Olagon.</label><button type="button" id="rl-live" disabled>Generate dengan Olagon</button></div>
     </details>
-   </div><div id="rl-result"></div>
-  </section>
+   </div>
+  </section><div id="rl-result" aria-live="polite"></div>
  </div>`;
  const page=root.querySelector('.rpm-lab'), $=id=>page.querySelector('#rl-'+id);
  const viewButtons=[...page.querySelectorAll('[data-view]')];
@@ -131,14 +136,16 @@ window.renderAdminRpmAiLab=function(root){
    const view=button.dataset.view;
    const panelName=view==='rpm'||view==='proposal'?view:'simulation';
    panels.forEach(panel=>{panel.hidden=panel.dataset.panel!==panelName});
+   $('result').hidden=view==='proposal';
+   if(view==='rpm')delete $('result').dataset.output;
    if(panelName==='simulation'){
      $('simulation-title').textContent=button.textContent.trim()+' · Contoh';
-     $('simulation').dataset.output=view;
+     $('result').dataset.output=view;
    }
  }));
- let output=null, live=false, busy=false, enabled=false, items=[], assignments=[], selected=null, semester=null, revision=0, count={requests:0,input_tokens:0,output_tokens:0};
+ let live=false, busy=false, enabled=false, items=[], assignments=[], selected=null, semester=null, revision=0, count={requests:0,input_tokens:0,output_tokens:0};
  const active=()=>admin()&&page.isConnected;
- const status=t=>{if(active())$('status').textContent=t};
+ const status=t=>{if(active()){$('status').textContent=t;$('live-status').textContent=t}};
  const setButtons=()=>{if(!active())return;$('mock').disabled=busy||!enabled;$('live').disabled=busy||!live||!$('confirm').checked||!valid();$('preview').disabled=busy||!valid()};
  function usage(u){if(!u)return;for(const k in count)count[k]+=Number(u[k])||0;if(active()){$('requests').textContent=count.requests;$('in').textContent=count.input_tokens;$('out').textContent=count.output_tokens}}
  $('confirm').onchange=setButtons;
@@ -190,9 +197,10 @@ window.renderAdminRpmAiLab=function(root){
  $('subject').onchange=selectSubject;
  $('class').onchange=selectClass;
  $('tp-select').onchange=selectTp;
- for(const id of ['topic','lp','atp','conditions'])$(id).oninput=resetPreview;
+ for(const id of ['topic','lp','atp','conditions','language'])$(id).oninput=resetPreview;
+ page.querySelectorAll('[data-extra]').forEach(el=>el.onchange=resetPreview);
  function payload(){
-   return {grade:selected.grade_level,subject:selected.subject_name,topic:$('topic').value.trim(),lp:$('lp').value,tp:$('tp').value,atp:$('atp').value,conditions:$('conditions').value,confirm_simulated_data:$('confirm').checked};
+   return {language:$('language').value,extras:[...page.querySelectorAll('[data-extra]:checked')].map(el=>el.value),grade:selected.grade_level,subject:selected.subject_name,topic:$('topic').value.trim(),lp:$('lp').value,tp:$('tp').value,atp:$('atp').value,conditions:$('conditions').value,confirm_simulated_data:$('confirm').checked};
  }
  $('preview').onclick=()=>{
    if(!valid())return;
@@ -204,6 +212,7 @@ window.renderAdminRpmAiLab=function(root){
    const list=document.createElement('dl');
    const sections=[
      ['Penugasan',selected.class_name+' · '+input.subject],
+     ['Bahasa keluaran',$('language').selectedOptions[0].textContent],
      ['Tujuan Pembelajaran',input.tp],
      ['Alur Pertemuan','Pembukaan, kegiatan inti, dan penutup · total 60 menit'],
      ['Ayat atau Hadis','Rujukan akan dicari saat AI dijalankan.']
@@ -241,19 +250,74 @@ window.renderAdminRpmAiLab=function(root){
    selectTeacher();
    if(!assignments.length)context('Belum ada penugasan mengajar pada semester aktif.');
  }).catch(e=>context('Penugasan gagal dimuat: '+e.message));
- function show(d){if(!active())return;output=d.output;const el=$('result');el.innerHTML='<div class="rl-card"><h2>'+ (d.mode==='simulation'?'Hasil simulasi tetap: Diagram Batang IV':'Hasil AI · perlu validasi guru')+'</h2><p><button data-action="text">Unduh RPM + LKPD + asesmen (.txt)</button><button data-action="slides">Unduh slide HTML 16:9</button><button data-action="game">Unduh game HTML</button></p><h3>RPM</h3><pre></pre><h3>LKPD</h3><pre></pre><h3>Asesmen & rubrik</h3><pre></pre><h3>Rancangan slide</h3><ol></ol><h3>Pratinjau game</h3><div class="rl-quiz"></div></div>';const pre=el.querySelectorAll('pre');['rpm','lkpd','assessment'].forEach((k,i)=>pre[i].textContent=output[k]);el.querySelector('ol').innerHTML=output.slides.map(s=>'<li><b>'+esc(s.title)+'</b> — '+esc(s.body)+'<br><small>Visual: '+esc(s.visual)+'</small></li>').join('');const sectionNames=['rpm','lkpd','assessment','slides','game'];
-   [...el.querySelectorAll('h3')].forEach((heading,i)=>{
-     heading.dataset.outputSection=sectionNames[i];
-     const content=heading.nextElementSibling;
-     if(content)content.dataset.outputSection=sectionNames[i];
+ async function powerPoint(slides,language){
+   const url='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+   if(!window.PptxGenJS&&typeof window.pptxgen!=='function'){
+     await new Promise((resolve,reject)=>{
+       const script=document.createElement('script');
+       script.src=url;script.onload=resolve;
+       script.onerror=()=>{script.remove();reject(Error('Pustaka PowerPoint gagal dimuat.'))};
+       document.head.append(script);
+     });
+   }
+   const PowerPoint=window.PptxGenJS||window.pptxgen;
+   const ppt=new PowerPoint();
+   ppt.layout='LAYOUT_WIDE';ppt.author='SD Islam Tahfizh Cahaya Qur’an';
+   const rtl=language==='ar', align=rtl?'right':'left';
+   slides.forEach((item,i)=>{
+     const slide=ppt.addSlide();slide.background={color:'F5F7EF'};
+     slide.addText(item.title,{x:.75,y:.65,w:11.8,h:1.4,fontSize:32,bold:true,color:'18523B',align,rtlMode:rtl,fit:'shrink'});
+     slide.addText(item.body,{x:.75,y:2.25,w:11.8,h:4,fontSize:23,color:'17352D',align,rtlMode:rtl,valign:'top',fit:'shrink'});
+     slide.addText(String(i+1),{x:11.7,y:6.8,w:.7,h:.3,align:'right',fontSize:11,color:'526960'});
+     slide.addNotes(item.visual);
    });
-   let qi=0,score=0;
- function quiz(){const q=output.quiz[qi],box=el.querySelector('.rl-quiz');box.replaceChildren();if(!q){box.textContent='Skor '+score+'/'+output.quiz.length;return}const p=document.createElement('p');p.textContent=q.question;box.append(p);q.options.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{if(!active())return;if(i===q.answer)score++;qi++;quiz()};box.append(b)})}quiz();
- el.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(!active())return;const action=b.dataset.action;if(action==='text')download('RPM-LKPD-Asesmen',[output.rpm,output.lkpd,output.assessment].join('\n\n'),'text/plain;charset=utf-8');if(action==='slides')download('RPM-Slide-16x9','<!doctype html><meta charset="utf-8"><title>RPM Slide</title><style>body{margin:0;background:#dcebe7;font:24px Arial}section{box-sizing:border-box;width:min(100%,1280px);aspect-ratio:16/9;background:white;margin:16px auto;padding:6%;break-after:page;display:flex;flex-direction:column;justify-content:center}h1{color:#0a6e6e}@media print{section{margin:0;width:100%;break-after:page}}</style>'+output.slides.map(s=>'<section><h1>'+esc(s.title)+'</h1><p>'+esc(s.body)+'</p><small>Visual: '+esc(s.visual)+'</small></section>').join(''),'text/html');if(action==='game')download('RPM-Game',gameHtml(output.quiz),'text/html')});
+   await ppt.writeFile({fileName:'CQ-AI-Slide-Pembelajaran.pptx'});
+ }
+ function show(d,language){
+   if(!active())return;
+   const o=d.output, el=$('result');
+   el.innerHTML='<div class="rl-card"><h2>'+(d.mode==='simulation'?'Contoh · Diagram Batang':'Hasil AI · tinjau sebelum digunakan')+'</h2></div>';
+   const card=el.firstElementChild;
+   const section=(key,label,exportAction)=>{
+     const block=document.createElement('section');block.dataset.outputSection=key;
+     const heading=document.createElement('h3');heading.textContent=label;block.append(heading);
+     const actions=document.createElement('div');actions.className='rl-actions';
+     const button=document.createElement('button');button.type='button';button.textContent=exportAction.label;
+     button.onclick=async()=>{button.disabled=true;try{await exportAction.run()}catch(e){status(e.message)}finally{button.disabled=false}};
+     actions.append(button);block.append(actions);card.append(block);
+     return block;
+   };
+   for(const [key,label] of [['rpm','RPM'],['lkpd','LKPD'],['assessment','Asesmen dan Rubrik']]){
+     if(!o[key])continue;
+     const block=section(key,label,{label:'Unduh '+label,run:()=>download('CQ-AI-'+key,o[key],'text/plain;charset=utf-8')});
+     const pre=document.createElement('pre');pre.dir='auto';pre.textContent=o[key];block.append(pre);
+   }
+   if(o.slides){
+     const block=section('slides','Slide Pembelajaran',{label:'Unduh PowerPoint (.pptx)',run:()=>powerPoint(o.slides,language)});
+     const list=document.createElement('ol');
+     list.innerHTML=o.slides.map(item=>'<li dir="auto"><b>'+esc(item.title)+'</b> — '+esc(item.body)+'</li>').join('');
+     block.append(list);
+   }
+   if(o.quiz){
+     const block=section('game','Game Edukasi',{label:'Unduh Game (.html)',run:()=>download('CQ-AI-Game',gameHtml(o.quiz),'text/html')});
+     const box=document.createElement('div');box.className='rl-quiz';block.append(box);
+     let index=0,score=0;
+     function quiz(){
+       box.replaceChildren();
+       const item=o.quiz[index];
+       if(!item){box.textContent='Skor '+score+'/'+o.quiz.length;return}
+       const q=document.createElement('p');q.dir='auto';q.textContent=item.question;box.append(q);
+       item.options.forEach((option,i)=>{
+         const button=document.createElement('button');button.type='button';button.textContent=option;
+         button.onclick=()=>{if(i===item.answer)score++;index++;quiz()};box.append(button);
+       });
+     }
+     quiz();
+   }
  }
  function gameHtml(quiz){const data=JSON.stringify(quiz).replace(/</g,'\\u003c');return '<!doctype html><meta charset="utf-8"><title>Game RPM</title><style>body{font:20px Arial;margin:4%;background:#e8f4f1;color:#173b39}button{display:block;margin:12px;padding:14px;background:#0a6e6e;color:white;border:0;border-radius:9px}</style><h1>Game Pembelajaran</h1><main></main><script>const qs='+data+';let i=0,score=0;const m=document.querySelector("main");function draw(){m.replaceChildren();const q=qs[i];if(!q){m.textContent="Skor "+score+"/"+qs.length;return}const p=document.createElement("p");p.textContent=q.question;m.append(p);q.options.forEach((o,n)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(n===q.answer)score++;m.replaceChildren();const p=document.createElement("p");p.textContent=(n===q.answer?"Benar! ":"Coba lagi lain kali. ")+q.explanation;m.append(p);const next=document.createElement("button");next.textContent="Lanjut";next.onclick=()=>{i++;draw()};m.append(next)};m.append(b)})}draw();<\/script>'}
- async function run(action){if(busy||!enabled||!active()||(action==='generate'&&(!live||!$('confirm').checked||!valid())))return;busy=true;setButtons();status('Memproses…');$('result').replaceChildren();try{const p=action==='mock'?{}:payload();const d=await call(action,p);usage(d.usage);show(d);status('Selesai'+(d.duration_ms?' · '+Math.round(d.duration_ms/1000)+' detik':''))}catch(e){usage(e.usage);status('Gagal: '+e.message)}finally{busy=false;setButtons()}}
+ async function run(action){if(busy||!enabled||!active()||(action==='generate'&&(!live||!$('confirm').checked||!valid())))return;busy=true;setButtons();status('Memproses…');$('result').replaceChildren();try{const p=action==='mock'?{}:payload();const d=await call(action,p);usage(d.usage);show(d,p.language);status('Selesai'+(d.duration_ms?' · '+Math.round(d.duration_ms/1000)+' detik':''))}catch(e){usage(e.usage);status('Gagal: '+e.message)}finally{busy=false;setButtons()}}
  $('mock').onclick=()=>run('mock');$('live').onclick=()=>run('generate');
- call('status').then(d=>{if(!active())return;enabled=true;live=!BETA_SIMULATION_ONLY&&d.live;status(live?'Server terhubung · live tersedia':'Server terhubung · simulasi saja');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
+ call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'Olagon siap digunakan':'AI live belum aktif · gunakan simulasi atau konfigurasi secret di Supabase');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
 };
 })();
