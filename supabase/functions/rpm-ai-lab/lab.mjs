@@ -1,5 +1,5 @@
-export const MODEL = 'claude-sonnet-4-6';
-export const ENDPOINT = 'https://gateway.olagon.com/anthropic/v1/messages';
+export const MODEL = 'openai/gpt-4.1-mini';
+export const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 export const isAdmin = (account, roles) => !!account && ['aktif','active'].includes(String(account.status).toLowerCase()) && Array.isArray(roles) && roles.some(r => r.is_active === true && String(r.role_code || r.role).trim().toLowerCase() === 'admin');
 const LANGUAGES={id:'Bahasa Indonesia',en:'English',ar:'العربية',id_en:'Bahasa Indonesia dan English, sajikan keduanya',id_ar:'Bahasa Indonesia dan العربية, sajikan keduanya'};
 const OPTIONAL_OUTPUTS=['lkpd','assessment','slides','quiz'];
@@ -40,8 +40,10 @@ export function validateOutput(v,extras=OPTIONAL_OUTPUTS) {
  return Object.fromEntries(keys.map(k=>[k,v[k]]));
 }
 export function parseResponse(data,extras) {
- if(data.stop_reason==='max_tokens') throw Error('output_truncated');
- const text=(data.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');
+ const choice=data.choices?.[0];
+ if(choice?.finish_reason==='length') throw Error('output_truncated');
+ const text=choice?.message?.content;
+ if(typeof text!=='string'||!text.trim())throw Error('empty_output');
  return validateOutput(JSON.parse(text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'')),extras);
 }
 export function mock() {

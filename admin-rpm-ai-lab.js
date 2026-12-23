@@ -100,7 +100,7 @@ window.renderAdminRpmAiLab=function(root){
      <label class="rl-confirm"><input type="checkbox" value="slides" data-extra> PowerPoint</label>
      <label class="rl-confirm"><input type="checkbox" value="quiz" data-extra> Game</label>
     </div></fieldset>
-    <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke Olagon.</label>
+    <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke OpenRouter.</label>
     <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button><button type="button" id="rl-live" disabled>Buat dengan AI</button></div>
     <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p>
    </div>
@@ -123,7 +123,7 @@ window.renderAdminRpmAiLab=function(root){
     <p class="rl-note rl-extra" id="rl-status" role="status">Memeriksa akses server…</p>
     <details class="rl-extra rl-usage"><summary>Status dan penggunaan API</summary>
      <div class="rl-kpis"><span>Request <b id="rl-requests">0</b></span><span>Token masuk <b id="rl-in">0</b></span><span>Token keluar <b id="rl-out">0</b></span></div>
-     <p class="rl-note">Pemakaian sesi ini. <a href="https://gateway.olagon.com/dashboard" target="_blank" rel="noopener noreferrer">Lihat kuota Olagon</a>.</p>
+     <p class="rl-note">Pemakaian sesi ini. <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener noreferrer">Lihat kuota OpenRouter</a>.</p>
     </details>
    </div>
   </section><div id="rl-result" aria-live="polite"></div>
@@ -318,6 +318,6 @@ window.renderAdminRpmAiLab=function(root){
  function gameHtml(quiz){const data=JSON.stringify(quiz).replace(/</g,'\\u003c');return '<!doctype html><meta charset="utf-8"><title>Game RPM</title><style>body{font:20px Arial;margin:4%;background:#e8f4f1;color:#173b39}button{display:block;margin:12px;padding:14px;background:#0a6e6e;color:white;border:0;border-radius:9px}</style><h1>Game Pembelajaran</h1><main></main><script>const qs='+data+';let i=0,score=0;const m=document.querySelector("main");function draw(){m.replaceChildren();const q=qs[i];if(!q){m.textContent="Skor "+score+"/"+qs.length;return}const p=document.createElement("p");p.textContent=q.question;m.append(p);q.options.forEach((o,n)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(n===q.answer)score++;m.replaceChildren();const p=document.createElement("p");p.textContent=(n===q.answer?"Benar! ":"Coba lagi lain kali. ")+q.explanation;m.append(p);const next=document.createElement("button");next.textContent="Lanjut";next.onclick=()=>{i++;draw()};m.append(next)};m.append(b)})}draw();<\/script>'}
  async function run(action){if(busy||!enabled||!active()||(action==='generate'&&(!live||!$('confirm').checked||!valid())))return;busy=true;setButtons();status('Memproses…');$('result').replaceChildren();try{const p=action==='mock'?{}:payload();const d=await call(action,p);usage(d.usage);show(d,p.language);status('Selesai'+(d.duration_ms?' · '+Math.round(d.duration_ms/1000)+' detik':''))}catch(e){usage(e.usage);status('Gagal: '+e.message)}finally{busy=false;setButtons()}}
  $('mock').onclick=()=>run('mock');$('live').onclick=()=>run('generate');
- call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'Olagon siap digunakan':'AI live belum aktif · gunakan simulasi atau konfigurasi secret di Supabase');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
+ call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'OpenRouter siap digunakan':d.reason==='live_disabled'?'AI dijeda oleh pengaturan server':d.reason==='secret_missing'?'Secret OPENROUTER_API_KEY belum terbaca di proyek Supabase':'AI live belum aktif');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
 };
 })();

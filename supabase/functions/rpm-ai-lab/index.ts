@@ -42,19 +42,21 @@ Deno.serve(async r=>{
  const raw=await r.text();if(raw.length>20000)return fail("request_too_large",413);
  let b:any;try{b=JSON.parse(raw)}catch{return fail("invalid_json")}
  if(!b||typeof b!=="object")return fail("invalid_json");
- if(b.action==="status")return j({success:true,model:MODEL,supports_options:true,live:Deno.env.get("RPM_AI_LAB_LIVE_ENABLED")==="true"&&!!Deno.env.get("OLAGON_API_KEY")});
+ const key=Deno.env.get("OPENROUTER_API_KEY")?.trim();
+ const paused=Deno.env.get("RPM_AI_LAB_LIVE_ENABLED")?.trim().toLowerCase()==="false";
+ if(b.action==="status")return j({success:true,model:MODEL,supports_options:true,live:!!key&&!paused,reason:paused?"live_disabled":!key?"secret_missing":null});
  if(b.action==="objectives")return await objectives(s,b);
  if(b.action==="mock")return j({success:true,mode:"simulation",output:mock(),usage:{requests:0,input_tokens:0,output_tokens:0}});
  if(b.action!=="generate")return fail("unknown_action");
- if(Deno.env.get("RPM_AI_LAB_LIVE_ENABLED")!=="true")return fail("live_disabled",403);
- const key=Deno.env.get("OLAGON_API_KEY");if(!key)return fail("secret_missing",503);
+ if(paused)return fail("live_disabled",403);
+ if(!key)return fail("secret_missing",503);
  let v;try{v=validateInput(b)}catch(e){return fail((e as Error).message)}
  if(b.confirm_simulated_data!==true)return fail("simulation_confirmation_required");
  const started=Date.now();
- const upstream=await fetch(ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+key,"anthropic-version":"2023-06-01","Content-Type":"application/json"},body:JSON.stringify({model:MODEL,max_tokens:8192,messages:[{role:"user",content:prompt(v)}]}),signal:AbortSignal.timeout(100000)});
+ const upstream=await fetch(ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,max_tokens:8192,response_format:{type:"json_object"},messages:[{role:"user",content:prompt(v)}]}),signal:AbortSignal.timeout(100000)});
  if(!upstream.ok)return j({success:false,error:"provider_http_"+upstream.status,usage:{requests:1},duration_ms:Date.now()-started},502);
  const d=await upstream.json();
- const usage={requests:1,input_tokens:Number(d.usage?.input_tokens)||0,output_tokens:Number(d.usage?.output_tokens)||0,cache_read_input_tokens:Number(d.usage?.cache_read_input_tokens)||0};
+ const usage={requests:1,input_tokens:Number(d.usage?.prompt_tokens)||0,output_tokens:Number(d.usage?.completion_tokens)||0,cache_read_input_tokens:Number(d.usage?.prompt_tokens_details?.cached_tokens)||0};
  try{return j({success:true,mode:"live",model:MODEL,output:parseResponse(d,v.extras),usage,duration_ms:Date.now()-started})}catch{return j({success:false,error:"invalid_or_truncated_output",usage,duration_ms:Date.now()-started},502)}
  }catch{return fail("lab_unavailable",503)}
 });
