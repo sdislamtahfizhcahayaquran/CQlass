@@ -43,17 +43,44 @@ window.renderAdminRpmAiLab=function(root){
  .rpm-lab #rl-result{margin-top:16px}.rpm-lab #rl-result li{margin:8px 0}.rpm-lab .rl-quiz button{margin:6px 6px 0 0}
  @media(max-width:850px){.rpm-lab .rl-work{grid-template-columns:minmax(0,1fr)}}
  @media(max-width:530px){.rpm-lab .rl-grid{grid-template-columns:minmax(0,1fr)}.rpm-lab .rl-nav{width:100%}.rpm-lab .rl-nav button{flex:1}}
- </style>
+ 
+ .rpm-lab{max-width:1440px;background:#fbf8ef;border:1px solid #e9e4d5;border-radius:18px;color:#142d22}
+ .rpm-lab .rl-hero{position:relative;overflow:hidden;background:#f6f3e7;color:#153d2c;border:1px solid #e5e4d5;border-radius:13px;box-shadow:none;padding:23px 25px;isolation:isolate}
+ .rpm-lab .rl-hero:after{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:155px;opacity:.65;background:radial-gradient(circle at 100% 0,#edc469 0 42px,transparent 43px),radial-gradient(circle at 47% 100%,#a9c6a3 0 51px,transparent 52px),radial-gradient(circle at 4% 0,#eec0a9 0 24px,transparent 25px)}
+ .rpm-lab .rl-hero h1{font-size:clamp(25px,3.3vw,39px);letter-spacing:-.035em}.rpm-lab .rl-hero p{color:#405e50;font-size:14px}
+ .rpm-lab .rl-badge{color:#19432c;background:#e1ecdb;border:1px solid #cfdfc8}
+ .rpm-lab .rl-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:auto;border:0;background:none;padding:0;gap:10px;margin:15px 0}
+ .rpm-lab .rl-nav button{display:flex;align-items:center;text-align:left;gap:9px;min-width:0;min-height:84px;padding:12px 10px;border:2px solid transparent;border-radius:12px;color:#17352a;background:var(--tile);box-shadow:0 2px 6px #26392c0d;line-height:1.22;font-size:clamp(12px,1.25vw,15px)}
+ .rpm-lab .rl-nav button[aria-current="true"]{background:var(--tile);border-color:#286546;box-shadow:0 2px 6px #26392c16}
+ .rpm-lab .rl-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:9px;background:#ffffff8f;color:var(--tone);font-size:20px;line-height:1}.rpm-lab .rl-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .rpm-lab .rl-work{grid-template-columns:minmax(245px,1fr) minmax(0,1.8fr);gap:13px;align-items:stretch}
+ .rpm-lab .rl-card{padding:18px;border-color:#dce4d7;background:#fffefb;border-radius:13px}
+ .rpm-lab .rl-work>.rl-card>h2{margin:-18px -18px 16px;padding:13px 18px;background:#e5eddf;border-radius:12px 12px 0 0;color:#173a28;font-size:17px}
+ .rpm-lab .rl-work .rl-grid{gap:11px}.rpm-lab input,.rpm-lab select,.rpm-lab textarea{border-color:#c3cec2}
+ .rpm-lab .rl-work .rl-actions button{width:100%;background:#195737}
+ .rpm-lab .rl-paper{min-height:320px;background:linear-gradient(145deg,#fffefb,#fcfbf5)}
+ .rpm-lab .rl-doc{margin-top:21px}.rpm-lab .rl-doc h3{font-size:clamp(21px,3vw,32px);margin-bottom:12px;color:#163b29;overflow-wrap:anywhere}
+ .rpm-lab .rl-doc dl{margin:0}.rpm-lab .rl-doc dt{padding:11px 0 4px;border-top:1px solid #e5eadf;color:#225a3e;font-weight:750;font-size:13px}
+ .rpm-lab .rl-doc dd{margin:0 0 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+ .rpm-lab #rl-proposal-output{max-height:none;background:transparent;padding:0}
+ .rpm-lab .rl-raw{margin-top:10px}
+ .rpm-lab #rl-simulation[data-output="slides"] [data-output-section]:not([data-output-section="slides"]),
+ .rpm-lab #rl-simulation[data-output="assessment"] [data-output-section]:not([data-output-section="assessment"]),
+ .rpm-lab #rl-simulation[data-output="game"] [data-output-section]:not([data-output-section="game"]){display:none}
+ @media(max-width:1050px){.rpm-lab .rl-nav{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}}
+ @media(max-width:850px){.rpm-lab .rl-work{grid-template-columns:minmax(0,1fr)}.rpm-lab .rl-paper{min-height:230px}}
+ @media(max-width:530px){.rpm-lab .rl-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.rpm-lab .rl-nav button{min-height:61px}.rpm-lab .rl-hero{padding:17px}}
+</style>
  <div class="rpm-lab">
-  <header class="rl-hero"><div><h1>CQ AI</h1><p>Ruang kerja pembelajaran dan kegiatan sekolah</p></div><span class="rl-badge">Uji coba admin</span></header>
-  <nav class="rl-nav" aria-label="Fitur CQ AI">
-   <button type="button" data-view="rpm" aria-current="true" aria-controls="rl-rpm">RPM</button>
-   <button type="button" data-view="proposal" aria-current="false" aria-controls="rl-proposal-view">Proposal</button>
-   <button type="button" data-view="simulation" aria-current="false" aria-controls="rl-simulation">Simulasi</button>
-  </nav>
+  <header class="rl-hero"><div><h1>Buat Materi Pembelajaran</h1><p>CQ AI</p></div><span class="rl-badge">Uji coba admin</span></header>
+  <nav class="rl-nav" aria-label="Fitur CQ AI"><button type="button" data-view="rpm" aria-current="true" aria-controls="rl-rpm" style="--tile:#e4f1df;--tone:#357a44"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span><span>Rencana Pembelajaran</span></button>
+<button type="button" data-view="slides" aria-current="false" aria-controls="rl-simulation" style="--tile:#e1eff8;--tone:#317494"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3zM10 8l5 3-5 3zM8 21l4-4 4 4"/></svg></span><span>Slide Pembelajaran</span></button>
+<button type="button" data-view="assessment" aria-current="false" aria-controls="rl-simulation" style="--tile:#f7e3da;--tone:#a54e34"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8 12l1 1 2-2m2 2h3m-8 4l1 1 2-2m2 2h3"/></svg></span><span>Asesmen</span></button>
+<button type="button" data-view="game" aria-current="false" aria-controls="rl-simulation" style="--tile:#faefd0;--tone:#866300"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10c3 0 5 6 4 8s-3 1-5-1H8c-2 2-4 3-5 1s1-8 4-8zm1 2v4m-2-2h4m5 0h.1m2 1h.1"/></svg></span><span>Game Edukasi</span></button>
+<button type="button" data-view="proposal" aria-current="false" aria-controls="rl-proposal-view" style="--tile:#eee7f5;--tone:#70528a"><span class="rl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg></span><span>Proposal Kegiatan</span></button></nav>
   <section class="rl-work" id="rl-rpm" data-panel="rpm" aria-label="Rencana pembelajaran">
    <div class="rl-card">
-    <h2>Penugasan mengajar</h2>
+    <h2>Pengaturan Materi</h2>
     <div class="rl-grid">
      <label>Guru pengampu<select id="rl-teacher" disabled></select></label>
      <label>Mata pelajaran<select id="rl-subject" disabled></select></label>
@@ -69,11 +96,11 @@ window.renderAdminRpmAiLab=function(root){
      <label>ATP<textarea id="rl-atp" rows="3"></textarea></label>
      <label class="rl-wide">Kondisi kelas<textarea id="rl-conditions" rows="3" placeholder="Contoh: siswa perlu latihan membaca tabel."></textarea></label>
     </div></details>
-    <div class="rl-actions"><button type="button" id="rl-preview" disabled>Pratinjau Request RPM</button></div>
+    <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button></div>
    </div>
-   <div class="rl-card"><h2>Pratinjau request</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
+   <div class="rl-card rl-paper"><h2>Pratinjau Draf RPM</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
     <p class="rl-note rl-placeholder rl-extra" id="rl-request-empty">Pilih penugasan dan TP, lalu isi materi.</p>
-    <pre id="rl-request" aria-live="polite" hidden></pre>
+    <div class="rl-doc" id="rl-document" aria-live="polite" hidden></div><details class="rl-raw" id="rl-raw" hidden><summary>Lihat request API</summary><pre id="rl-request"></pre></details>
    </div>
   </section>
   <section class="rl-work" id="rl-proposal-view" data-panel="proposal" aria-label="Proposal kegiatan" hidden>
@@ -82,10 +109,10 @@ window.renderAdminRpmAiLab=function(root){
     <label>Sasaran<input id="rl-proposal-audience"></label><label>Tanggal dan tempat<input id="rl-proposal-date"></label>
     <label class="rl-wide">Rencana kegiatan dan anggaran<textarea id="rl-proposal-details" rows="5"></textarea></label>
    </div><div class="rl-actions"><button type="button" id="rl-proposal">Buat Kerangka Proposal</button></div></div>
-   <div class="rl-card"><h2>Kerangka proposal</h2><p class="rl-note rl-placeholder" id="rl-proposal-empty">Isi nama kegiatan untuk membuat kerangka.</p><pre id="rl-proposal-output" aria-live="polite" hidden></pre></div>
+   <div class="rl-card rl-paper"><h2>Kerangka Proposal</h2><p class="rl-note rl-placeholder" id="rl-proposal-empty">Isi nama kegiatan untuk membuat kerangka.</p><pre id="rl-proposal-output" aria-live="polite" hidden></pre></div>
   </section>
   <section id="rl-simulation" data-panel="simulation" aria-label="Simulasi RPM" hidden>
-   <div class="rl-card"><h2>Simulasi Matematika Kelas IV</h2><p class="rl-note">Lihat contoh RPM diagram batang, LKPD, asesmen, slide, dan game.</p>
+   <div class="rl-card"><h2 id="rl-simulation-title">Contoh Materi</h2><p class="rl-note">Simulasi Matematika kelas IV · Diagram Batang</p>
     <div class="rl-actions"><button type="button" id="rl-mock" disabled>Jalankan simulasi</button></div>
     <p class="rl-note rl-extra" id="rl-status" role="status">Memeriksa akses server…</p>
     <details class="rl-extra rl-usage"><summary>Status dan penggunaan API</summary>
@@ -101,7 +128,13 @@ window.renderAdminRpmAiLab=function(root){
  const panels=[...page.querySelectorAll('[data-panel]')];
  viewButtons.forEach(button=>button.addEventListener('click',()=>{
    viewButtons.forEach(item=>item.setAttribute('aria-current',String(item===button)));
-   panels.forEach(panel=>{panel.hidden=panel.dataset.panel!==button.dataset.view});
+   const view=button.dataset.view;
+   const panelName=view==='rpm'||view==='proposal'?view:'simulation';
+   panels.forEach(panel=>{panel.hidden=panel.dataset.panel!==panelName});
+   if(panelName==='simulation'){
+     $('simulation-title').textContent=button.textContent.trim()+' · Contoh';
+     $('simulation').dataset.output=view;
+   }
  }));
  let output=null, live=false, busy=false, enabled=false, items=[], assignments=[], selected=null, semester=null, revision=0, count={requests:0,input_tokens:0,output_tokens:0};
  const active=()=>admin()&&page.isConnected;
@@ -119,7 +152,7 @@ window.renderAdminRpmAiLab=function(root){
    if(rows.length===1)field.value=String(rows[0][0]);
  };
  const unique=(rows,key,label)=>[...new Map(rows.map(x=>[x[key],x[label]])).entries()];
- const resetPreview=()=>{$('request').hidden=true;$('request-empty').hidden=false;$('request').textContent='';setButtons()};
+ const resetPreview=()=>{$('raw').hidden=true;$('document').hidden=true;$('request-empty').hidden=false;$('request').textContent='';setButtons()};
  async function selectClass(){
    const version=++revision;
    selected=assignments.find(x=>x.id===$('class').value)||null;
@@ -165,7 +198,22 @@ window.renderAdminRpmAiLab=function(root){
    if(!valid())return;
    const {confirm_simulated_data,...input}=payload();
    $('request').textContent=JSON.stringify({jenis:'RPM',rombel:selected.class_name,semester,pertemuan:1,durasi_menit:60,...input,dalil:'Carikan ayat atau hadis sahih yang relevan. Cantumkan rujukan yang dapat dicek dan hubungan dengan materi. Hilangkan dalil jika rujukan tidak pasti.'},null,2);
-   $('request').hidden=false;$('request-empty').hidden=true;
+   const doc=$('document');
+   const title=document.createElement('h3');
+   title.textContent=input.topic;
+   const list=document.createElement('dl');
+   const sections=[
+     ['Penugasan',selected.class_name+' · '+input.subject],
+     ['Tujuan Pembelajaran',input.tp],
+     ['Alur Pertemuan','Pembukaan, kegiatan inti, dan penutup · total 60 menit'],
+     ['Ayat atau Hadis','Rujukan akan dicari saat AI dijalankan.']
+   ];
+   sections.forEach(([label,value])=>{
+     const term=document.createElement('dt'), description=document.createElement('dd');
+     term.textContent=label;description.textContent=value;list.append(term,description);
+   });
+   doc.replaceChildren(title,list);doc.hidden=false;
+   $('raw').hidden=false;$('request-empty').hidden=true;
  };
  $('proposal').onclick=()=>{
    const title=$('proposal-title').value.trim();
@@ -193,7 +241,13 @@ window.renderAdminRpmAiLab=function(root){
    selectTeacher();
    if(!assignments.length)context('Belum ada penugasan mengajar pada semester aktif.');
  }).catch(e=>context('Penugasan gagal dimuat: '+e.message));
- function show(d){if(!active())return;output=d.output;const el=$('result');el.innerHTML='<div class="rl-card"><h2>'+ (d.mode==='simulation'?'Hasil simulasi tetap: Diagram Batang IV':'Hasil AI · perlu validasi guru')+'</h2><p><button data-action="text">Unduh RPM + LKPD + asesmen (.txt)</button><button data-action="slides">Unduh slide HTML 16:9</button><button data-action="game">Unduh game HTML</button></p><h3>RPM</h3><pre></pre><h3>LKPD</h3><pre></pre><h3>Asesmen & rubrik</h3><pre></pre><h3>Rancangan slide</h3><ol></ol><h3>Pratinjau game</h3><div class="rl-quiz"></div></div>';const pre=el.querySelectorAll('pre');['rpm','lkpd','assessment'].forEach((k,i)=>pre[i].textContent=output[k]);el.querySelector('ol').innerHTML=output.slides.map(s=>'<li><b>'+esc(s.title)+'</b> — '+esc(s.body)+'<br><small>Visual: '+esc(s.visual)+'</small></li>').join('');let qi=0,score=0;
+ function show(d){if(!active())return;output=d.output;const el=$('result');el.innerHTML='<div class="rl-card"><h2>'+ (d.mode==='simulation'?'Hasil simulasi tetap: Diagram Batang IV':'Hasil AI · perlu validasi guru')+'</h2><p><button data-action="text">Unduh RPM + LKPD + asesmen (.txt)</button><button data-action="slides">Unduh slide HTML 16:9</button><button data-action="game">Unduh game HTML</button></p><h3>RPM</h3><pre></pre><h3>LKPD</h3><pre></pre><h3>Asesmen & rubrik</h3><pre></pre><h3>Rancangan slide</h3><ol></ol><h3>Pratinjau game</h3><div class="rl-quiz"></div></div>';const pre=el.querySelectorAll('pre');['rpm','lkpd','assessment'].forEach((k,i)=>pre[i].textContent=output[k]);el.querySelector('ol').innerHTML=output.slides.map(s=>'<li><b>'+esc(s.title)+'</b> — '+esc(s.body)+'<br><small>Visual: '+esc(s.visual)+'</small></li>').join('');const sectionNames=['rpm','lkpd','assessment','slides','game'];
+   [...el.querySelectorAll('h3')].forEach((heading,i)=>{
+     heading.dataset.outputSection=sectionNames[i];
+     const content=heading.nextElementSibling;
+     if(content)content.dataset.outputSection=sectionNames[i];
+   });
+   let qi=0,score=0;
  function quiz(){const q=output.quiz[qi],box=el.querySelector('.rl-quiz');box.replaceChildren();if(!q){box.textContent='Skor '+score+'/'+output.quiz.length;return}const p=document.createElement('p');p.textContent=q.question;box.append(p);q.options.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{if(!active())return;if(i===q.answer)score++;qi++;quiz()};box.append(b)})}quiz();
  el.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(!active())return;const action=b.dataset.action;if(action==='text')download('RPM-LKPD-Asesmen',[output.rpm,output.lkpd,output.assessment].join('\n\n'),'text/plain;charset=utf-8');if(action==='slides')download('RPM-Slide-16x9','<!doctype html><meta charset="utf-8"><title>RPM Slide</title><style>body{margin:0;background:#dcebe7;font:24px Arial}section{box-sizing:border-box;width:min(100%,1280px);aspect-ratio:16/9;background:white;margin:16px auto;padding:6%;break-after:page;display:flex;flex-direction:column;justify-content:center}h1{color:#0a6e6e}@media print{section{margin:0;width:100%;break-after:page}}</style>'+output.slides.map(s=>'<section><h1>'+esc(s.title)+'</h1><p>'+esc(s.body)+'</p><small>Visual: '+esc(s.visual)+'</small></section>').join(''),'text/html');if(action==='game')download('RPM-Game',gameHtml(output.quiz),'text/html')});
  }
