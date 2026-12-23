@@ -61,7 +61,6 @@ window.renderAdminRpmAiLab=function(root){
  .rpm-lab .rl-doc dl{margin:0}.rpm-lab .rl-doc dt{padding:11px 0 4px;border-top:1px solid #e5eadf;color:#225a3e;font-weight:750;font-size:13px}
  .rpm-lab .rl-doc dd{margin:0 0 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
  .rpm-lab #rl-proposal-output{max-height:none;background:transparent;padding:0}
- .rpm-lab .rl-raw{margin-top:10px}
  .rpm-lab #rl-result[data-output="slides"] [data-output-section]:not([data-output-section="slides"]),
  .rpm-lab #rl-result[data-output="assessment"] [data-output-section]:not([data-output-section="assessment"]),
  .rpm-lab #rl-result[data-output="game"] [data-output-section]:not([data-output-section="game"]){display:none}
@@ -118,7 +117,7 @@ window.renderAdminRpmAiLab=function(root){
    </div>
    <div class="rl-card rl-paper"><h2>Pratinjau Draf RPM</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
     <p class="rl-note rl-placeholder rl-extra" id="rl-request-empty">Pilih penugasan dan TP, lalu isi materi.</p>
-    <div class="rl-doc" id="rl-document" aria-live="polite" hidden></div><details class="rl-raw" id="rl-raw" hidden><summary>Lihat request API</summary><pre id="rl-request"></pre></details>
+    <div class="rl-doc" id="rl-document" aria-live="polite" hidden></div>
    </div>
   </section>
   <section class="rl-work" id="rl-proposal-view" data-panel="proposal" aria-label="Proposal kegiatan" hidden>
@@ -183,7 +182,7 @@ window.renderAdminRpmAiLab=function(root){
    if(rows.length===1)field.value=String(rows[0][0]);
  };
  const unique=(rows,key,label)=>[...new Map(rows.map(x=>[x[key],x[label]])).entries()];
- const resetPreview=()=>{$('raw').hidden=true;$('document').hidden=true;$('request-empty').hidden=false;$('request').textContent='';setButtons()};
+ const resetPreview=()=>{$('document').hidden=true;$('request-empty').hidden=false;setButtons()};
  const subjectKey=row=>String(row.subject_name||'').trim().toLowerCase();
  const subjectRows=()=>assignments.filter(row=>row.teacher_id===$('teacher').value&&subjectKey(row)===$('subject').value);
  async function selectClass(){
@@ -236,8 +235,7 @@ window.renderAdminRpmAiLab=function(root){
  }
  $('preview').onclick=()=>{
    if(!valid())return;
-   const {confirm_simulated_data,...input}=payload();
-   $('request').textContent=JSON.stringify({jenis:'RPM',semester,pertemuan:1,durasi_menit:60,...input,dalil:'Carikan ayat atau hadis sahih yang relevan. Cantumkan rujukan yang dapat dicek dan hubungan dengan materi. Hilangkan dalil jika rujukan tidak pasti.'},null,2);
+   const input=payload();
    const doc=$('document');
    const title=document.createElement('h3');
    title.textContent=input.topic;
@@ -254,7 +252,7 @@ window.renderAdminRpmAiLab=function(root){
      term.textContent=label;description.textContent=value;list.append(term,description);
    });
    doc.replaceChildren(title,list);doc.hidden=false;
-   $('raw').hidden=false;$('request-empty').hidden=true;
+   $('request-empty').hidden=true;
  };
  $('proposal').onclick=()=>{
    const title=$('proposal-title').value.trim();
