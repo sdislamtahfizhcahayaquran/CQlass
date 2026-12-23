@@ -91,7 +91,7 @@ window.renderAdminRpmAiLab=function(root){
     <div class="rl-grid">
      <label>Guru pengampu<select id="rl-teacher" disabled></select></label>
      <label>Mata pelajaran<select id="rl-subject" disabled></select></label>
-     <label>Rombel<select id="rl-class" disabled></select></label>
+     <label>Tingkat kelas<select id="rl-class" disabled></select></label>
      <label>Semester aktif<input id="rl-sem" readonly></label>
      <label class="rl-wide">TP dari CQlass<select id="rl-tp-select" disabled></select></label>
      <p class="rl-note rl-wide" id="rl-context" role="status">Memuat penugasan…</p>
@@ -171,19 +171,24 @@ window.renderAdminRpmAiLab=function(root){
  };
  const unique=(rows,key,label)=>[...new Map(rows.map(x=>[x[key],x[label]])).entries()];
  const resetPreview=()=>{$('raw').hidden=true;$('document').hidden=true;$('request-empty').hidden=false;$('request').textContent='';setButtons()};
+ const subjectKey=row=>String(row.subject_name||'').trim().toLowerCase();
+ const subjectRows=()=>assignments.filter(row=>row.teacher_id===$('teacher').value&&subjectKey(row)===$('subject').value);
  async function selectClass(){
    const version=++revision;
-   selected=assignments.find(x=>x.id===$('class').value)||null;
+   const rows=subjectRows().filter(row=>String(row.grade_level)===$('class').value);
+   selected=rows[0]||null;
    items=[];$('tp').value='';$('topic').value='';
    options('tp-select',[],'Pilih TP');
    resetPreview();
-   if(!selected){context('Pilih guru, mapel, dan rombel.');return}
+   if(!selected){context('Pilih guru, mapel, dan tingkat kelas.');return}
    const assignment=selected;
    context('Memuat TP…');
    try{
      const result=await call('objectives',{grade:assignment.grade_level,semester_no:semester});
      if(!active()||version!==revision)return;
-     items=(result.items||[]).filter(x=>String(x.subject_id)===String(assignment.subject_id));
+     const subjectIds=new Set(rows.map(row=>String(row.subject_id)));
+     const matching=(result.items||[]).filter(item=>subjectIds.has(String(item.subject_id)));
+     items=[...new Map(matching.map(item=>[JSON.stringify([item.description?.trim(),item.topic?.trim()||'']),item])).values()];
      options('tp-select',items.map(x=>[x.id,x.description]),items.length?'Pilih TP':'Belum ada TP untuk mapel ini');
      selectTp();
      context(items.length?'TP diambil dari Master TP CQlass.':'Belum ada TP aktif untuk penugasan ini.');
@@ -195,13 +200,13 @@ window.renderAdminRpmAiLab=function(root){
    resetPreview();
  }
  function selectSubject(){
-   const rows=assignments.filter(x=>x.teacher_id===$('teacher').value&&x.subject_id===$('subject').value);
-   const classes=[...new Map(rows.map(x=>[x.class_id,x])).values()];
-   options('class',classes.map(x=>[x.id,x.class_name]),'Pilih rombel');
+   const grades=[...new Set(subjectRows().map(row=>Number(row.grade_level)))].sort((a,b)=>a-b);
+   options('class',grades.map(grade=>[grade,'Kelas '+grade]),'Pilih tingkat kelas');
    selectClass();
  }
  function selectTeacher(){
-   options('subject',unique(assignments.filter(x=>x.teacher_id===$('teacher').value),'subject_id','subject_name'),'Pilih mapel');
+   const rows=assignments.filter(row=>row.teacher_id===$('teacher').value&&subjectKey(row));
+   options('subject',[...new Map(rows.map(row=>[subjectKey(row),row.subject_name.trim()]))],'Pilih mapel');
    selectSubject();
  }
  $('teacher').onchange=selectTeacher;
@@ -216,13 +221,13 @@ window.renderAdminRpmAiLab=function(root){
  $('preview').onclick=()=>{
    if(!valid())return;
    const {confirm_simulated_data,...input}=payload();
-   $('request').textContent=JSON.stringify({jenis:'RPM',rombel:selected.class_name,semester,pertemuan:1,durasi_menit:60,...input,dalil:'Carikan ayat atau hadis sahih yang relevan. Cantumkan rujukan yang dapat dicek dan hubungan dengan materi. Hilangkan dalil jika rujukan tidak pasti.'},null,2);
+   $('request').textContent=JSON.stringify({jenis:'RPM',semester,pertemuan:1,durasi_menit:60,...input,dalil:'Carikan ayat atau hadis sahih yang relevan. Cantumkan rujukan yang dapat dicek dan hubungan dengan materi. Hilangkan dalil jika rujukan tidak pasti.'},null,2);
    const doc=$('document');
    const title=document.createElement('h3');
    title.textContent=input.topic;
    const list=document.createElement('dl');
    const sections=[
-     ['Penugasan',selected.class_name+' · '+input.subject],
+     ['Penugasan','Kelas '+selected.grade_level+' · '+input.subject],
      ['Bahasa keluaran',$('language').selectedOptions[0].textContent],
      ['Tujuan Pembelajaran',input.tp],
      ['Alur Pertemuan','Pembukaan, kegiatan inti, dan penutup · total 60 menit'],
