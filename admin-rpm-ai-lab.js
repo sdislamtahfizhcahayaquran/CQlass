@@ -14,14 +14,95 @@ async function call(action,payload={}){
 }
 window.renderAdminRpmAiLab=function(root){
  if(!admin()||!root)return;
- root.innerHTML=`<style>.rpm-lab{max-width:1200px;margin:auto;color:#173b39}.rpm-lab .rl-card{background:#fff;border:1px solid #dce6e5;border-radius:16px;padding:20px;margin:12px 0}.rpm-lab .rl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.rpm-lab label{display:block;font-weight:700;font-size:13px}.rpm-lab input,.rpm-lab select,.rpm-lab textarea{width:100%;box-sizing:border-box;margin-top:5px;border:1px solid #b9d5d1;border-radius:8px;padding:10px;font:inherit}.rpm-lab input[type=checkbox]{width:auto}.rpm-lab button{border:0;border-radius:9px;background:#0a6e6e;color:#fff;padding:10px 14px;margin:5px;cursor:pointer;font-weight:700}.rpm-lab button:disabled{opacity:.5;cursor:default}.rpm-lab pre{white-space:pre-wrap;font:inherit;line-height:1.6}.rpm-lab .rl-secondary{background:#e8f4f1;color:#115b59}.rpm-lab .rl-kpi{background:#e8f4f1;padding:14px;border-radius:12px}.rpm-lab .rl-kpi b{font-size:24px;display:block}</style>
- <div class="rpm-lab"><h1>CQ AI · Uji Coba</h1><p>Khusus Admin · RPM 1 pertemuan (2 JP / 60 menit)</p><div class="rl-card"><p id="rl-status" role="status">Memeriksa akses server…</p><div class="rl-grid"><div class="rl-kpi">Request dilaporkan sesi ini<b id="rl-requests">0</b></div><div class="rl-kpi">Input token dilaporkan<b id="rl-in">0</b></div><div class="rl-kpi">Output token dilaporkan<b id="rl-out">0</b></div></div><p>Counter hanya sesi halaman ini, bukan sisa kuota provider. <a href="https://gateway.olagon.com/dashboard" target="_blank" rel="noopener noreferrer">Lihat kuota Olagon</a></p></div>
- <div class="rl-card"><h2>Kurikulum & kondisi kelas</h2><div class="rl-grid">
- <label>Guru pengampu<select id="rl-teacher" disabled></select></label><label>Mapel<select id="rl-subject" disabled></select></label><label>Rombel<select id="rl-class" disabled></select></label><label>Semester aktif<input id="rl-sem" readonly></label><label>Materi<input id="rl-topic"></label></div>
- <label>TP dari CQlass<select id="rl-tp-select" disabled></select></label><p id="rl-context" role="status">Memuat penugasan…</p>
- <div class="rl-grid"><label>LP / target pacing (simulasi/manual)<textarea id="rl-lp" rows="4"></textarea></label><label>Tujuan Pembelajaran<textarea id="rl-tp" rows="4" readonly></textarea></label><label>ATP (simulasi/manual)<textarea id="rl-atp" rows="4"></textarea></label><label>Kondisi kelas (tanpa identitas siswa)<textarea id="rl-conditions" rows="4"></textarea></label></div>
- <label><input type="checkbox" id="rl-confirm"> Saya hanya menggunakan data simulasi/tanpa identitas siswa; teks ini dikirim ke Olagon ketika memilih generate AI.</label><p>Simulasi menampilkan contoh tetap Matematika kelas IV (diagram batang); isian di atas belum menghasilkan dokumen baru. Olagon live dikunci selama Beta.</p><p><button id="rl-preview" disabled>Pratinjau Request RPM</button><button id="rl-mock" disabled>Jalankan simulasi contoh</button><button id="rl-live" disabled>Generate dengan Olagon</button></p></div><pre id="rl-request" hidden></pre><div id="rl-result"></div><div class="rl-card"><h2>Proposal Kegiatan</h2><div class="rl-grid"><label>Nama kegiatan<input id="rl-proposal-title"></label><label>Sasaran<input id="rl-proposal-audience"></label><label>Tanggal dan tempat<input id="rl-proposal-date"></label><label>Rencana kegiatan dan anggaran<textarea id="rl-proposal-details" rows="3"></textarea></label></div><button id="rl-proposal">Buat Kerangka Proposal</button><pre id="rl-proposal-output" aria-live="polite"></pre></div></div>`;
+ root.innerHTML=`<style>
+ .rpm-lab{--ink:#17352d;--muted:#526960;--line:#dce8e1;--accent:#17654e;max-width:1240px;margin:0 auto;padding:clamp(14px,2.5vw,30px);color:var(--ink);background:#f3f7f4;border-radius:24px;font:inherit}
+ .rpm-lab *{box-sizing:border-box}.rpm-lab [hidden]{display:none!important}
+ .rpm-lab h1,.rpm-lab h2,.rpm-lab h3,.rpm-lab p{margin:0}.rpm-lab h2{font-size:20px;line-height:1.3}.rpm-lab h3{font-size:16px}
+ .rpm-lab .rl-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;padding:clamp(22px,4vw,42px);border-radius:19px;color:#fff;background:radial-gradient(ellipse at 100% 0%,#318477,transparent 62%),linear-gradient(125deg,#102f28,#185948);box-shadow:0 10px 25px #12382e24}
+ .rpm-lab .rl-hero h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.045em;color:inherit}
+ .rpm-lab .rl-hero p{margin-top:8px;color:#e0f0e9}
+ .rpm-lab .rl-badge{border:1px solid #ffffff55;background:#ffffff18;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+ .rpm-lab .rl-nav{display:flex;flex-wrap:wrap;gap:6px;padding:5px;margin:22px 0 16px;border:1px solid var(--line);border-radius:14px;background:#eaf1ed;width:fit-content}
+ .rpm-lab .rl-nav button{background:transparent;color:#3b5b4f;min-height:42px}
+ .rpm-lab .rl-nav button[aria-current="true"]{background:#fff;color:#174b39;box-shadow:0 2px 6px #12382e1a}
+ .rpm-lab .rl-work{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+ .rpm-lab .rl-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;padding:clamp(16px,2.4vw,24px);box-shadow:0 4px 14px #17352d08}
+ .rpm-lab .rl-card>h2{margin-bottom:14px}.rpm-lab .rl-card>h3{margin-top:18px}
+ .rpm-lab .rl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .rpm-lab .rl-wide{grid-column:1/-1}.rpm-lab label{display:grid;gap:6px;min-width:0;font-weight:650;font-size:13px}
+ .rpm-lab input,.rpm-lab select,.rpm-lab textarea{width:100%;min-width:0;min-height:42px;border:1px solid #bacdc3;background:#fff;color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;font-weight:400}
+ .rpm-lab textarea{resize:vertical}.rpm-lab input[readonly],.rpm-lab textarea[readonly],.rpm-lab select:disabled{background:#f3f7f4;color:#526960}
+ .rpm-lab button{min-height:41px;border:0;border-radius:9px;background:var(--accent);color:#fff;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+ .rpm-lab button:disabled{opacity:.55;cursor:default}.rpm-lab button:focus-visible,.rpm-lab input:focus-visible,.rpm-lab select:focus-visible,.rpm-lab textarea:focus-visible,.rpm-lab summary:focus-visible{outline:2px solid #218569;outline-offset:2px}
+ .rpm-lab .rl-note{color:var(--muted);font-size:13px;line-height:1.5}.rpm-lab .rl-actions,.rpm-lab #rl-result h2+p{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+ .rpm-lab .rl-extra{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.rpm-lab summary{width:fit-content;cursor:pointer;font-weight:700}.rpm-lab details[open] summary{margin-bottom:12px}
+ .rpm-lab pre{margin:14px 0 0;max-height:450px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.55;padding:14px;border-radius:10px;background:#f0f6f2}
+ .rpm-lab .rl-placeholder{padding:18px;border:1px dashed #b9cec2;border-radius:10px;background:#f9fbfa}
+ .rpm-lab .rl-usage{margin:16px 0}.rpm-lab .rl-kpis{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;color:var(--muted);font-size:13px}.rpm-lab .rl-kpis b{color:var(--ink)}
+ .rpm-lab .rl-confirm{display:flex;align-items:flex-start;margin:12px 0;color:var(--muted)}.rpm-lab .rl-confirm input{width:auto;min-height:auto}
+ .rpm-lab #rl-result{margin-top:16px}.rpm-lab #rl-result li{margin:8px 0}.rpm-lab .rl-quiz button{margin:6px 6px 0 0}
+ @media(max-width:850px){.rpm-lab .rl-work{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:530px){.rpm-lab .rl-grid{grid-template-columns:minmax(0,1fr)}.rpm-lab .rl-nav{width:100%}.rpm-lab .rl-nav button{flex:1}}
+ </style>
+ <div class="rpm-lab">
+  <header class="rl-hero"><div><h1>CQ AI</h1><p>Ruang kerja pembelajaran dan kegiatan sekolah</p></div><span class="rl-badge">Uji coba admin</span></header>
+  <nav class="rl-nav" aria-label="Fitur CQ AI">
+   <button type="button" data-view="rpm" aria-current="true" aria-controls="rl-rpm">RPM</button>
+   <button type="button" data-view="proposal" aria-current="false" aria-controls="rl-proposal-view">Proposal</button>
+   <button type="button" data-view="simulation" aria-current="false" aria-controls="rl-simulation">Simulasi</button>
+  </nav>
+  <section class="rl-work" id="rl-rpm" data-panel="rpm" aria-label="Rencana pembelajaran">
+   <div class="rl-card">
+    <h2>Penugasan mengajar</h2>
+    <div class="rl-grid">
+     <label>Guru pengampu<select id="rl-teacher" disabled></select></label>
+     <label>Mata pelajaran<select id="rl-subject" disabled></select></label>
+     <label>Rombel<select id="rl-class" disabled></select></label>
+     <label>Semester aktif<input id="rl-sem" readonly></label>
+     <label class="rl-wide">TP dari CQlass<select id="rl-tp-select" disabled></select></label>
+     <p class="rl-note rl-wide" id="rl-context" role="status">Memuat penugasan…</p>
+     <label class="rl-wide">Tujuan pembelajaran<textarea id="rl-tp" rows="2" readonly></textarea></label>
+     <label class="rl-wide">Materi<input id="rl-topic" placeholder="Topik pertemuan"></label>
+    </div>
+    <details class="rl-extra"><summary>Tambahkan konteks pembelajaran</summary><div class="rl-grid">
+     <label>LP / target mingguan<textarea id="rl-lp" rows="3"></textarea></label>
+     <label>ATP<textarea id="rl-atp" rows="3"></textarea></label>
+     <label class="rl-wide">Kondisi kelas<textarea id="rl-conditions" rows="3" placeholder="Contoh: siswa perlu latihan membaca tabel."></textarea></label>
+    </div></details>
+    <div class="rl-actions"><button type="button" id="rl-preview" disabled>Pratinjau Request RPM</button></div>
+   </div>
+   <div class="rl-card"><h2>Pratinjau request</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
+    <p class="rl-note rl-placeholder rl-extra" id="rl-request-empty">Pilih penugasan dan TP, lalu isi materi.</p>
+    <pre id="rl-request" aria-live="polite" hidden></pre>
+   </div>
+  </section>
+  <section class="rl-work" id="rl-proposal-view" data-panel="proposal" aria-label="Proposal kegiatan" hidden>
+   <div class="rl-card"><h2>Proposal kegiatan</h2><div class="rl-grid">
+    <label class="rl-wide">Nama kegiatan<input id="rl-proposal-title" placeholder="Contoh: Qur’an Fair"></label>
+    <label>Sasaran<input id="rl-proposal-audience"></label><label>Tanggal dan tempat<input id="rl-proposal-date"></label>
+    <label class="rl-wide">Rencana kegiatan dan anggaran<textarea id="rl-proposal-details" rows="5"></textarea></label>
+   </div><div class="rl-actions"><button type="button" id="rl-proposal">Buat Kerangka Proposal</button></div></div>
+   <div class="rl-card"><h2>Kerangka proposal</h2><p class="rl-note rl-placeholder" id="rl-proposal-empty">Isi nama kegiatan untuk membuat kerangka.</p><pre id="rl-proposal-output" aria-live="polite" hidden></pre></div>
+  </section>
+  <section id="rl-simulation" data-panel="simulation" aria-label="Simulasi RPM" hidden>
+   <div class="rl-card"><h2>Simulasi Matematika Kelas IV</h2><p class="rl-note">Lihat contoh RPM diagram batang, LKPD, asesmen, slide, dan game.</p>
+    <div class="rl-actions"><button type="button" id="rl-mock" disabled>Jalankan simulasi</button></div>
+    <p class="rl-note rl-extra" id="rl-status" role="status">Memeriksa akses server…</p>
+    <details class="rl-extra rl-usage"><summary>Status dan penggunaan API</summary>
+     <div class="rl-kpis"><span>Request <b id="rl-requests">0</b></span><span>Token masuk <b id="rl-in">0</b></span><span>Token keluar <b id="rl-out">0</b></span></div>
+     <p class="rl-note">Pemakaian sesi ini. <a href="https://gateway.olagon.com/dashboard" target="_blank" rel="noopener noreferrer">Lihat kuota Olagon</a>.</p>
+     <div ${BETA_SIMULATION_ONLY?'hidden':''}><label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Kirim data latihan tanpa identitas siswa ke Olagon.</label><button type="button" id="rl-live" disabled>Generate dengan Olagon</button></div>
+    </details>
+   </div><div id="rl-result"></div>
+  </section>
+ </div>`;
  const page=root.querySelector('.rpm-lab'), $=id=>page.querySelector('#rl-'+id);
+ const viewButtons=[...page.querySelectorAll('[data-view]')];
+ const panels=[...page.querySelectorAll('[data-panel]')];
+ viewButtons.forEach(button=>button.addEventListener('click',()=>{
+   viewButtons.forEach(item=>item.setAttribute('aria-current',String(item===button)));
+   panels.forEach(panel=>{panel.hidden=panel.dataset.panel!==button.dataset.view});
+ }));
  let output=null, live=false, busy=false, enabled=false, items=[], assignments=[], selected=null, semester=null, revision=0, count={requests:0,input_tokens:0,output_tokens:0};
  const active=()=>admin()&&page.isConnected;
  const status=t=>{if(active())$('status').textContent=t};
@@ -38,7 +119,7 @@ window.renderAdminRpmAiLab=function(root){
    if(rows.length===1)field.value=String(rows[0][0]);
  };
  const unique=(rows,key,label)=>[...new Map(rows.map(x=>[x[key],x[label]])).entries()];
- const resetPreview=()=>{$('request').hidden=true;$('request').textContent='';setButtons()};
+ const resetPreview=()=>{$('request').hidden=true;$('request-empty').hidden=false;$('request').textContent='';setButtons()};
  async function selectClass(){
    const version=++revision;
    selected=assignments.find(x=>x.id===$('class').value)||null;
@@ -84,11 +165,13 @@ window.renderAdminRpmAiLab=function(root){
    if(!valid())return;
    const {confirm_simulated_data,...input}=payload();
    $('request').textContent=JSON.stringify({jenis:'RPM',rombel:selected.class_name,semester,pertemuan:1,durasi_menit:60,...input,dalil:'Carikan ayat atau hadis sahih yang relevan. Cantumkan rujukan yang dapat dicek dan hubungan dengan materi. Hilangkan dalil jika rujukan tidak pasti.'},null,2);
-   $('request').hidden=false;
+   $('request').hidden=false;$('request-empty').hidden=true;
  };
  $('proposal').onclick=()=>{
    const title=$('proposal-title').value.trim();
-   if(!title){$('proposal-output').textContent='Isi nama kegiatan.';$('proposal-title').focus();return}
+   if(!title){$('proposal-title').focus();return}
+   $('proposal-empty').hidden=true;
+   $('proposal-output').hidden=false;
    const audience=$('proposal-audience').value.trim()||'[Isi sasaran]';
    const date=$('proposal-date').value.trim()||'[Isi tanggal dan tempat]';
    const details=$('proposal-details').value.trim()||'[Isi rencana dan anggaran]';
