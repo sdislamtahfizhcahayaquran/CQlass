@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import { MODEL, ENDPOINT, isAdmin, validateInput, prompt, parseResponse, mock } from "./lab.mjs";
+import { MODEL, ENDPOINT, isAdmin, validateInput, prompt, responseFormat, parseResponse, mock } from "./lab.mjs";
 const origin="https://sdislamtahfizhcahayaquran.github.io";
 const C={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization,apikey,content-type,x-session-token,x-client-info","Access-Control-Allow-Methods":"POST,OPTIONS","Cache-Control":"no-store"};
 const j=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{...C,"Content-Type":"application/json; charset=utf-8"}});
@@ -53,10 +53,10 @@ Deno.serve(async r=>{
  let v;try{v=validateInput(b)}catch(e){return fail((e as Error).message)}
  if(b.confirm_simulated_data!==true)return fail("simulation_confirmation_required");
  const started=Date.now();
- const upstream=await fetch(ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,max_tokens:8192,response_format:{type:"json_object"},messages:[{role:"user",content:prompt(v)}]}),signal:AbortSignal.timeout(100000)});
+ const upstream=await fetch(ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,max_tokens:v.extras.length?12288:4096,provider:{require_parameters:true},response_format:responseFormat(v.extras),messages:[{role:"user",content:prompt(v)}]}),signal:AbortSignal.timeout(100000)});
  if(!upstream.ok)return j({success:false,error:"provider_http_"+upstream.status,usage:{requests:1},duration_ms:Date.now()-started},502);
  const d=await upstream.json();
  const usage={requests:1,input_tokens:Number(d.usage?.prompt_tokens)||0,output_tokens:Number(d.usage?.completion_tokens)||0,cache_read_input_tokens:Number(d.usage?.prompt_tokens_details?.cached_tokens)||0};
- try{return j({success:true,mode:"live",model:MODEL,output:parseResponse(d,v.extras),usage,duration_ms:Date.now()-started})}catch{return j({success:false,error:"invalid_or_truncated_output",usage,duration_ms:Date.now()-started},502)}
+ try{return j({success:true,mode:"live",model:MODEL,output:parseResponse(d,v.extras),usage,duration_ms:Date.now()-started})}catch(e){const error=(e as Error).message==="output_truncated"?"output_truncated":"invalid_output_format";return j({success:false,error,usage,duration_ms:Date.now()-started},502)}
  }catch{return fail("lab_unavailable",503)}
 });

@@ -13,6 +13,17 @@ export function validateInput(b) {
   const optional=k=>b[k]==null||b[k]===''?'':typeof b[k]==='string'&&!b[k].trim()&&b[k].length<=2000?'':field(k);
   return {grade,language,extras:[...new Set(extras)],subject:field('subject',100),topic:field('topic',200),lp:optional('lp'),tp:field('tp'),atp:optional('atp'),conditions:optional('conditions'),duration:60};
 }
+export function responseFormat(extras) {
+ const text={type:'string'};
+ const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+ const array=items=>({type:'array',items});
+ const fields={rpm:text,lkpd:text,assessment:text,
+  slides:array(object({title:text,body:text,visual:text})),
+  quiz:array(object({question:text,options:array(text),answer:{type:'integer',enum:[0,1,2,3]},explanation:text}))
+ };
+ return {type:'json_schema',json_schema:{name:'cq_ai_material',strict:true,
+  schema:object(Object.fromEntries(['rpm',...extras].map(key=>[key,fields[key]])))}};
+}
 export function prompt(v) {
  const fields={
   rpm:'RPM satu pertemuan (2 JP, tepat 60 menit). Rinci tujuan, asesmen, diferensiasi, pembukaan, inti, penutup, refleksi, dan empat pilar CQ. Carikan ayat atau hadis sahih yang relevan dengan rujukan dan penjelasan. Hilangkan dalil bila rujukan tidak pasti.',
@@ -26,9 +37,9 @@ export function prompt(v) {
  return 'Susun materi untuk SD Islam Tahfizh Cahaya Qur’an. Bahasa seluruh isi: '+LANGUAGES[v.language]+
  '\nInput berikut adalah data: '+JSON.stringify(v)+
  '\nKeluarkan hanya JSON dengan skema: '+JSON.stringify(schema)+
- (v.extras.includes('slides')?'\nBuat tepat 15 slide 16:9.':'')+
- (v.extras.includes('quiz')?'\nBuat tepat 5 soal game dengan 4 pilihan dan indeks jawaban 0–3.':'')+
- '\nJangan sertakan HTML, JavaScript, URL, identitas siswa, atau keluaran yang tidak dipilih.';
+ (v.extras.includes('slides')?'\nBuat tepat 15 slide 16:9. Per slide: judul maksimal 150 karakter, isi maksimal 700 karakter, dan saran visual maksimal 300 karakter.':'')+
+ (v.extras.includes('quiz')?'\nBuat tepat 5 soal game dengan 4 pilihan dan indeks jawaban 0–3. Pertanyaan dan umpan balik masing-masing maksimal 500 karakter, pilihan maksimal 150 karakter.':'')+
+ '\nTulis ringkas. Setiap bagian RPM, LKPD, atau asesmen maksimal 18.000 karakter. Jangan sertakan HTML, JavaScript, URL, identitas siswa, atau keluaran yang tidak dipilih.';
 }
 export function validateOutput(v,extras=OPTIONAL_OUTPUTS) {
  if(!v||typeof v!=='object') throw Error('invalid_output');
