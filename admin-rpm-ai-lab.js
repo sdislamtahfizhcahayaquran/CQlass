@@ -114,7 +114,7 @@ window.renderAdminRpmAiLab=function(root){
     </fieldset>
     <label class="rl-confirm"><input type="checkbox" id="rl-confirm"> Saya hanya memakai data latihan tanpa identitas siswa.</label>
     <div class="rl-actions"><button type="button" id="rl-preview" disabled>Susun Pratinjau</button><button type="button" id="rl-live" disabled>Buat dengan AI</button></div>
-    <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p>
+    <p id="rl-live-status" class="rl-note" role="status">Memeriksa akses AI…</p><p id="rl-live-help" class="rl-note" aria-live="polite" hidden></p>
    </div>
    <div class="rl-card rl-paper"><h2>Pratinjau Draf RPM</h2><p class="rl-note">1 pertemuan · 2 JP · 60 menit</p>
     <p class="rl-note rl-placeholder rl-extra" id="rl-request-empty">Pilih penugasan dan TP, lalu isi materi.</p>
@@ -158,7 +158,19 @@ window.renderAdminRpmAiLab=function(root){
  let live=false, busy=false, enabled=false, items=[], assignments=[], selected=null, semester=null, revision=0, count={requests:0,input_tokens:0,output_tokens:0};
  const active=()=>admin()&&page.isConnected;
  const status=t=>{if(active()){$('status').textContent=t;$('live-status').textContent=t}};
- const setButtons=()=>{if(!active())return;$('mock').disabled=busy||!enabled;$('live').disabled=busy||!live||!$('confirm').checked||!valid();$('preview').disabled=busy||!valid()};
+ const setButtons=()=>{
+   if(!active())return;
+   $('mock').disabled=busy||!enabled;
+   $('live').disabled=busy||!live||!$('confirm').checked||!valid();
+   $('preview').disabled=busy||!valid();
+   const help=$('live-help');
+   const missing=!selected?'Pilih guru, mapel, dan kelas.'
+     :!$('tp-select').value||!$('tp').value.trim()?'Pilih tujuan pembelajaran (TP).'
+     :!$('topic').value.trim()?'Isi materi pertemuan.'
+     :!$('confirm').checked?'Centang konfirmasi penggunaan data latihan.':'';
+   help.hidden=busy||!live||!missing;
+   help.textContent=help.hidden?'':missing;
+ };
  function usage(u){if(!u)return;for(const k in count)count[k]+=Number(u[k])||0;if(active()){$('requests').textContent=count.requests;$('in').textContent=count.input_tokens;$('out').textContent=count.output_tokens}}
  $('confirm').onchange=setButtons;
  const context=t=>{if(active())$('context').textContent=t};
@@ -338,6 +350,6 @@ window.renderAdminRpmAiLab=function(root){
  function gameHtml(quiz){const data=JSON.stringify(quiz).replace(/</g,'\\u003c');return '<!doctype html><meta charset="utf-8"><title>Game RPM</title><style>body{font:20px Arial;margin:4%;background:#e8f4f1;color:#173b39}button{display:block;margin:12px;padding:14px;background:#0a6e6e;color:white;border:0;border-radius:9px}</style><h1>Game Pembelajaran</h1><main></main><script>const qs='+data+';let i=0,score=0;const m=document.querySelector("main");function draw(){m.replaceChildren();const q=qs[i];if(!q){m.textContent="Skor "+score+"/"+qs.length;return}const p=document.createElement("p");p.textContent=q.question;m.append(p);q.options.forEach((o,n)=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>{if(n===q.answer)score++;m.replaceChildren();const p=document.createElement("p");p.textContent=(n===q.answer?"Benar! ":"Coba lagi lain kali. ")+q.explanation;m.append(p);const next=document.createElement("button");next.textContent="Lanjut";next.onclick=()=>{i++;draw()};m.append(next)};m.append(b)})}draw();<\/script>'}
  async function run(action){if(busy||!enabled||!active()||(action==='generate'&&(!live||!$('confirm').checked||!valid())))return;busy=true;setButtons();status('Memproses…');$('result').replaceChildren();try{const p=action==='mock'?{}:payload();const d=await call(action,p);usage(d.usage);show(d,p.language);status('Selesai'+(d.duration_ms?' · '+Math.round(d.duration_ms/1000)+' detik':''))}catch(e){usage(e.usage);status('Gagal: '+e.message)}finally{busy=false;setButtons()}}
  $('mock').onclick=()=>run('mock');$('live').onclick=()=>run('generate');
- call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'AI siap digunakan':d.reason==='live_disabled'?'AI dijeda oleh pengaturan server':d.reason==='secret_missing'?'API AI belum terhubung':'AI live belum aktif');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
+ call('status').then(d=>{if(!active())return;enabled=true;live=d.supports_options===true&&d.live===true;status(live?'AI siap digunakan':d.reason==='live_disabled'?'Pembuatan materi sedang dijeda di pengaturan server.':d.reason==='secret_missing'?'Pembuatan materi belum tersedia karena kunci API belum terbaca di server.':'AI live belum aktif');setButtons()}).catch(e=>status('Backend belum siap: '+e.message));
 };
 })();
