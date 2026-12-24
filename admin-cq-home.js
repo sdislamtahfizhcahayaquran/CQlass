@@ -20,7 +20,7 @@ window.renderAdminRpmAiLab=function(root){
   const input=root.querySelector('#rl-chat-input');
   if(text&&input){input.value=text;root.querySelector('#rl-chat-send').click();input.scrollIntoView({block:'center'})}
  };
- root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>open(b.dataset.go));
+ root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='rpm'&&window.renderCqRpm?window.renderCqRpm(root):open(b.dataset.go));
  root.querySelector('form').onsubmit=e=>{e.preventDefault();const t=e.target.querySelector('input').value.trim();if(t)open('rpm',t)};
 };
 })();
