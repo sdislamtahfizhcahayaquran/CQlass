@@ -437,7 +437,7 @@
         <td>${shortKind[row.kind]}</td>
         <td><span class="late-tag ${row.printed_at ? 'late-done' : ''}">${row.printed_at ? 'Sudah Dicetak' : 'Belum Dicetak'}</span>
         ${row.printed_at ? `<small>${esc(printDate.format(new Date(row.printed_at)))} WIB</small>` : ''}</td>
-        <td><div class="late-actions"><button type="button" data-open="${row.number}">Lihat</button><button type="button" data-download="${row.number}">Cetak PDF</button></div></td></tr>`)
+        <td><div class="late-actions"><button type="button" data-open="${row.number}">Lihat</button><button type="button" data-download="${row.number}">Cetak PDF</button><button type="button" data-del="${row.number}" style="color:#B03A2E">Hapus</button></div></td></tr>`)
         : visible.map((row, index) => `<tr><td>${student(row)}</td>
         <td><details><summary>${row.filteredDates.length} kali</summary><ul>${row.filteredDates.map(x =>
           `<li>${esc(dateLabel(x.date))}${x.note ? ' · ' + esc(x.note) : ''}</li>`).join('')}</ul></details></td>
@@ -478,6 +478,7 @@
         batch.onclick = () => open([...selected], true);
         for (const button of body.querySelectorAll('[data-open]')) button.onclick = () => open([Number(button.dataset.open)]);
         for (const button of body.querySelectorAll('[data-download]')) button.onclick = () => open([Number(button.dataset.download)], true);
+        for (const button of body.querySelectorAll('[data-del]')) button.onclick = () => remove(Number(button.dataset.del), button);
         update();
       } else {
         for (const button of body.querySelectorAll('[data-kind]')) button.onclick = () => {
@@ -490,6 +491,29 @@
             status.textContent = 'Surat diterbitkan. Buka surat untuk melihat PDF.';
           });
         };
+      }
+    }
+
+    async function remove(number, button) {
+      const row = data.letters.find(x => x.number === number);
+      if (!row || !window.confirm(`Hapus surat ${numberLabel(row)} (${row.student_name})?\nSurat yang dihapus tidak bisa dikembalikan.`)) return;
+      button.disabled = true;
+      try {
+        const token = typeof getAuthToken === 'function' ? getAuthToken() : (localStorage.getItem('cqlass_session_token') || '');
+        const base = typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : 'https://lmglkxzemtvxcgktiord.supabase.co';
+        const key = typeof SUPABASE_PUBLISHABLE_KEY !== 'undefined' ? SUPABASE_PUBLISHABLE_KEY : '';
+        const response = await fetch(base + '/rest/v1/rpc/kesiswaan_late_letter_delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
+          body: JSON.stringify({ p_token: token, p_number: number })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.success === false) throw Error(result.message || 'Surat belum dapat dihapus.');
+        selected.delete(number);
+        await load();
+        status.textContent = 'Surat dihapus.';
+      } catch (error) {
+        button.disabled = false;
+        status.textContent = error.message;
       }
     }
 

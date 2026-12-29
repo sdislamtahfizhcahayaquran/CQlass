@@ -30,7 +30,7 @@ const KINDS={
   prestasi:{code:'005',group:'ket',label:'Prestasi/Rapor',who:'many',fields:[F('prestasi','Prestasi',{req:true,ph:'mis. peringkat 3 besar di kelasnya'}),F('prestasi_kelas','Kelas saat itu',{half:true,req:true,ph:'mis. 4B Banat'}),F('prestasi_periode','Semester & tahun pelajaran saat itu',{half:true,req:true,ph:'mis. Semester 2 Tahun Pelajaran 2025/2026'})]},
   nilai:{code:'017',group:'ket',label:'Nilai Rapor',who:'one',fields:[area('nilai','Tabel nilai: satu baris per baris, kolom dipisah tanda |',{req:true,rows:6,def:'Semester | Rata-rata Nilai\nKelas 3 Semester 1 | \nKelas 3 Semester 2 | '}),F('keperluan','Keperluan',{ph:'mis. persyaratan SPMB SMP/MTs Negeri'}),F('beasiswa','Tulis "tidak sedang menerima beasiswa dari pihak lain"',{type:'check'})]},
   tahfizh:{code:'018',group:'ket',label:'Tahfizh/Hafalan',who:'one',fields:[F('hafalan','Capaian hafalan',{req:true,ph:JUZ_PH}),F('keperluan','Keperluan',{ph:'mis. persyaratan SPMB SMP/MTs Negeri'})]},
-  pip:{code:'016',group:'ket',label:'Penerima PIP',who:'many',fields:[F('pip_tahun','Tahun PIP',{half:true,req:true,def:()=>S.date.slice(0,4)}),F('pip_sk','Nomor SK Nominasi (boleh kosong)',{half:true})]},
+  pip:{code:'016',group:'ket',label:'Penerima PIP',who:'many',fields:[F('pip_versi','Versi surat',{type:'select',options:['Tanpa nomor rekening','Dengan nomor rekening'],def:'Tanpa nomor rekening'}),F('pip_bank','Bank tempat pencairan',{req:true,ph:'mis. nama bank dan cabang',show:()=>pipBank()}),F('pip_tahun','Tahun PIP',{half:true,req:true,def:()=>S.date.slice(0,4)}),F('pip_sk','Nomor SK Nominasi (boleh kosong)',{half:true})]},
   lulus:{code:'019',group:'ket',label:'Keterangan Lulus',who:'many',fields:[date('lulus_tgl','Tanggal kelulusan',{req:true}),F('keperluan','Keperluan (boleh kosong)',{half:true})]},
   rekomendasi:{code:'020',group:'ket',label:'Rekomendasi',who:'many',fields:[F('untuk','Direkomendasikan untuk',{req:true,ph:'mis. melanjutkan pendidikan ke Pesantren Al-Ma’tuq'}),area('pertimbangan','Pertimbangan',{req:true,ph:'mis. Ananda santun, disiplin, dan memiliki hafalan 3 juz.'})]},
   english:{code:'022',group:'ket',label:'Bahasa Inggris (visa)',who:'one',fields:[F('en_to','Ditujukan kepada',{req:true,ph:'mis. Visa Section, Embassy of Australia, Jakarta'}),F('en_purpose','Keperluan dalam bahasa Inggris',{req:true,ph:'mis. to support a visitor visa application'})]},
@@ -63,8 +63,9 @@ const EXTRA_LABEL={mutasi_ops:'Pengajuan Mutasi ke OPS',late_sp:'SP Keterlambata
 const kindLabel=k=>KINDS[k]?.label||EXTRA_LABEL[k]||'Surat';
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const S={kind:'aktif',date:'',students:[],roster:null,boot:null,bio:{},codes:[],codeYear:'',next:null,start:'',signerId:'',role:'KS',wkName:'Khoerunnisa, S.Kom.',opsName:'',useSig:true,
-  nrks:'',vals:{},q:'',manualOpen:false,hq:'',hkind:'',showCodes:false,history:null,busy:false,msg:''};
+  nrks:'',vals:{},rek:{},q:'',manualOpen:false,hq:'',hkind:'',showCodes:false,history:null,busy:false,msg:''};
 const fieldVal=f=>{const v=(S.vals[S.kind]||{})[f.k];if(v!==undefined)return v;if(f.k==='ops')return S.opsName;return typeof f.def==='function'?f.def():(f.def??'')};
+const pipBank=()=>S.kind==='pip'&&fieldVal(KINDS.pip.fields[0])==='Dengan nomor rekening';
 const setVal=(k,v)=>{(S.vals[S.kind]=S.vals[S.kind]||{})[k]=v};
 const curCode=()=>S.kind==='umum'?fieldVal(KINDS.umum.fields[0])||freeCodes()[0]?.code||'':KINDS[S.kind].code;
 const codeInfo=c=>S.codes.find(x=>x.code===c)||null;
@@ -147,7 +148,8 @@ function body(kind,p){
     `<p>Adalah benar siswa ${SCHOOL} Tahun Pelajaran ${E(p.tahun_pelajaran)} dengan nilai rapor sebagai berikut:</p>${table(p.nilai)}${p.beasiswa?'<p>Yang bersangkutan tidak sedang menerima beasiswa dari pihak lain.</p>':''}${use}${end}${sign()}`;
   case'tahfizh':return begin('Surat Keterangan Tahfizh')+`<p>Menerangkan bahwa siswa berikut:</p>`+ident+
     `<p>Adalah benar siswa ${SCHOOL} dengan capaian hafalan Al-Qur’an sebanyak <strong>${E(p.hafalan)}</strong>.</p>${use}${end}${sign()}`;
-  case'pip':return begin('Surat Keterangan Penerima PIP')+`<p>Menerangkan dengan sebenarnya bahwa:</p>`+ident+
+  case'pip':if(p.pip_versi==='Dengan nomor rekening'){const th=E(p.pip_tahun);return title('Surat Keterangan Penerima PIP')+`<p>Yang bertanda tangan di bawah ini:</p>`+kv(row('Nama',E(sig.name)),row('NIP','-'),row('Jabatan',wk?jab:'Kepala Sekolah'),row('Nama Sekolah',SCHOOL),row('NPSN',NPSN),row('Alamat',E(SCHOOL_ADDR)))+`<p>Menerangkan dengan sebenarnya bahwa:</p>`+kv(name(),row('NIS / NISN',E(`${p.nis||'-'} / ${p.nisn||'-'}`)),row('Tempat, Tanggal Lahir',E(p.ttl||'-')),row('Kelas',E(p.kelas)),opt('Account',p.akun),row('Nomor Rekening',E(p.rekening||'-')))+`<p>Adalah benar siswa aktif ${SCHOOL} dan berhak menerima dana Program Indonesia Pintar (PIP) Tahun ${th}${has(p.pip_sk)?` sesuai SK Nominasi Nomor ${E(p.pip_sk)}`:''}.</p><p>Surat keterangan ini dibuat sebagai syarat pencairan dana PIP Tahun ${th} di ${E(dot(p.pip_bank))}</p>${end}${sign()}`}
+    return begin('Surat Keterangan Penerima PIP')+`<p>Menerangkan dengan sebenarnya bahwa:</p>`+ident+
     `<p>Adalah benar siswa aktif ${SCHOOL} yang terdaftar sebagai penerima dana Program Indonesia Pintar (PIP) Tahun ${E(p.pip_tahun)}${has(p.pip_sk)?` sesuai SK Nominasi Nomor ${E(p.pip_sk)}`:''}.</p><p>Surat keterangan ini dibuat sebagai syarat pencairan dana PIP Tahun ${E(p.pip_tahun)}.</p>${end}${sign()}`;
   case'lulus':return begin('Surat Keterangan Lulus')+`<p>Menerangkan bahwa:</p>`+ident+
     `<p>Dinyatakan <strong>LULUS</strong> dari ${SCHOOL} Tahun Pelajaran ${E(p.tahun_pelajaran)} pada tanggal ${E(longDate(p.lulus_tgl))}.</p><p>Surat keterangan ini berlaku sementara sampai ijazah diterbitkan.</p>${use}${end}${sign()}`;
@@ -220,6 +222,7 @@ function payloadFor(st){
   const p={signer:{name:sig?.name||'',position:sig?.position||''},signer_role:S.role,signature_url:S.role==='KS'&&S.useSig?(sig?.signature_url||''):'',nrks:S.role==='KS'?S.nrks.trim():'',issued_on:S.date,tahun_pelajaran:S.boot?.academic_year||''};
   if(st)Object.assign(p,{nama:b.nama||st.name,nis:b.nis||st.nis||'',nisn:clean(b.nisn),ttl:b.ttl||'-',jenis_kelamin:clean(b.jenis_kelamin),kelas:st.class_name,alamat:[clean(b.alamat),clean(b.kota)].filter(Boolean).join(', ')||'-',ayah:clean(b.ayah?.nama),ibu:clean(b.ibu?.nama),has_profile:!!b.has_profile});
   for(const f of KINDS[S.kind].fields){const v=fieldVal(f);p[f.k]=typeof v==='string'?v.trim():v}
+  if(S.kind==='pip'&&pipBank()&&st){const r=S.rek[st.id]||{};p.rekening=String(r.no||'').trim();p.akun=String(r.akun||'').trim()}
   if('pemohon' in p&&!p.pemohon)p.pemohon=p.ayah||p.ibu||'';
   if(S.kind==='umum'){p.kode=curCode();p.kode_nama=codeInfo(p.kode)?.name||''}
   return p;
@@ -375,6 +378,11 @@ function fieldHtml(f){
     :`<input id="${id}" data-kl-f="${f.k}" type="${f.type||'text'}" maxlength="400" value="${E(v)}"${ph}>`;
   return `<label class="kl-field"${f.half?'':' style="grid-column:1/-1"'}><span>${E(f.label)}</span>${input}</label>`;
 }
+function rekHtml(){
+  if(!pipBank())return'';
+  if(!S.students.length)return'<p class="kl-note" style="margin-bottom:12px">Pilih siswa untuk mengisi nomor rekeningnya.</p>';
+  return S.students.map(st=>`<div class="kl-box" style="margin:0 0 10px"><b style="display:block;font-size:14px;margin-bottom:8px">${E(st.name)}</b><div class="kl-row">${[['no','Nomor rekening'],['akun','Account (boleh kosong)']].map(([k,l])=>`<label class="kl-field" style="margin:0"><span>${l}</span><input id="kl-r-${k}-${E(st.id)}" data-kl-rek="${k}" data-sid="${E(st.id)}" maxlength="40" autocomplete="off" value="${E(S.rek[st.id]?.[k]||'')}"></label>`).join('')}</div></div>`).join('');
+}
 const day=v=>v?longDate(iso(new Date(v))):'';
 function opsHtml(){
   const rows=(S.history||[]).filter(l=>l.kind==='pindah'&&l.ops_status).sort((a,b)=>(a.ops_status==='selesai')-(b.ops_status==='selesai')).slice(0,40);if(!rows.length)return'';
@@ -385,7 +393,7 @@ function historyRows(){
   const h=S.history;if(!h)return '<p class="kl-note"><span class="spinner"></span> Memuat riwayat…</p>';
   const q=S.hq.trim().toLowerCase(),rows=h.filter(l=>(!S.hkind||l.kind===S.hkind)&&(!q||[l.number_label,l.payload?.nama,l.payload?.kelas,l.payload?.perihal].join(' ').toLowerCase().includes(q)));
   if(!rows.length)return `<p class="kl-note">${h.length?'Tidak ada surat yang cocok.':'Belum ada surat yang diterbitkan dari CQlass.'}</p>`;
-  return `<table><thead><tr><th>Nomor</th><th>Jenis</th><th>Siswa / perihal</th><th>Tanggal</th><th></th></tr></thead><tbody>${rows.slice(0,80).map(l=>`<tr><td>${E(l.number_label)}</td><td>${E(l.kind==='umum'?l.payload?.kode_nama||'Surat':kindLabel(l.kind))}</td><td>${E(l.payload?.nama||l.payload?.perihal||l.payload?.acara||l.payload?.tentang||l.payload?.judul_ba||l.payload?.tugas||l.payload?.judul||'-')} <small style="color:#6B8584">${E(l.payload?.kelas||'')}</small></td><td>${E(longDate(l.issued_on))}</td><td><button type="button" class="kl-btn small" data-kl-reprint="${E(l.id)}">${ic('printer',15)} Cetak ulang</button></td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Nomor</th><th>Jenis</th><th>Siswa / perihal</th><th>Tanggal</th><th></th></tr></thead><tbody>${rows.slice(0,80).map(l=>`<tr><td>${E(l.number_label)}</td><td>${E(l.kind==='umum'?l.payload?.kode_nama||'Surat':kindLabel(l.kind))}</td><td>${E(l.payload?.nama||l.payload?.perihal||l.payload?.acara||l.payload?.tentang||l.payload?.judul_ba||l.payload?.tugas||l.payload?.judul||'-')} <small style="color:#6B8584">${E(l.payload?.kelas||'')}</small></td><td>${E(longDate(l.issued_on))}</td><td><button type="button" class="kl-btn small" data-kl-reprint="${E(l.id)}">${ic('printer',15)} Cetak ulang</button> <button type="button" class="kl-btn small" style="color:#B03A2E" data-kl-del="${E(l.id)}">Hapus</button></td></tr>`).join('')}</tbody></table>`;
 }
 function codesHtml(){
   return `<div class="kl-card"><div class="kl-head"><h2>Kode surat ${E(S.codeYear)}</h2><button type="button" class="kl-btn small" id="kl-codes" aria-expanded="${S.showCodes}">${S.showCodes?'Tutup':'Lihat & tambah kode'}</button></div>
@@ -410,7 +418,8 @@ function view(){
     <div class="kl-row"><label class="kl-field"><span>Tanggal surat</span><input type="date" id="kl-date" value="${E(S.date)}"></label>
     <label class="kl-field"><span>Nomor urut${S.next?` (berikutnya: ${S.next})`:''}</span><input type="number" min="1" max="9999" id="kl-start" value="${E(S.start)}"></label></div>
     <p class="kl-field kl-no" id="kl-label">${E(draftLabel())}</p>
-    <div class="kl-row">${k.fields.map(fieldHtml).join('')}</div>
+    <div class="kl-row">${k.fields.filter(x=>!x.show||x.show()).map(fieldHtml).join('')}</div>
+    ${rekHtml()}
     <div class="kl-row">${roles.length>1?`<label class="kl-field"><span>Ditandatangani oleh</span><select id="kl-role"><option value="KS" ${S.role==='KS'?'selected':''}>Kepala Sekolah (KS)</option><option value="WK" ${S.role==='WK'?'selected':''}>Kabid Kesiswaan (WK)</option></select></label>`:''}
     ${S.role==='WK'?`<label class="kl-field"><span>Nama Kabid Kesiswaan</span><input id="kl-wk" value="${E(S.wkName)}"></label>`:`<label class="kl-field"><span>Nama kepala sekolah</span><select id="kl-signer">${signers.map(x=>`<option value="${E(x.id)}" ${x.id===S.signerId?'selected':''}>${E(x.name)}</option>`).join('')||'<option value="">Belum ada kepala sekolah</option>'}</select></label>
     <label class="kl-field"><span>NRKS</span><input id="kl-nrks" value="${E(S.nrks)}" placeholder="NRKS kepala sekolah"></label>`}</div>
@@ -439,6 +448,15 @@ function bindHistory(){
   root.querySelectorAll('[data-kl-reprint]').forEach(b=>b.onclick=()=>{const l=(S.history||[]).find(x=>x.id===b.dataset.klReprint);if(!l)return;
     if(l.payload?.late_number){const pg=window.open('','_blank');if(!pg)return toast('Izinkan pop-up untuk mencetak.',true);window.cqKesLateLetters?.print([l.payload.late_number],()=>{},pg).catch(e=>toast(e.message,true));return}
     const page=window.open('','_blank');if(!page)return toast('Izinkan pop-up untuk mencetak.',true);page.opener=null;printLetters(page,[l])});
+  root.querySelectorAll('[data-kl-del]').forEach(b=>b.onclick=()=>remove(b.dataset.klDel,b));
+}
+async function remove(id,btn){
+  const l=(S.history||[]).find(x=>x.id===id);if(!l)return;
+  const note=l.kind==='pindah'?' Pengajuan mutasi ke OPS-nya ikut terhapus.':l.payload?.late_number?' Surat ini juga hilang dari riwayat Keterlambatan & SP.':'';
+  if(!window.confirm(`Hapus surat ${l.number_label}${l.payload?.nama?' ('+l.payload.nama+')':''}?${note}\nSurat yang dihapus tidak bisa dikembalikan.`))return;
+  btn.disabled=true;
+  try{await rpc('kesiswaan_letter_delete',{p_id:id});await Promise.all([loadCodes(),refreshNext(),loadHistory()]);draw();toast('Surat dihapus.')}
+  catch(e){btn.disabled=false;toast(e.message,true)}
 }
 async function setOps(id,status){await rpc('kesiswaan_letter_ops',{p_id:id,p_status:status});await loadHistory();draw()}
 function useManual(){
@@ -457,7 +475,9 @@ function bind(){
   root.querySelectorAll('[data-kl-rm]').forEach(b=>b.onclick=()=>{S.students=S.students.filter(s=>s.id!==b.dataset.klRm);draw()});
   root.querySelectorAll('[data-kl-f]').forEach(el=>el.oninput=el.onchange=async()=>{const k=el.dataset.klF;setVal(k,el.type==='checkbox'?el.checked:el.value);
     if(k==='ops'){S.opsName=el.value;try{localStorage.setItem('cq_kes_ops',el.value)}catch(_){}}
+    if(k==='pip_versi')return draw(true);
     if(k==='kode'){await refreshNext();return draw()}refreshPreview()});
+  root.querySelectorAll('[data-kl-rek]').forEach(el=>el.oninput=()=>{(S.rek[el.dataset.sid]=S.rek[el.dataset.sid]||{})[el.dataset.klRek]=el.value;refreshPreview()});
   const keep=(id,key,store)=>on(id,'oninput',()=>{S[key]=$(id).value;if(store)try{localStorage.setItem(store,S[key])}catch(_){}refreshPreview()});
   keep('kl-nrks','nrks','cq_kes_nrks');keep('kl-wk','wkName','cq_kes_wk');keep('kl-start','start');
   on('kl-date','onchange',async()=>{S.date=$('kl-date').value;if(S.date)await refreshNext();draw()});
@@ -491,7 +511,8 @@ function problem(){
   const k=KINDS[S.kind],fail=m=>m;
   if(['many','one'].includes(k.who)&&!S.students.length)return fail('Pilih siswa terlebih dahulu.');
   if(!S.date)return fail('Isi tanggal surat.');
-  const f=k.fields.find(x=>x.req&&!String(x.type==='code'?curCode():fieldVal(x)).trim());if(f)return `Isi "${f.label}".`;
+  const f=k.fields.find(x=>x.req&&(!x.show||x.show())&&!String(x.type==='code'?curCode():fieldVal(x)).trim());if(f)return `Isi "${f.label}".`;
+  if(pipBank()){const x=S.students.find(s=>!String(S.rek[s.id]?.no||'').trim());if(x)return `Isi nomor rekening ${x.name}.`}
   const v=S.vals[S.kind]||{};
   if(S.kind==='dispensasi'&&v.date_to&&v.date_to<v.date_from)return 'Tanggal "sampai" harus sama atau setelah tanggal dispensasi.';
   if(S.kind==='tugas'&&v.tgl_akhir&&v.tgl_akhir<v.tgl)return 'Tanggal "sampai" harus sama atau setelah tanggal tugas.';
@@ -510,7 +531,7 @@ async function issue(){
     try{await rpc('kesiswaan_letter_printed',{p_ids:d.letters.map(l=>l.id)})}catch(_){}
     const main=d.letters.filter(l=>l.kind===S.kind);
     toast(`${main.length} surat terbit: ${main[0].number_label}${main.length>1?' s.d. '+main.at(-1).number_label:''}.${S.kind==='pindah'?' Pengajuan ke OPS ikut dibuat.':''}`);
-    S.students=[];S.vals[S.kind]={};S.history=null;await Promise.all([loadCodes(),refreshNext(),loadHistory()]);
+    S.students=[];S.vals[S.kind]={};S.rek={};S.history=null;await Promise.all([loadCodes(),refreshNext(),loadHistory()]);
   }catch(e){if(page)page.close();S.msg=e.message}
   S.busy=false;draw();
 }
