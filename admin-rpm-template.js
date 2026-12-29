@@ -43,7 +43,7 @@ function body(m,d,doc){
  (d.pertemuan||[]).forEach((pt,n)=>{
   const [h,a,b,c]=SET[n%3];
   if(n)block(44);
-  block(h,t=>{const ts=all(t,'t'),end=ts.findIndex(e=>e.textContent.includes('Tanggal'));ts.slice(0,end<0?ts.length:end).forEach((e,i)=>e.textContent=i?'':'Pertemuan '+(n+1)+': '+pt.judul+' ')});gap();
+  block(h,t=>{const ts=all(t,'t'),end=ts.findIndex(e=>e.textContent.includes('Tanggal'));ts.slice(0,end<0?ts.length:end).forEach((e,i)=>e.textContent=i?'':'Pertemuan '+(n+1)+': '+pt.judul+' ');const tg=String(m.tanggal||'').split('|')[n];if(tg&&end>=0)ts.slice(end).forEach((e,i)=>e.textContent=i?'':'Tanggal: '+tg)});gap();
   const stage=(i,list)=>{block(i,t=>cell(cells(t,0)[1],list||[],{numbered:true}));gap()};
   stage(a,pt.memahami);stage(b,pt.mengaplikasi);
   out.push(para(src[26],'Lembar Aktivitas: '+(pt.lembar?.judul||'')),para(src[27],'Langkah-langkah aktivitas:'),...(pt.lembar?.langkah||[]).map(l=>para(src[28],l)));
@@ -120,7 +120,7 @@ function previewHtml(m,d){
  [].concat(d.pertemuan||[]).forEach((pt,i)=>{
   const [c,f]=COL[i%3],p='pertemuan.'+i;pt.lembar=pt.lembar||{};
   const stage=(n,note,key)=>'<table><tr><td class="st" style="background:#'+f+';color:#'+c+'"><b>'+n+'</b><small>'+note+'</small></td><td>'+items(pt[key],p+'.'+key)+'</td></tr></table>';
-  h+=bar('Pertemuan '+(i+1)+': '+ed(pt.judul,p+'.judul'),c)+stage('Memahami','Berkesadaran, Bermakna, Menggembirakan','memahami')+stage('Mengaplikasi','Bermakna, Menggembirakan','mengaplikasi')
+  h+=bar('Pertemuan '+(i+1)+': '+ed(pt.judul,p+'.judul')+(String(m.tanggal||'').split('|')[i]?'<br><small>Tanggal: '+x(String(m.tanggal).split('|')[i])+'</small>':''),c)+stage('Memahami','Berkesadaran, Bermakna, Menggembirakan','memahami')+stage('Mengaplikasi','Bermakna, Menggembirakan','mengaplikasi')
   +'<div class="or">Lembar Aktivitas: '+ed(pt.lembar.judul,p+'.lembar.judul')+'</div>'+items(pt.lembar.langkah,p+'.lembar.langkah','ul')
   +'<div class="or">Rubrik Asesmen</div><table><tr>'+[].concat(pt.rubrik||[]).map(r=>'<th style="background:#deeaf6">'+x(r.kategori)+'</th>').join('')+'</tr><tr>'+[].concat(pt.rubrik||[]).map((r,j)=>'<td>'+ed(r.kriteria,p+'.rubrik.'+j+'.kriteria')+'</td>').join('')+'</tr></table>'
   +'<table><tr><td><b>Tindak lanjut asesmen</b>'+items(pt.tindak_lanjut,p+'.tindak_lanjut','ul')+'</td></tr></table>'+stage('Merefleksi','Berkesadaran, Bermakna','merefleksi');
