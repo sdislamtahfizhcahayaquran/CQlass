@@ -105,21 +105,41 @@ async function buildDocx(m,d){
  if(f){let first=true;zip.file('word/footer1.xml',(await f.async('string')).replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g,(all,a,t,b)=>{if(!/RPP|Matematika|Fase|Tangram|Master/i.test(t))return all;const v=first?'RPP '+m.mapel+' '+m.fase+' – '+m.materi+' ':'';first=false;return a+x(v)+b}))}
  return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
+const PCSS='.pv{background:#fff;color:#000;border:1px solid #bbb;padding:14px;font:13px/1.45 Tahoma,Arial,sans-serif;margin:8px 0;overflow-wrap:anywhere}.pv .cv{width:100%;display:block;margin-bottom:14px;min-height:40px}.pv .bar{color:#fff;font-weight:700;padding:6px 8px;margin:12px 0 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pv table{width:100%;border-collapse:collapse;margin:6px 0;table-layout:fixed}.pv td,.pv th{border:1px solid #8ea9c8;padding:5px;vertical-align:top;text-align:left}.pv th,.pv td.lb{font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pv .st{width:30%;text-align:center}.pv .st small{display:block;font-size:10px;font-weight:400}.pv ol,.pv ul{margin:0;padding-left:18px}.pv .or{color:#c55a11;font-weight:700;margin:8px 0 2px}.pv [contenteditable]:focus{outline:2px solid #e6a100;background:#fffbe8;color:#000}.pv .bar [contenteditable]{display:inline}.pv table{font-size:12px}.pv .st b{font-size:11px}.pv [contenteditable]{display:block;min-height:1.4em}.pv li [contenteditable]{display:inline-block;min-width:80%}';
+function previewHtml(m,d){
+ const ed=(v,p)=>'<span contenteditable="true" data-p="'+p+'">'+x(v)+'</span>';
+ const items=(a,p,tag='ol')=>'<'+tag+'>'+[].concat(a||[]).map((v,i)=>'<li>'+ed(v,p+'.'+i)+'</li>').join('')+'</'+tag+'>';
+ const bar=(t,c)=>'<div class="bar" style="background:#'+c+'">'+t+'</div>';
+ const kv=rows=>'<table>'+rows.map(r=>'<tr><td class="lb" style="width:36%;background:#e7e0f1">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>';
+ const k=d.kerangka||{},COL=[['2e75b6','deeaf6'],['548235','e2f0d9'],['c55a11','fbe5d6']];
+ let h='<img class="cv" alt="Sampul RPM">'+bar('A. Identitas dan Rancangan Umum','1f4e79')+bar('1. Identitas','6b4c9a')+kv([['Mata Pelajaran',x(m.mapel)],['Fase / Kelas',x(m.fase)],['Materi',x(m.materi)],['Alokasi Waktu',x(m.pertemuan+' pertemuan × '+m.jp+' JP')]])
+ +bar('2. Dimensi Profil Lulusan','6b4c9a')+items(d.dimensi,'dimensi')+bar('3. Tujuan Pembelajaran','6b4c9a')+ed(d.tujuan,'tujuan')
+ +bar('4. Kerangka Pembelajaran','6b4c9a')+kv([['Praktik Pedagogis','praktik'],['Lingkungan Pembelajaran','lingkungan'],['Kemitraan Pembelajaran','kemitraan'],['Pemanfaatan Digital','digital']].map(r=>[r[0],ed(k[r[1]],'kerangka.'+r[1])]))
+ +bar('B. Langkah-Langkah Pembelajaran','1f4e79');
+ d.kerangka=k;
+ [].concat(d.pertemuan||[]).forEach((pt,i)=>{
+  const [c,f]=COL[i%3],p='pertemuan.'+i;pt.lembar=pt.lembar||{};
+  const stage=(n,note,key)=>'<table><tr><td class="st" style="background:#'+f+';color:#'+c+'"><b>'+n+'</b><small>'+note+'</small></td><td>'+items(pt[key],p+'.'+key)+'</td></tr></table>';
+  h+=bar('Pertemuan '+(i+1)+': '+ed(pt.judul,p+'.judul'),c)+stage('Memahami','Berkesadaran, Bermakna, Menggembirakan','memahami')+stage('Mengaplikasi','Bermakna, Menggembirakan','mengaplikasi')
+  +'<div class="or">Lembar Aktivitas: '+ed(pt.lembar.judul,p+'.lembar.judul')+'</div>'+items(pt.lembar.langkah,p+'.lembar.langkah','ul')
+  +'<div class="or">Rubrik Asesmen</div><table><tr>'+[].concat(pt.rubrik||[]).map(r=>'<th style="background:#deeaf6">'+x(r.kategori)+'</th>').join('')+'</tr><tr>'+[].concat(pt.rubrik||[]).map((r,j)=>'<td>'+ed(r.kriteria,p+'.rubrik.'+j+'.kriteria')+'</td>').join('')+'</tr></table>'
+  +'<table><tr><td><b>Tindak lanjut asesmen</b>'+items(pt.tindak_lanjut,p+'.tindak_lanjut','ul')+'</td></tr></table>'+stage('Merefleksi','Berkesadaran, Bermakna','merefleksi');
+ });
+ h+=bar('C. Asesmen Pembelajaran','1f4e79')+'<table><tr><th>Jenis Asesmen</th><th>Teknik</th><th>Instrumen / Kegiatan</th></tr>'+[].concat(d.asesmen||[]).map((r,i)=>'<tr>'+['jenis','teknik','instrumen'].map(n=>'<td>'+ed(r[n],'asesmen.'+i+'.'+n)+'</td>').join('')+'</tr>').join('')+'</table>';
+ return '<style>'+PCSS+'</style><div class="pv">'+h+'</div>';
+}
 const FIELDS=[['mapel','Mata pelajaran'],['kelas','Kelas (angka Romawi)','VI'],['fase','Fase / Kelas','Fase C / Kelas VI'],['materi','Materi'],['guru','Nama guru'],['semester','Semester','2'],['ta','Tahun ajaran','2026/2027'],['pertemuan','Jumlah pertemuan (1-3)','3'],['jp','JP per pertemuan','3']];
 window.renderCqRpm=function(root){
  let data=null;
- root.innerHTML='<style>.cqr{max-width:900px;margin:auto;padding:16px}.cqr label{display:block;margin:6px 0;font-weight:700}.cqr input,.cqr textarea{width:100%;box-sizing:border-box;padding:8px;font:inherit;font-weight:400}.cqr button{padding:9px 14px;margin:4px 4px 4px 0}</style><div class="cqr"><button data-a="back">Beranda CQ AI</button><h2>RPM format sekolah</h2>'+FIELDS.map(f=>'<label>'+f[1]+'<input data-m="'+f[0]+'" value="'+x(f[2]||'')+'"></label>').join('')+'<label>Tujuan pembelajaran<textarea data-m="tp" rows="3"></textarea></label><label>Mau RPM yang seperti apa? (opsional)<textarea data-m="permintaan" rows="3" placeholder="Contoh: banyak game, belajar di luar kelas"></textarea></label><button data-a="gen">Buat RPM</button><p data-a="msg" role="status"></p><div data-a="edit"></div><div data-a="after" hidden><label>Minta perubahan<textarea data-a="ask" rows="2" placeholder="Contoh: tambahkan ide game di pertemuan 2"></textarea></label><button data-a="revise">Ubah dengan AI</button><button data-a="word">Unduh Word</button></div></div>';
+ root.innerHTML='<style>.cqr{max-width:900px;margin:auto;padding:16px}.cqr label{display:block;margin:6px 0;font-weight:700}.cqr input,.cqr textarea{width:100%;box-sizing:border-box;padding:8px;font:inherit;font-weight:400}.cqr button{padding:9px 14px;margin:4px 4px 4px 0}</style><div class="cqr"><button data-a="back">Beranda CQ AI</button><h2>RPM format sekolah</h2>'+FIELDS.map(f=>'<label>'+f[1]+'<input data-m="'+f[0]+'" value="'+x(f[2]||'')+'"></label>').join('')+'<label>Tujuan pembelajaran<textarea data-m="tp" rows="3"></textarea></label><label>Mau RPM yang seperti apa? (opsional)<textarea data-m="permintaan" rows="3" placeholder="Contoh: banyak game, belajar di luar kelas"></textarea></label><button data-a="gen">Buat RPM</button><p data-a="msg" role="status"></p><div data-a="edit"></div><div data-a="after" hidden><label>Mau diganti atau ditambah apa?<textarea data-a="ask" rows="2" placeholder="Contoh: tambahkan ide game di pertemuan 2"></textarea></label><button data-a="revise">Ubah dengan AI</button><button data-a="word">Simpan Word</button><button data-a="pdf">Simpan PDF</button></div></div>';
  const q=a=>root.querySelector('[data-a="'+a+'"]');
  const meta=()=>Object.fromEntries([...root.querySelectorAll('[data-m]')].map(e=>[e.dataset.m,e.value.trim()]));
- // Setiap isian teks bisa diedit langsung sebelum diunduh.
- const draw=()=>{
-  q('edit').replaceChildren();
-  const walk=(obj,path)=>Object.entries(obj).forEach(([k,v])=>{
-   const name=path+' '+(Array.isArray(obj)?+k+1:k.replace(/_/g,' '));
-   if(v&&typeof v==='object')return walk(v,name);
-   const l=document.createElement('label'),t=document.createElement('textarea');l.textContent=name.trim();t.rows=2;t.dir='auto';t.value=v??'';t.oninput=()=>obj[k]=t.value;l.append(t);q('edit').append(l);
-  });
-  walk(data,'');q('after').hidden=false;
+ // Pratinjau seperti halaman template; teks diketik langsung di tempatnya.
+ let coverUrl='';
+ const draw=async()=>{
+  const m=meta();q('edit').innerHTML=previewHtml(m,data);q('after').hidden=false;
+  q('edit').oninput=e=>{const path=e.target.dataset.p;if(!path)return;const k=path.split('.'),last=k.pop();k.reduce((o,i)=>o[i],data)[last]=e.target.innerText.trim()};
+  try{URL.revokeObjectURL(coverUrl);coverUrl=URL.createObjectURL(await coverImage(m));const c=q('edit').querySelector('.cv');if(c)c.src=coverUrl}catch(e){q('msg').textContent=e.message}
  };
  const ai=async(btn,extra)=>{
   const m=meta();if(!m.mapel||!m.materi||!m.tp){q('msg').textContent='Isi mata pelajaran, materi, dan tujuan pembelajaran.';return}
@@ -133,7 +153,8 @@ window.renderCqRpm=function(root){
  q('gen').onclick=()=>ai(q('gen'),{});
  q('revise').onclick=()=>{const s=q('ask').value.trim();if(s)ai(q('revise'),{current:data,instruction:s})};
  q('word').onclick=async()=>{try{const m=meta(),a=document.createElement('a');a.href=URL.createObjectURL(await buildDocx(m,data));a.download=['RPM',m.mapel,'Kelas-'+m.kelas,m.materi].join('_').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-')+'.docx';a.click()}catch(e){q('msg').textContent='Gagal: '+e.message}};
+ q('pdf').onclick=()=>{const w=window.open('','_blank');if(!w){q('msg').textContent='Izinkan pop-up untuk menyimpan PDF.';return}const m=meta(),name=['RPM',m.mapel,'Kelas-'+m.kelas,m.materi].join('_').replace(/\s+/g,'-');w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(name)+'</title><style>@page{size:A4;margin:12mm}body{margin:0}.pv{border:0!important;padding:0!important}.pv .cv{break-after:page;margin:0;max-height:270mm;object-fit:contain}.pv table,.pv .bar{break-inside:avoid}</style>'+q('edit').innerHTML.replace(/ contenteditable="true"/g,''));w.document.close();const img=w.document.querySelector('.cv'),go=()=>setTimeout(()=>{w.focus();w.print()},300);img&&!img.complete?img.onload=go:go()};
  q('back').onclick=()=>window.renderAdminRpmAiLab(root);
 };
-window.cqRpmBuildDocx=buildDocx;window.cqRpmFixRubric=fixRubric;
+window.cqRpmBuildDocx=buildDocx;window.cqRpmPreview=previewHtml;window.cqRpmFixRubric=fixRubric;
 })();
