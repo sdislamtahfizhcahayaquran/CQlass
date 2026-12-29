@@ -60,13 +60,46 @@ async function zipLib(){
  if(window.JSZip)return;
  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>no(Error('Pustaka Word gagal dimuat'));document.head.append(s)});
 }
+// Rubrik selalu 4 tingkat; bila AI menyusun per aspek, deskripsinya digabung per tingkat.
+const LEVELS=['Baik Sekali','Baik','Cukup','Perlu Bimbingan'];
+function fixRubric(d){(d.pertemuan||[]).forEach(p=>{
+ const r=[].concat(p.rubrik||[]);if(LEVELS.every((l,i)=>r[i]?.kategori===l))return;
+ const out=LEVELS.map(()=>[]);
+ r.forEach(a=>{const t=String(a.kriteria||''),hit=[...t.matchAll(/(Baik Sekali|Perlu Bimbingan|Cukup|Baik)\s*:/g)];
+  if(!hit.length){const i=LEVELS.indexOf(a.kategori);if(i>=0)out[i].push(t);return}
+  hit.forEach((h,n)=>out[LEVELS.indexOf(h[1])].push(a.kategori+': '+t.slice(h.index+h[0].length,hit[n+1]?.index).trim().replace(/[;,.]+$/,'')))});
+ p.rubrik=LEVELS.map((l,i)=>({kategori:l,kriteria:out[i].join('; ')}));
+})}
+// Sampul dijadikan satu gambar utuh supaya tidak bergeser di aplikasi apa pun.
+async function coverImage(m){
+ const img=new Image();img.src='cq-rpm-cover.jpg?v=1';
+ await img.decode().catch(()=>{throw Error('Gambar sampul belum diunggah')});
+ const c=document.createElement('canvas'),W=c.width=img.naturalWidth,H=c.height=img.naturalHeight,g=c.getContext('2d');
+ g.drawImage(img,0,0);g.fillStyle='#000';g.textAlign='right';
+ const write=(t,y,size,right)=>{let px=W*size;do{g.font='bold '+px+'px Poppins,Tahoma,sans-serif';px-=1}while(g.measureText(t).width>W*.7&&px>12);g.fillText(t,W*right,H*y)};
+ write('Semester '+m.semester,.538,.05,.962);write('TA '+m.ta,.585,.05,.962);
+ write(m.guru,.755,.042,.936);write(m.kelas,.802,.042,.936);write(String(m.mapel).toUpperCase(),.849,.042,.936);
+ return new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
+}
+async function addCover(zip,xml,m){
+ zip.file('word/media/cqcover.jpg',await coverImage(m));
+ const rp='word/_rels/document.xml.rels';
+ zip.file(rp,(await zip.file(rp).async('string')).replace('</Relationships>','<Relationship Id="rIdCqCover" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cqcover.jpg"/></Relationships>'));
+ const ct='[Content_Types].xml';let t=await zip.file(ct).async('string');
+ if(!/Extension="jpg"/i.test(t))zip.file(ct,t.replace('</Types>','<Default Extension="jpg" ContentType="image/jpeg"/></Types>'));
+ const A='http://schemas.openxmlformats.org/drawingml/2006/main',PIC='http://schemas.openxmlformats.org/drawingml/2006/picture',cx=7560310,cy=10692130;
+ const frag='<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="'+A+'" xmlns:pic="'+PIC+'"><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251700000" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:wrapNone/><wp:docPr id="9001" name="Sampul"/><a:graphic><a:graphicData uri="'+PIC+'"><pic:pic><pic:nvPicPr><pic:cNvPr id="9001" name="Sampul"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdCqCover"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>';
+ const b=xml.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','body')[0];
+ const node=xml.importNode(new DOMParser().parseFromString(frag,'application/xml').documentElement,true);
+ b.replaceChild(node,b.children[0]);b.children[1].remove();
+}
 async function buildDocx(m,d){
  await zipLib();
  const res=await fetch('cq-rpm-template.docx?v=2');if(!res.ok)throw Error('Template belum diunggah (HTTP '+res.status+')');
  const zip=await window.JSZip.loadAsync(await res.arrayBuffer());
  const swap={'Nurul N':m.guru,'VI':m.kelas,'MATEMATIKA':m.mapel.toUpperCase(),'Semester 2':'Semester '+m.semester,'TA 2026/2027':'TA '+m.ta};
  let doc=(await zip.file('word/document.xml').async('string')).replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g,(all,a,t,b)=>Object.hasOwn(swap,t.trim())?a+x(swap[t.trim()])+b:all);
- const xml=new DOMParser().parseFromString(doc,'application/xml');body(m,d,xml);
+ const xml=new DOMParser().parseFromString(doc,'application/xml');body(m,d,xml);await addCover(zip,xml,m);
  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
  const f=zip.file('word/footer1.xml');
  if(f){let first=true;zip.file('word/footer1.xml',(await f.async('string')).replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g,(all,a,t,b)=>{if(!/RPP|Matematika|Fase|Tangram|Master/i.test(t))return all;const v=first?'RPP '+m.mapel+' '+m.fase+' – '+m.materi+' ':'';first=false;return a+x(v)+b}))}
@@ -75,7 +108,7 @@ async function buildDocx(m,d){
 const FIELDS=[['mapel','Mata pelajaran'],['kelas','Kelas (angka Romawi)','VI'],['fase','Fase / Kelas','Fase C / Kelas VI'],['materi','Materi'],['guru','Nama guru'],['semester','Semester','2'],['ta','Tahun ajaran','2026/2027'],['pertemuan','Jumlah pertemuan (1-3)','3'],['jp','JP per pertemuan','3']];
 window.renderCqRpm=function(root){
  let data=null;
- root.innerHTML='<style>.cqr{max-width:900px;margin:auto;padding:16px}.cqr label{display:block;margin:6px 0;font-weight:700}.cqr input,.cqr textarea{width:100%;box-sizing:border-box;padding:8px;font:inherit;font-weight:400}.cqr button{padding:9px 14px;margin:4px 4px 4px 0}</style><div class="cqr"><button data-a="back">Beranda CQ AI</button><h2>RPM format sekolah</h2>'+FIELDS.map(f=>'<label>'+f[1]+'<input data-m="'+f[0]+'" value="'+x(f[2]||'')+'"></label>').join('')+'<label>Tujuan pembelajaran<textarea data-m="tp" rows="3"></textarea></label><button data-a="gen">Buat RPM</button><p data-a="msg" role="status"></p><div data-a="edit"></div><div data-a="after" hidden><label>Minta perubahan<textarea data-a="ask" rows="2" placeholder="Contoh: tambahkan ide game di pertemuan 2"></textarea></label><button data-a="revise">Ubah dengan AI</button><button data-a="word">Unduh Word</button></div></div>';
+ root.innerHTML='<style>.cqr{max-width:900px;margin:auto;padding:16px}.cqr label{display:block;margin:6px 0;font-weight:700}.cqr input,.cqr textarea{width:100%;box-sizing:border-box;padding:8px;font:inherit;font-weight:400}.cqr button{padding:9px 14px;margin:4px 4px 4px 0}</style><div class="cqr"><button data-a="back">Beranda CQ AI</button><h2>RPM format sekolah</h2>'+FIELDS.map(f=>'<label>'+f[1]+'<input data-m="'+f[0]+'" value="'+x(f[2]||'')+'"></label>').join('')+'<label>Tujuan pembelajaran<textarea data-m="tp" rows="3"></textarea></label><label>Mau RPM yang seperti apa? (opsional)<textarea data-m="permintaan" rows="3" placeholder="Contoh: banyak game, belajar di luar kelas"></textarea></label><button data-a="gen">Buat RPM</button><p data-a="msg" role="status"></p><div data-a="edit"></div><div data-a="after" hidden><label>Minta perubahan<textarea data-a="ask" rows="2" placeholder="Contoh: tambahkan ide game di pertemuan 2"></textarea></label><button data-a="revise">Ubah dengan AI</button><button data-a="word">Unduh Word</button></div></div>';
  const q=a=>root.querySelector('[data-a="'+a+'"]');
  const meta=()=>Object.fromEntries([...root.querySelectorAll('[data-m]')].map(e=>[e.dataset.m,e.value.trim()]));
  // Setiap isian teks bisa diedit langsung sebelum diunduh.
@@ -94,13 +127,13 @@ window.renderCqRpm=function(root){
   try{
    const r=await fetch(SUPABASE_URL+'/functions/v1/cq-rpm',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY,'x-session-token':typeof getAuthToken==='function'?getAuthToken():localStorage.getItem('cqlass_session_token')},body:JSON.stringify({meta:{...m,guru:undefined},...extra})});
    const j=await r.json().catch(()=>({}));if(!r.ok||!j.success)throw Error(j.error||'HTTP '+r.status);
-   data=j.rpm;draw();q('msg').textContent='Selesai. Periksa dan edit, lalu unduh.';
+   data=j.rpm;fixRubric(data);draw();q('msg').textContent='Selesai. Periksa dan edit, lalu unduh.';
   }catch(e){q('msg').textContent='Gagal: '+e.message}finally{btn.disabled=false}
  };
  q('gen').onclick=()=>ai(q('gen'),{});
  q('revise').onclick=()=>{const s=q('ask').value.trim();if(s)ai(q('revise'),{current:data,instruction:s})};
- q('word').onclick=async()=>{try{const m=meta(),a=document.createElement('a');a.href=URL.createObjectURL(await buildDocx(m,data));a.download='RPM-'+m.mapel+'-'+m.kelas+'.docx';a.click()}catch(e){q('msg').textContent='Gagal: '+e.message}};
+ q('word').onclick=async()=>{try{const m=meta(),a=document.createElement('a');a.href=URL.createObjectURL(await buildDocx(m,data));a.download=['RPM',m.mapel,'Kelas-'+m.kelas,m.materi].join('_').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-')+'.docx';a.click()}catch(e){q('msg').textContent='Gagal: '+e.message}};
  q('back').onclick=()=>window.renderAdminRpmAiLab(root);
 };
-window.cqRpmBuildDocx=buildDocx;
+window.cqRpmBuildDocx=buildDocx;window.cqRpmFixRubric=fixRubric;
 })();
