@@ -67,5 +67,5 @@ box.addEventListener('submit',async e=>{e.preventDefault();try{if(e.target.id===
 document.body.append(btn,box);
 let last=null;
 setInterval(async()=>{const t=tok();if(t===last)return;last=t;btn.style.display=box.style.display='none';if(!t)return;
- try{if((await api('cek')).allowed||(await kls({action:'kelas'})).kelas.length)btn.style.display='block'}catch(e){last=null}},5000);
+ try{if((await api('cek')).allowed||(await kls({action:'kelas'}).catch(()=>({kelas:[]}))).kelas.length)btn.style.display='block'}catch(e){setTimeout(()=>{last=null},60000)}},5000);
 })();
